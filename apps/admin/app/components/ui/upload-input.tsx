@@ -1,5 +1,5 @@
 import { cn } from '@/lib/utils';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { FileSpreadsheet, Loader2, Upload, XCircle } from 'lucide-react';

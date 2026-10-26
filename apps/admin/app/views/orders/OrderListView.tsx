@@ -1,4 +1,5 @@
 'use client';
+import { Badge } from '@/app/components/Badge';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -26,7 +27,6 @@ import { OrderStats } from '../../features/orders/components/OrderStats';
 import { OrderStatusBadge, statusConfig } from '../../features/orders/components/OrderStatusBadge';
 import {
   getPaymentMethodLabel,
-  getPaymentStatusLabel,
   PaymentMethodBadge,
   PaymentStatusBadge,
 } from '../../features/orders/components/PaymentMeta';
@@ -40,21 +40,6 @@ const orderCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
   year: 'numeric',
   timeZone: STORE_TIME_ZONE,
 });
-
-const orderStatusDotClasses: Record<string, string> = {
-  success: 'bg-emerald-500',
-  warning: 'bg-amber-500',
-  error: 'bg-red-500',
-  info: 'bg-sky-500',
-};
-
-const paymentStatusDotClasses: Record<string, string> = {
-  PAID: 'bg-emerald-500',
-  PENDING: 'bg-amber-500',
-  PARTIALLY_PAID: 'bg-amber-500',
-  DUPLICATE: 'bg-amber-500',
-  FAILED: 'bg-red-500',
-};
 
 export function OrderListView() {
   // Default date range: show all orders by default
@@ -164,9 +149,9 @@ export function OrderListView() {
       className: 'text-center',
       cell: (order) => (
         <div className="flex items-center justify-center w-full">
-          <span className="bg-secondary/50 text-secondary-foreground text-xs font-bold px-1.5 py-0.5 rounded-md min-w-6">
+          <Badge variant="secondary" className="min-w-6 justify-center">
             {order.items?.length || 0}
-          </span>
+          </Badge>
         </div>
       ),
     },
@@ -175,7 +160,7 @@ export function OrderListView() {
       accessorKey: 'total_amount',
       sortable: true,
       cell: (order) => (
-        <span className="font-bold text-sm tracking-wider text-emerald-600">
+        <span className="font-medium text-sm tracking-wider text-emerald-700">
           £{Number(order.total_amount).toFixed(2)}
         </span>
       ),
@@ -266,14 +251,7 @@ export function OrderListView() {
             <div className="min-w-0 space-y-1">
               <dt className="text-xs text-muted-foreground">Payment status</dt>
               <dd className="inline-flex items-start gap-1.5 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
-                    paymentStatusDotClasses[paymentSummary.status] ?? 'bg-zinc-400',
-                  )}
-                />
-                {getPaymentStatusLabel(paymentSummary.status)}
+                <PaymentStatusBadge status={paymentSummary.status} />
               </dd>
             </div>
             <div className="min-w-0 space-y-1">
@@ -299,14 +277,7 @@ export function OrderListView() {
         <div className="flex items-center gap-2 border-t border-border/70 px-3 py-3">
           <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <p className="inline-flex items-center gap-1.5 font-normal">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-1.5 w-1.5 shrink-0 rounded-full',
-                  orderStatusDotClasses[orderStatus.variant] ?? 'bg-zinc-400',
-                )}
-              />
-              {orderStatus.label}
+              <Badge variant={orderStatus.variant}>{orderStatus.label}</Badge>
             </p>
           </div>
           <div className="shrink-0">

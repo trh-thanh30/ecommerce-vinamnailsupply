@@ -1,4 +1,5 @@
 'use client';
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -18,7 +19,7 @@ import { useRemoveReviewFromStorefront } from '@/app/features/reviews/hooks/use-
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -49,7 +50,7 @@ const reasonOptions: ReviewReportReason[] = ['SPAM', 'OFFENSIVE', 'FAKE', 'IRREL
 
 function StatusBadge({ status }: { status: ReviewReportStatus }) {
   const variant =
-    status === 'PENDING' ? 'secondary' : status === 'RESOLVED' ? 'default' : 'outline';
+    status === 'PENDING' ? 'warning' : status === 'RESOLVED' ? 'success' : 'secondary';
   return <Badge variant={variant}>{status}</Badge>;
 }
 
@@ -291,8 +292,8 @@ export function ReviewReportListView() {
       header: 'Created',
       accessorKey: 'created_at',
       cell: (report) => (
-        <div className="space-y-1 text-sm">
-          <p className="font-medium">{formatDate(report.created_at, { showTime: false })}</p>
+        <div className="space-y-1 text-xs">
+          <p className="font-normal">{formatDate(report.created_at, { showTime: false })}</p>
           <p className="text-xs text-muted-foreground">
             {formatDate(report.created_at, { showTime: true }).split(' ')[1]}
           </p>
@@ -312,7 +313,45 @@ export function ReviewReportListView() {
     {
       header: 'Actions',
       className: 'text-right',
-      cell: (report) => renderActions(report),
+      cell: (report) =>
+        report.status !== 'PENDING' ? (
+          <span className="text-xs text-muted-foreground">No actions</span>
+        ) : (
+          <DesktopTableActions
+            label="Report actions"
+            actions={[
+              {
+                label: 'Resolve report',
+                icon: <CheckCircle2 className="size-4" />,
+                disabled: isMutating,
+                onSelect: () => resolve(report),
+              },
+              {
+                label: 'Reject report',
+                icon: <XCircle className="size-4" />,
+                disabled: isMutating,
+                onSelect: () => reject(report),
+              },
+              ...(canDeleteReview && report.review?.is_approved
+                ? [
+                    {
+                      label: 'Hide and resolve report',
+                      icon: <EyeOff className="size-4" />,
+                      disabled: isMutating,
+                      destructive: true,
+                      onSelect: () => void removeAndResolve(report),
+                      confirm: {
+                        title: 'Hide and resolve report',
+                        description:
+                          'Hide the review from storefront, keep its audit record, and mark the report as resolved.',
+                        confirmText: 'Hide & Resolve',
+                      },
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        ),
     },
   ];
 

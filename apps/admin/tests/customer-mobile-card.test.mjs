@@ -23,7 +23,7 @@ test('customer mobile cards keep avatars and readable flat metadata with short d
 
 test('customer verification appears in footer with Edit before confirmed Delete', () => {
   const footer = card.slice(card.indexOf('border-t border-border/70'));
-  assert.match(footer, /customer.user\?\.is_verified \? 'bg-emerald-500' : 'bg-amber-500'/);
+  assert.match(footer, /customer.user\?\.is_verified \? 'success' : 'secondary'/);
   assert.match(footer, /Email verified/);
   assert.match(footer, /Email unverified/);
   assert.match(footer, /variant="ghost"/);

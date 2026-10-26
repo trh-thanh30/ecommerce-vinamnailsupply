@@ -1,11 +1,14 @@
 'use client';
 
+import { Badge } from '@/app/components/Badge';
+
+import { Table } from '@/app/components/data-table/Table';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { useRecentOrders } from '../../../features/dashboard/hooks/use-dashboard';
 import { formatCurrency, formatDate } from '@repo/shared';
 import { statusConfig } from '../../../features/orders/components/OrderStatusBadge';
@@ -18,12 +21,7 @@ function RecentOrderStatus({ status }: { status: string }) {
 
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-      <span
-        aria-hidden="true"
-        data-variant={config.variant}
-        className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400 data-[variant=success]:bg-emerald-500 data-[variant=warning]:bg-amber-500 data-[variant=error]:bg-red-500 data-[variant=info]:bg-sky-500"
-      />
-      {config.label}
+      <Badge variant={config.variant}>{config.label}</Badge>
     </span>
   );
 }

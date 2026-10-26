@@ -31,7 +31,7 @@ test('update stock dialog separates its header and footer from the form', async 
   );
 });
 
-test('inventory history dialog uses flat stock values, sliding notes and footer dot statuses', async () => {
+test('inventory history dialog uses flat stock values, sliding notes and shared footer badges', async () => {
   const source = await readFile(
     new URL('../app/views/inventory/InventoryStockView.tsx', import.meta.url),
     'utf8',
@@ -62,9 +62,9 @@ test('inventory history dialog uses flat stock values, sliding notes and footer 
   assert.match(mobile, /grid-rows-\[0fr\]/);
   assert.match(mobile, /grid-rows-\[1fr\]/);
   assert.match(mobile, /motion-reduce:transition-none/);
-  assert.match(mobile, /actionStyle.dotClass/);
-  assert.match(mobile, /actionStyle.label/);
+  assert.match(mobile, /<InventoryActionBadge action=\{log.action\}/);
+  assert.match(mobile, /<InventoryActionBadge action=\{log.action\}/);
   assert.match(mobile, /inventoryHistoryDateFormatter.format/);
   assert.match(mobile, /border-t border-border\/70 px-3 py-3/);
-  assert.match(dialog, /<table/);
+  assert.match(dialog, /<NativeTable/);
 });

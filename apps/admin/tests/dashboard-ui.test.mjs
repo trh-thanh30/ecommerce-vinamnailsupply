@@ -170,12 +170,12 @@ test('top products preserve ranking, images, sorting and both layouts', () => {
   assert.ok(products.includes('<Table>'));
 });
 
-test('recent orders use plain shared status labels and lighter table typography', () => {
-  assert.ok(!orders.includes('<Badge'));
-  assert.ok(!orders.includes('import { Badge }'));
+test('recent orders use shared status badges and lighter table typography', () => {
+  assert.ok(orders.includes('<Badge variant={config.variant}'));
+  assert.ok(orders.includes("from '@/app/components/Badge'"));
   const table = orders.slice(orders.indexOf('<Table>'));
   assert.ok(table.includes('<RecentOrderStatus status={order.status} />'));
-  assert.ok(orders.includes('data-variant={config.variant}'));
+  assert.ok(!orders.includes('data-variant={config.variant}'));
   assert.ok(!/tracking-\[0.16em\]|font-mono text-sm font-bold/.test(table));
   assert.ok(table.includes('font-medium tabular-nums'));
   assert.ok(orders.includes('useRecentOrders(5)'));

@@ -26,14 +26,14 @@ test('combined inventory logs use labelled cards and retain sliding notes', () =
   assert.match(card, /\{log.note\}/);
 });
 
-test('mobile actions use plain dot status in the footer beside store-local date and time', () => {
-  assert.match(card, /inventoryActionStyles\[log.action\]/);
-  assert.match(card, /actionStyle.dotClass/);
-  assert.match(card, /actionStyle.label/);
+test('mobile actions use shared action badge in the footer beside store-local date and time', () => {
+  assert.doesNotMatch(card, /actionStyle|dotClass/);
+  assert.match(card, /<InventoryActionBadge action=\{log.action\}/);
+  assert.match(card, /<InventoryActionBadge action=\{log.action\}/);
   assert.doesNotMatch(card, /getActionColor|rounded-full border|uppercase/);
   const footer = card.slice(card.lastIndexOf('border-t border-border/70'));
-  assert.match(footer, /actionStyle.label/);
+  assert.match(footer, /<InventoryActionBadge action=\{log.action\}/);
   assert.match(footer, /inventoryLogDateFormatter.format/);
   assert.match(source, /timeZone: STORE_TIME_ZONE/);
-  assert.match(source, /EXPORT: \{ label: 'Export', dotClass: 'bg-blue-500' \}/);
+  assert.match(source, /features\/inventory\/components\/InventoryActionBadge/);
 });

@@ -1,5 +1,7 @@
 'use client';
+import { Badge } from '@/app/components/Badge';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -28,12 +30,6 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
-
-function getStatusBadgeClass(isActive: boolean) {
-  return isActive
-    ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400'
-    : 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400';
-}
 
 function getProductCount(taxCategory: TaxCategory) {
   return taxCategory._count?.products ?? 0;
@@ -204,16 +200,10 @@ export function VatCategoryListView() {
       accessorKey: 'is_active',
       cell: (item) => (
         <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(item.is_active)}`}
-          >
+          <Badge variant={item.is_active ? 'success' : 'warning'}>
             {item.is_active ? 'Active' : 'Inactive'}
-          </span>
-          {item.is_default && (
-            <span className="inline-flex items-center rounded-full border border-primary/20  px-2.5 py-0.5 text-xs font-semibold text-primary">
-              Default
-            </span>
-          )}
+          </Badge>
+          {item.is_default && <Badge variant="secondary">Default</Badge>}
         </div>
       ),
     },
@@ -221,7 +211,7 @@ export function VatCategoryListView() {
       header: 'Updated',
       accessorKey: 'updated_at',
       cell: (item) => (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-normal text-muted-foreground">
           {item.updated_at ? formatDate(String(item.updated_at), { showTime: true }) : '—'}
         </span>
       ),
@@ -230,11 +220,16 @@ export function VatCategoryListView() {
       header: 'Actions',
       className: 'text-left',
       cell: (item) => (
-        <Link href={`/vat/${item.id}`}>
-          <Button variant="ghost" size="icon" title="Edit VAT category">
-            <Edit className="h-4 w-4" />
-          </Button>
-        </Link>
+        <DesktopTableActions
+          label="Row actions"
+          actions={[
+            {
+              label: 'Edit VAT category',
+              href: `/vat/${item.id}`,
+              icon: <Edit className="h-4 w-4" />,
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -293,14 +288,9 @@ export function VatCategoryListView() {
       <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
         <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground">
           <p className="inline-flex items-center gap-1.5">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'h-1.5 w-1.5 shrink-0 rounded-full',
-                item.is_active ? 'bg-emerald-500' : 'bg-amber-500',
-              )}
-            />
-            {item.is_active ? 'Active' : 'Inactive'}
+            <Badge variant={item.is_active ? 'success' : 'warning'}>
+              {item.is_active ? 'Active' : 'Inactive'}
+            </Badge>
           </p>
           {item.is_default && (
             <span className="inline-flex items-center gap-1">

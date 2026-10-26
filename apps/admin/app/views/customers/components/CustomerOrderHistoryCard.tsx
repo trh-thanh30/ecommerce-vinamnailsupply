@@ -1,5 +1,6 @@
 'use client';
 
+import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTable } from '@/app/components/data-table/data-table';
 import { useCustomerOrders } from '@/app/features/customers/hooks/use-customers';
@@ -102,7 +103,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
     {
       header: 'Status',
       accessorKey: 'status',
-      cell: (order) => <span className="text-xs font-medium uppercase">{order.status}</span>,
+      cell: (order) => <OrderStatusBadge status={order.status} />,
     },
     {
       header: 'Details',
@@ -160,9 +161,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
                   <span className="font-mono text-sm font-bold text-primary">
                     #{resolveOrderDisplayNumber(order)}
                   </span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    {order.status}
-                  </span>
+                  <OrderStatusBadge status={order.status} />
                 </div>
                 <div>
                   <p className="line-clamp-2 break-words text-sm font-semibold">

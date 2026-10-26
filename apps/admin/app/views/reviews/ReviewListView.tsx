@@ -1,4 +1,5 @@
 'use client';
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -13,7 +14,7 @@ import { useAuth } from '@/app/features/auth/hooks/use-auth';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, type Review, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -44,10 +45,7 @@ import { useMemo } from 'react';
 
 function ApprovalBadge({ approved }: { approved: boolean }) {
   return (
-    <Badge
-      variant={approved ? 'default' : 'secondary'}
-      className={cn(!approved && 'border-amber-200 bg-amber-50 text-amber-700')}
-    >
+    <Badge variant={approved ? 'success' : 'warning'}>
       {!approved ? <EyeOff className="mr-1 h-3 w-3" /> : null}
       {approved ? 'Approved' : 'Hidden'}
     </Badge>
@@ -270,8 +268,8 @@ export function ReviewListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (review) => (
-        <div className="space-y-1 text-sm">
-          <p className="font-medium">{formatDate(review.created_at, { showTime: false })}</p>
+        <div className="space-y-1 text-xs">
+          <p className="font-normal">{formatDate(review.created_at, { showTime: false })}</p>
           <p className="text-xs text-muted-foreground">
             {formatDate(review.created_at, { showTime: true }).split(' ')[1]}
           </p>
@@ -281,7 +279,51 @@ export function ReviewListView() {
     {
       header: 'Actions',
       className: 'text-right',
-      cell: (review) => renderReviewActions(review),
+      cell: (review) => (
+        <DesktopTableActions
+          label="Review actions"
+          actions={
+            canModerateReview
+              ? [
+                  ...(review.is_approved
+                    ? [
+                        {
+                          label: 'Hide review',
+                          icon: <EyeOff className="size-4" />,
+                          disabled: isMutatingReview,
+                          onSelect: () => handleHideReview(review),
+                          confirm: {
+                            title: 'Hide review',
+                            description: `Hide "${review.title || 'this review'}" from the storefront? The review record will be kept and product stats will be recalculated.`,
+                            confirmText: 'Hide',
+                          },
+                        },
+                      ]
+                    : [
+                        {
+                          label: 'Approve review',
+                          icon: <Check className="size-4" />,
+                          disabled: isMutatingReview,
+                          onSelect: () => handleApproveReview(review),
+                        },
+                      ]),
+                  {
+                    label: 'Delete review',
+                    icon: <Trash2 className="size-4" />,
+                    disabled: isMutatingReview,
+                    destructive: true,
+                    onSelect: () => handleDeleteReview(review),
+                    confirm: {
+                      title: 'Delete review',
+                      description: `Are you sure you want to delete "${review.title || 'this review'}"? Product stats will be recalculated if needed.`,
+                      confirmText: 'Delete',
+                    },
+                  },
+                ]
+              : []
+          }
+        />
+      ),
     },
   ];
 

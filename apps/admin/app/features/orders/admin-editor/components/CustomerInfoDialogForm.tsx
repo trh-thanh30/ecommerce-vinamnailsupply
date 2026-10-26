@@ -1,3 +1,4 @@
+import { Badge } from '@/app/components/Badge';
 import type {
   OfflineCustomerErrors,
   OfflineCustomerState,
@@ -210,9 +211,9 @@ export function CustomerInfoDialogForm({
                   ) : null}
                 </div>
                 {!addressRequired ? (
-                  <span className="w-fit rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                  <Badge variant="success" className="w-fit">
                     Optional
-                  </span>
+                  </Badge>
                 ) : null}
               </div>
               <Label>Search Address</Label>

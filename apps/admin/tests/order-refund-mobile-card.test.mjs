@@ -30,13 +30,13 @@ test('refund mobile cards use labelled details with formatted amounts and body t
   assert.match(card, /resolveOrderDisplayNumber\(refund.order\)/);
   assert.match(card, /resolveInvoiceNumber\(refund.order\?\.invoice_number\)/);
   assert.ok(card.indexOf('<time') < card.indexOf('</dl>'));
-  assert.doesNotMatch(card, /truncate|line-clamp|shadow-sm|<RefundStatusBadge|<RefundTypeBadge/);
+  assert.doesNotMatch(card, /truncate|line-clamp|shadow-sm|<RefundTypeBadge/);
 });
 
-test('refund footer uses a dot status and preserves the Details action', () => {
+test('refund footer uses the shared status badge and preserves the Details action', () => {
   const footer = card.slice(card.indexOf('</dl>'));
-  assert.match(footer, /refundStatusDotClasses\[refund.status\]/);
-  assert.match(footer, /getRefundStatusLabel\(refund.status\)/);
+  assert.match(footer, /<RefundStatusBadge status=\{refund.status\}/);
+  assert.doesNotMatch(footer, /refundStatusDotClasses/);
   assert.match(footer, /variant="ghost"/);
   assert.match(footer, /Details/);
   assert.match(footer, /href=\{`\/order-refunds\/\$\{refund.order_refund_code\}`\}/);

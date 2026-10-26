@@ -20,7 +20,7 @@ test('mobile coupon cards use flat details, short dates and footer text status',
   assert.match(source, /timeZone: STORE_TIME_ZONE/);
   const footer = card.slice(card.indexOf('border-t border-border/70'));
   assert.match(footer, /coupon.is_active \? 'Active' : 'Inactive'/);
-  assert.match(footer, /coupon.is_active \? 'bg-emerald-500' : 'bg-amber-500'/);
+  assert.match(footer, /coupon.is_active \? 'success' : 'warning'/);
   assert.match(footer, /variant="ghost"/);
 });
 

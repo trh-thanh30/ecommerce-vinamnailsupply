@@ -19,7 +19,7 @@ test('VAT mobile cards use labelled details, short dates and plain footer status
   assert.match(card, /getProductCount\(item\)/);
   assert.match(card, /vatUpdatedDateFormatter.format/);
   assert.match(card, /item.is_default/);
-  assert.match(card, /item.is_active \? 'bg-emerald-500' : 'bg-amber-500'/);
+  assert.match(card, /item.is_active \? 'success' : 'warning'/);
   assert.doesNotMatch(card, /getStatusBadgeClass|shadow-sm|truncate/);
   assert.match(card, /variant="ghost"/);
   assert.match(card, /href=\{`\/vat\/\$\{item.id\}`\}/);

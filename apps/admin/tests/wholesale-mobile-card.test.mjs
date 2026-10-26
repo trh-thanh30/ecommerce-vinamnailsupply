@@ -16,10 +16,7 @@ test('wholesale application mobile cards use flat labelled details and body date
   for (const label of ['Business name', 'Applicant', 'Message', 'Created']) {
     assert.match(card, new RegExp(`<dt[^>]*>${label}</dt>`));
   }
-  assert.doesNotMatch(
-    card,
-    /Salon Request|border-dashed|shadow-sm|bg-muted\/20|<StatusBadge|truncate/,
-  );
+  assert.doesNotMatch(card, /Salon Request|border-dashed|shadow-sm|bg-muted\/20|truncate/);
   assert.match(card, /wholesaleCreatedDateFormatter.format/);
   assert.match(card, /\[overflow-wrap:anywhere\]/);
   assert.ok(card.indexOf('<time') < card.indexOf('</dl>'));
@@ -27,7 +24,7 @@ test('wholesale application mobile cards use flat labelled details and body date
 
 test('wholesale footer preserves status, admin-only pending review and detail dialog', () => {
   const footer = card.slice(card.indexOf('</dl>'));
-  assert.match(footer, /wholesaleStatusStyles\[application.status\]/);
+  assert.match(footer, /<StatusBadge status=\{application.status\}/);
   assert.match(footer, /application.status === 'PENDING' && renderActions\(application\)/);
   assert.match(footer, /renderWholesaleDetailDialog\(application\)/);
   assert.match(source, /const canReview = user\?\.role === 'ADMIN'/);

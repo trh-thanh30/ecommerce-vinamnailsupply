@@ -1,5 +1,7 @@
 'use client';
 
+import { NativeTable } from '@/app/components/data-table/Table';
+import { Badge } from '@/app/components/Badge';
 import { formatCurrency, type OrderItem } from '@repo/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { cn } from '@repo/ui/lib/utils';
@@ -18,6 +20,21 @@ const fulfillmentStatusLabels: Record<NonNullable<OrderItem['fulfillment_status'
   DELIVERED: 'Delivered',
 };
 
+function fulfillmentVariant(status: OrderItem['fulfillment_status']) {
+  if (status === 'DELIVERED') return 'success';
+  if (status === 'CANCELLED' || status === 'PARTIALLY_CANCELLED') return 'error';
+  if (status === 'PENDING') return 'warning';
+  return 'info';
+}
+
+function ItemRefundBadge({ status }: { status: NonNullable<OrderItem['refund_status']> }) {
+  return (
+    <Badge variant="success">
+      {status === 'PARTIALLY_REFUNDED' ? 'Partially refunded' : 'Refunded'}
+    </Badge>
+  );
+}
+
 function OrderItemImage({ item }: { item: OrderItem }) {
   return (
     <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-white shadow-sm transition-shadow group-hover:shadow-md">
@@ -33,14 +50,6 @@ function OrderItemImage({ item }: { item: OrderItem }) {
 function OrderItemMobileCard({ item }: { item: OrderItem }) {
   const [isNoteOpen, setIsNoteOpen] = useState(false);
   const noteId = useId();
-  const fulfillmentDotClass =
-    item.fulfillment_status === 'DELIVERED'
-      ? 'bg-emerald-500'
-      : item.fulfillment_status === 'CANCELLED' || item.fulfillment_status === 'PARTIALLY_CANCELLED'
-        ? 'bg-red-500'
-        : item.fulfillment_status === 'PENDING'
-          ? 'bg-amber-500'
-          : 'bg-sky-500';
   const hasStatus = Boolean(
     item.fulfillment_status ||
     (item.refund_status && item.refund_status !== 'NONE') ||
@@ -152,23 +161,19 @@ function OrderItemMobileCard({ item }: { item: OrderItem }) {
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border/70 px-3 py-3 text-xs text-muted-foreground">
           {item.fulfillment_status ? (
             <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={cn('h-1.5 w-1.5 shrink-0 rounded-full', fulfillmentDotClass)}
-              />
-              Fulfillment: {fulfillmentStatusLabels[item.fulfillment_status]}
+              <Badge variant={fulfillmentVariant(item.fulfillment_status)}>
+                Fulfillment: {fulfillmentStatusLabels[item.fulfillment_status]}
+              </Badge>
             </span>
           ) : null}
           {item.refund_status && item.refund_status !== 'NONE' ? (
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-400" />
-              {item.refund_status.toLowerCase().replaceAll('_', ' ')}
+              <ItemRefundBadge status={item.refund_status} />
             </span>
           ) : null}
           {(item.refunded_qty ?? 0) > 0 ? (
             <span className="inline-flex items-center gap-1.5">
-              <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-500" />
-              Refunded x{item.refunded_qty}
+              <Badge variant={'error'}>Refunded x{item.refunded_qty}</Badge>
             </span>
           ) : null}
         </div>
@@ -233,7 +238,7 @@ export function OrderItemsCard({ items }: { items: OrderItem[] }) {
           </div>
         </div>
         <CardContent className="hidden max-h-[70dvh] overflow-auto p-0 md:block">
-          <table className="w-full min-w-[760px] table-fixed text-sm">
+          <NativeTable className="w-full min-w-[760px] table-fixed text-sm">
             <thead className="sticky top-0 z-10 border-b bg-background">
               <tr>
                 <th className="w-[37%] px-6 py-3 text-left text-xs font-semibold uppercase tracking-widest text-muted-foreground">
@@ -314,14 +319,12 @@ export function OrderItemsCard({ items }: { items: OrderItem[] }) {
                   <td className="px-2 py-4 text-center">
                     <div className="flex flex-col items-center gap-1">
                       {item.fulfillment_status ? (
-                        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-zinc-700">
-                          {item.fulfillment_status.replaceAll('_', ' ')}
-                        </span>
+                        <Badge variant={fulfillmentVariant(item.fulfillment_status)}>
+                          {fulfillmentStatusLabels[item.fulfillment_status]}
+                        </Badge>
                       ) : null}
                       {item.refund_status && item.refund_status !== 'NONE' ? (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700">
-                          {item.refund_status.replaceAll('_', ' ')}
-                        </span>
+                        <ItemRefundBadge status={item.refund_status} />
                       ) : null}
                     </div>
                   </td>
@@ -332,7 +335,7 @@ export function OrderItemsCard({ items }: { items: OrderItem[] }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </NativeTable>
         </CardContent>
       </Card>
     </TooltipProvider>

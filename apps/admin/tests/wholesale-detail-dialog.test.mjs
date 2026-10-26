@@ -11,9 +11,9 @@ const dialog = source.slice(
   source.indexOf('const columns:'),
 );
 
-test('wholesale detail has flat, wrapping sections and plain status', () => {
-  assert.doesNotMatch(dialog, /shadow-sm|<Badge|<StatusBadge|bg-muted\/20|line-clamp/);
-  assert.match(dialog, /wholesaleStatusStyles\[application.status\].label/);
+test('wholesale detail has flat, wrapping sections and shared status badges', () => {
+  assert.doesNotMatch(dialog, /shadow-sm|bg-muted\/20|line-clamp/);
+  assert.match(dialog, /<StatusBadge status=\{application.status\}/);
   assert.match(dialog, /\[overflow-wrap:anywhere\]/);
   for (const field of [
     'customer.username',

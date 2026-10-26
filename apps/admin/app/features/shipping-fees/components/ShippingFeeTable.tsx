@@ -1,11 +1,12 @@
 'use client';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
+import { Badge } from '@/app/components/Badge';
 import { type Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import { formatCurrency, useToast, type ShippingRate } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { cn } from '@repo/ui/lib/utils';
 import { Edit, Power, PowerOff, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -129,59 +130,48 @@ export function ShippingFeeTable() {
       {
         header: 'Status',
         cell: (rate) => (
-          <span
-            className={
-              rate.is_active ? 'text-xs text-emerald-600' : 'text-xs text-muted-foreground'
-            }
-          >
+          <Badge variant={rate.is_active ? 'success' : 'secondary'}>
             {rate.is_active ? 'Active' : 'Inactive'}
-          </span>
+          </Badge>
         ),
       },
       {
         header: 'Actions',
         className: 'text-right',
         cell: (rate) => (
-          <div className="flex items-center justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              title={rate.is_active ? 'Set inactive' : 'Set active'}
-              disabled={updateRate.isPending}
-              onClick={() => toggleShippingRateActive(rate)}
-            >
-              {rate.is_active ? <PowerOff className="h-4 w-4" /> : <Power className="h-4 w-4" />}
-            </Button>
-            <Link href={`/shipping-fees/${rate.id}`}>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                title="Edit shipping rate"
-                disabled={updateRate.isPending}
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Link>
-            <ConfirmDialog
-              title="Delete shipping rate"
-              description={`Delete ${rate.zone?.name ?? 'this zone'} / ${rate.service?.name ?? 'this service'} rate?`}
-              trigger={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="text-destructive"
-                  disabled={deleteRate.isPending || updateRate.isPending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              }
-              onConfirm={() => deleteShippingRate(rate)}
-              confirmText="Delete"
-            />
-          </div>
+          <DesktopTableActions
+            label="Row actions"
+            actions={[
+              {
+                label: rate.is_active ? 'Set inactive' : 'Set active',
+                onSelect: () => toggleShippingRateActive(rate),
+                icon: rate.is_active ? (
+                  <PowerOff className="h-4 w-4" />
+                ) : (
+                  <Power className="h-4 w-4" />
+                ),
+                disabled: updateRate.isPending,
+              },
+              {
+                label: 'Edit shipping rate',
+                href: `/shipping-fees/${rate.id}`,
+                icon: <Edit className="h-4 w-4" />,
+                disabled: updateRate.isPending,
+              },
+              {
+                label: 'Delete shipping rate',
+                onSelect: () => deleteShippingRate(rate),
+                destructive: true,
+                confirm: {
+                  title: 'Delete shipping rate',
+                  description: `Delete ${rate.zone?.name ?? 'this zone'} / ${rate.service?.name ?? 'this service'} rate?`,
+                  confirmText: 'Delete',
+                },
+                icon: <Trash2 className="h-4 w-4" />,
+                disabled: deleteRate.isPending || updateRate.isPending,
+              },
+            ]}
+          />
         ),
       },
     ],
@@ -226,14 +216,9 @@ export function ShippingFeeTable() {
       </dl>
       <div className="flex flex-wrap items-center gap-1 border-t border-border/70 px-3 py-2">
         <p className="mr-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'h-1.5 w-1.5 shrink-0 rounded-full',
-              rate.is_active ? 'bg-emerald-500' : 'bg-amber-500',
-            )}
-          />
-          {rate.is_active ? 'Active' : 'Inactive'}
+          <Badge variant={rate.is_active ? 'success' : 'secondary'}>
+            {rate.is_active ? 'Active' : 'Inactive'}
+          </Badge>
         </p>
         <Button
           asChild

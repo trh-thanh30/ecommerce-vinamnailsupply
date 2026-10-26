@@ -1,7 +1,7 @@
 'use client';
 
 import { useProducts } from '@/app/features/products/hooks/use-products';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Input } from '@repo/ui/input';
 import { cn } from '@repo/ui/lib/utils';
 import { ScrollArea } from '@repo/ui/scroll-area';

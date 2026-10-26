@@ -1,5 +1,6 @@
 'use client';
 
+import { Table } from '@/app/components/data-table/Table';
 import {
   useDeleteShippingSetting,
   useSetDefaultShippingSetting,
@@ -7,11 +8,11 @@ import {
   useShippingSettings,
 } from '@/app/features/shipping-fees/hooks/use-shipping-fees';
 import { formatCurrency, useToast, type ShippingSetting } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { cn } from '@repo/ui/lib/utils';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { Edit, Plus, Star, Trash2, Truck } from 'lucide-react';
 import Link from 'next/link';
 
@@ -35,7 +36,7 @@ export function ShippingSettingsSummary() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold">Shipping Policy</p>
-              <Badge variant={isEnabled ? 'default' : 'secondary'}>
+              <Badge variant={isEnabled ? 'success' : 'secondary'}>
                 {isEnabled ? 'Enabled' : 'Disabled'}
               </Badge>
               {setting?.name && (
@@ -151,14 +152,9 @@ function ShippingSettingHistoryTable() {
                 <div className="flex flex-wrap items-center gap-1 border-t border-border/70 px-3 py-2">
                   <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1.5">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'h-1.5 w-1.5 shrink-0 rounded-full',
-                          setting.free_shipping_enabled ? 'bg-emerald-500' : 'bg-amber-500',
-                        )}
-                      />
-                      {setting.free_shipping_enabled ? 'Enabled' : 'Disabled'}
+                      <Badge variant={setting.free_shipping_enabled ? 'success' : 'warning'}>
+                        {setting.free_shipping_enabled ? 'Enabled' : 'Disabled'}
+                      </Badge>
                     </span>
                     {setting.is_default && (
                       <span className="inline-flex items-center gap-1">
@@ -245,7 +241,7 @@ function ShippingSettingHistoryTable() {
                   <TableRow key={setting.id}>
                     <TableCell className="font-medium">{setting.name}</TableCell>
                     <TableCell>
-                      <Badge variant={setting.free_shipping_enabled ? 'default' : 'secondary'}>
+                      <Badge variant={setting.free_shipping_enabled ? 'success' : 'secondary'}>
                         {setting.free_shipping_enabled ? 'Enabled' : 'Disabled'}
                       </Badge>
                     </TableCell>
@@ -275,36 +271,29 @@ function ShippingSettingHistoryTable() {
                       )}
                     </TableCell>
                     <TableCell>
-                      <div className="flex justify-end gap-2">
-                        <Button
-                          size="icon-sm"
-                          variant="outline"
-                          title="Edit shipping setting"
-                          asChild
-                        >
-                          <Link href={`/shipping-fees/settings/${setting.id}`}>
-                            <Edit className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <ConfirmDialog
-                          title="Delete shipping setting?"
-                          description="This removes the setting from history. If it is the default, another setting will become default."
-                          confirmText="Delete"
-                          variant="destructive"
-                          onConfirm={() => handleDelete(setting)}
-                          trigger={
-                            <Button
-                              type="button"
-                              size="icon-sm"
-                              variant="outline"
-                              disabled={deleteSetting.isPending || settings.length <= 1}
-                              title="Delete shipping setting"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          }
-                        />
-                      </div>
+                      <DesktopTableActions
+                        label={`Actions for ${setting.name}`}
+                        actions={[
+                          {
+                            label: 'Edit shipping setting',
+                            href: `/shipping-fees/settings/${setting.id}`,
+                            icon: <Edit className="size-4" />,
+                          },
+                          {
+                            label: 'Delete shipping setting',
+                            icon: <Trash2 className="size-4" />,
+                            destructive: true,
+                            disabled: deleteSetting.isPending || settings.length <= 1,
+                            onSelect: () => handleDelete(setting),
+                            confirm: {
+                              title: 'Delete shipping setting?',
+                              description:
+                                'This removes the setting from history. If it is the default, another setting will become default.',
+                              confirmText: 'Delete',
+                            },
+                          },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 ))

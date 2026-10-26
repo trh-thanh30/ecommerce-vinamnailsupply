@@ -1,5 +1,6 @@
 'use client';
 
+import { NativeTable } from '@/app/components/data-table/Table';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -43,31 +44,10 @@ import {
 import Image from 'next/image';
 import Link from 'next/link';
 import { useCallback, useMemo, useState } from 'react';
+import { ProductTableActions } from './components/ProductTableActions';
+import { ProductStatusBadge } from './components/ProductStatusBadge';
 
 // ─── Status badge helper ──────────────────────────────────────────────────────
-
-function getStatusBadgeClass(status: ProductStatus | string) {
-  switch (status) {
-    case 'ACTIVE':
-      return 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400';
-    case 'INACTIVE':
-      return 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400';
-    case 'DRAFT':
-    case 'PENDING':
-      return 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400';
-    default:
-      return 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-800/30 dark:text-gray-400';
-  }
-}
-
-function getStatusLabel(status: ProductStatus | string) {
-  const map: Record<string, string> = {
-    ACTIVE: 'Active',
-    INACTIVE: 'Inactive',
-    DRAFT: 'Draft',
-  };
-  return map[status] ?? status;
-}
 
 const productCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
@@ -381,29 +361,16 @@ export function ProductListView() {
                   {product.tags
                     ?.slice(0, 2)
                     .map((tag) => tag.name)
-                    .join(' · ')}
+                    .join(', ')}
                 </dd>
               </div>
             )}
           </dl>
 
           <div className="flex items-center justify-end gap-2 border-t border-border/70 px-3 py-2">
-            <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-1.5 w-1.5 shrink-0 rounded-full',
-                  product.status === 'ACTIVE'
-                    ? 'bg-emerald-500'
-                    : product.status === 'INACTIVE'
-                      ? 'bg-amber-500'
-                      : product.status === 'DRAFT' || product.status === 'PENDING'
-                        ? 'bg-blue-500'
-                        : 'bg-zinc-400',
-                )}
-              />
-              {getStatusLabel(product.status)}
-            </p>
+            <div className="mr-auto">
+              <ProductStatusBadge status={product.status} />
+            </div>
             <Button asChild variant="ghost" size="sm" className="h-10 gap-2 px-3">
               <Link href={`/products/details/${product.slug}`}>
                 <Edit className="h-4 w-4" />
@@ -501,9 +468,7 @@ export function ProductListView() {
       accessorKey: 'category.name',
       sortable: false,
       cell: (product) => (
-        <span
-          className={`text-muted-foreground font-semibold text-xs ${product?.category_name ? 'bg-gray-100 py-1 px-2 rounded-md' : ''}`}
-        >
+        <span className="text-xs text-muted-foreground">
           {product?.category_name ?? <span className="text-xs">No category in the product</span>}
         </span>
       ),
@@ -513,9 +478,7 @@ export function ProductListView() {
       accessorKey: 'brand.name',
       sortable: false,
       cell: (product) => (
-        <span
-          className={`text-muted-foreground font-semibold text-xs ${product?.brand_name ? 'bg-gray-100 py-1 px-2 rounded-md' : ''}`}
-        >
+        <span className="text-xs text-muted-foreground">
           {product?.brand_name ?? <span className="text-xs">No brand in the product</span>}
         </span>
       ),
@@ -526,16 +489,9 @@ export function ProductListView() {
       sortable: false,
       cell: (product) =>
         product?.tags?.length ? (
-          <div className="flex whitespace-nowrap gap-1">
-            {product.tags.map((tag) => (
-              <span
-                key={tag.name}
-                className="bg-gray-100 text-muted-foreground font-semibold text-xs py-0.5 px-2 rounded-md"
-              >
-                {tag.name}
-              </span>
-            ))}
-          </div>
+          <span className="text-xs text-muted-foreground">
+            {product.tags.map((tag) => tag.name).join(', ')}
+          </span>
         ) : (
           <span className="text-xs text-muted-foreground">No tags</span>
         ),
@@ -561,67 +517,31 @@ export function ProductListView() {
       header: 'Status',
       accessorKey: 'status',
       sortable: true,
-      cell: (product) => (
-        <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(product.status)}`}
-        >
-          {getStatusLabel(product.status)}
-        </span>
-      ),
+      cell: (product) => <ProductStatusBadge status={product.status} />,
     },
     {
       header: 'Created At',
       accessorKey: 'created_at',
       sortable: true,
       cell: (product) => (
-        <span className="text-muted-foreground font-semibold text-xs">
+        <span className="text-muted-foreground font-normal text-xs">
           {formatDate(product.created_at, { showTime: true })}
         </span>
       ),
     },
     {
       header: 'Actions',
-      className: 'text-left',
+      className: 'text-right',
       cell: (product) => (
-        <div className="flex items-center justify-start gap-2">
-          <Link href={`/products/details/${product.slug}`}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hover:cursor-pointer"
-              aria-label={`Edit ${product.name}`}
-              title="Edit product"
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-          </Link>
-          <ConfirmDialog
-            title="Delete Product"
-            description={
-              <>
-                Are you sure you want to delete the product &quot;
-                <strong>{product.name}</strong>
-                &quot;? This action cannot be undone.
-              </>
+        <ProductTableActions
+          product={product}
+          onDelete={() => {
+            deleteProduct.mutate(product.id);
+            if (!deleteProduct.isPending) {
+              toastSuccess('Product deleted successfully');
             }
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive hover:cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            }
-            onConfirm={() => {
-              deleteProduct.mutate(product.id);
-              if (!deleteProduct.isPending) {
-                toastSuccess('Product deleted successfully');
-              }
-            }}
-            confirmText="Delete Product"
-          />
-        </div>
+          }}
+        />
       ),
     },
   ];
@@ -647,7 +567,7 @@ export function ProductListView() {
         ) : (
           <div className="rounded-md border bg-background overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
-              <table className="w-full text-sm border-collapse">
+              <NativeTable className="w-full text-sm border-collapse">
                 <thead className="bg-muted/50 border-b">
                   <tr>
                     <th className="h-10 px-4 text-left align-middle font-semibold text-muted-foreground">
@@ -685,16 +605,12 @@ export function ProductListView() {
                         </span>
                       </td>
                       <td className="p-4 py-2 align-middle">
-                        <span
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(variant.is_active ? 'ACTIVE' : 'INACTIVE')}`}
-                        >
-                          {variant.is_active ? 'Active' : 'Inactive'}
-                        </span>
+                        <ProductStatusBadge status={variant.is_active ? 'ACTIVE' : 'INACTIVE'} />
                       </td>
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </NativeTable>
             </div>
           </div>
         )}

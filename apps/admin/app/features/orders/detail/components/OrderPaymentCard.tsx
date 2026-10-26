@@ -1,4 +1,5 @@
 'use client';
+import { Badge } from '@/app/components/Badge';
 
 import {
   getPaymentMethodLabel,
@@ -68,9 +69,7 @@ export function OrderPaymentCard({
               status={paymentSummary.status}
               className="h-7 self-center px-3 py-0"
             />
-            <span className="inline-flex h-7 items-center rounded-full border bg-muted/40 px-3 text-xs font-semibold">
-              {getPaymentMethodLabel(paymentSummary.method)}
-            </span>
+            <Badge variant="secondary">{getPaymentMethodLabel(paymentSummary.method)}</Badge>
           </div>
         </div>
       </CardHeader>

@@ -1,9 +1,11 @@
 'use client';
 
+import { InventoryActionBadge } from '@/app/features/inventory/components/InventoryActionBadge';
+
+import { NativeTable } from '@/app/components/data-table/Table';
 import { useInventoryItem, useInventoryLogs } from '@/app/features/inventory/hooks/use-inventory';
-import type { InventoryAction } from '@/app/features/inventory/api/inventory.api';
 import { formatCurrency, formatDate, STORE_TIME_ZONE } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { cn } from '@repo/ui/lib/utils';
@@ -23,14 +25,6 @@ const inventoryDetailDateFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: STORE_TIME_ZONE,
 });
 
-const inventoryDetailActionStyles: Record<InventoryAction, { label: string; dotClass: string }> = {
-  IMPORT: { label: 'Import', dotClass: 'bg-emerald-500' },
-  EXPORT: { label: 'Export', dotClass: 'bg-blue-500' },
-  ADJUST: { label: 'Adjust', dotClass: 'bg-amber-500' },
-  DAMAGE: { label: 'Damage', dotClass: 'bg-red-500' },
-  RETURN: { label: 'Return', dotClass: 'bg-purple-500' },
-};
-
 export function InventoryDetailView() {
   const params = useParams();
   const router = useRouter();
@@ -44,23 +38,6 @@ export function InventoryDetailView() {
     if (!item) return 0;
     return item.quantity - item.reserved;
   }, [item]);
-
-  const getActionColor = (action: string) => {
-    switch (action) {
-      case 'IMPORT':
-        return 'text-emerald-700 bg-emerald-50 border-emerald-200';
-      case 'EXPORT':
-        return 'text-blue-700 bg-blue-50 border-blue-200';
-      case 'ADJUST':
-        return 'text-amber-700 bg-amber-50 border-amber-200';
-      case 'DAMAGE':
-        return 'text-red-700 bg-red-50 border-red-200';
-      case 'RETURN':
-        return 'text-purple-700 bg-purple-50 border-purple-200';
-      default:
-        return 'text-gray-700 bg-gray-50 border-gray-200';
-    }
-  };
 
   if (isLoading) {
     return (
@@ -177,14 +154,9 @@ export function InventoryDetailView() {
               <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 sm:gap-3">
                 <dt className="text-xs text-muted-foreground">Status</dt>
                 <dd className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'h-1.5 w-1.5 shrink-0 rounded-full',
-                      product?.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-zinc-400',
-                    )}
-                  />
-                  {product?.status || '—'}
+                  <Badge variant={product?.status === 'ACTIVE' ? 'success' : 'secondary'}>
+                    {product?.status || '—'}
+                  </Badge>
                 </dd>
               </div>
             </dl>
@@ -240,14 +212,9 @@ export function InventoryDetailView() {
                 <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 sm:gap-3">
                   <dt className="text-xs text-muted-foreground">Stock tracking</dt>
                   <dd className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'h-1.5 w-1.5 shrink-0 rounded-full',
-                        item.is_tracking ? 'bg-emerald-500' : 'bg-zinc-400',
-                      )}
-                    />
-                    {item.is_tracking ? 'Enabled' : 'Disabled'}
+                    <Badge variant={item.is_tracking ? 'success' : 'secondary'}>
+                      {item.is_tracking ? 'Enabled' : 'Disabled'}
+                    </Badge>
                   </dd>
                 </div>
                 <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 sm:gap-3">
@@ -289,10 +256,6 @@ export function InventoryDetailView() {
                   <div className="space-y-3 p-3 md:hidden">
                     {logs.map((log) => {
                       const isNoteOpen = expandedNotes[log.id] ?? false;
-                      const actionStyle = inventoryDetailActionStyles[log.action] ?? {
-                        label: log.action,
-                        dotClass: 'bg-zinc-400',
-                      };
 
                       return (
                         <article
@@ -371,14 +334,7 @@ export function InventoryDetailView() {
                           )}
                           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/70 px-3 py-3 text-xs text-muted-foreground">
                             <p className="inline-flex items-center gap-1.5 font-normal">
-                              <span
-                                aria-hidden="true"
-                                className={cn(
-                                  'h-1.5 w-1.5 shrink-0 rounded-full',
-                                  actionStyle.dotClass,
-                                )}
-                              />
-                              {actionStyle.label}
+                              <InventoryActionBadge action={log.action} />
                             </p>
                             <time
                               dateTime={new Date(log.created_at).toISOString()}
@@ -393,7 +349,7 @@ export function InventoryDetailView() {
                     })}
                   </div>
                   <div className="hidden max-w-full overflow-x-auto md:block">
-                    <table className="w-full text-sm border-collapse">
+                    <NativeTable className="w-full text-sm border-collapse">
                       <thead>
                         <tr className="bg-muted/50 border-b border-border text-left">
                           <th className="px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
@@ -423,14 +379,7 @@ export function InventoryDetailView() {
                               {formatDate(log.created_at, { showTime: true })}
                             </td>
                             <td className="px-4 py-3 whitespace-nowrap">
-                              <span
-                                className={cn(
-                                  'inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border',
-                                  getActionColor(log.action),
-                                )}
-                              >
-                                {log.action}
-                              </span>
+                              <InventoryActionBadge action={log.action} />
                             </td>
                             <td
                               className={cn(
@@ -455,7 +404,7 @@ export function InventoryDetailView() {
                           </tr>
                         ))}
                       </tbody>
-                    </table>
+                    </NativeTable>
                   </div>
                 </>
               )}

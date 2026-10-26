@@ -1,5 +1,6 @@
 'use client';
 
+import { Badge } from '@/app/components/Badge';
 import { formatCurrency, formatDate } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -21,9 +22,9 @@ function ProductSnapshotList({
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {label}
         </p>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium">
+        <Badge variant="secondary">
           {items.length} {items.length === 1 ? 'line' : 'lines'}
-        </span>
+        </Badge>
       </div>
       <div className="divide-y">
         {items.length ? (
@@ -152,12 +153,9 @@ export function OrderActivityTimeline({ activities }: { activities: OrderActivit
                       {activity.impacts?.length ? (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {activity.impacts.map((impact) => (
-                            <span
-                              key={impact.label}
-                              className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"
-                            >
+                            <Badge key={impact.label} variant="warning">
                               {impact.label}
-                            </span>
+                            </Badge>
                           ))}
                         </div>
                       ) : null}

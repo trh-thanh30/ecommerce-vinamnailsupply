@@ -1,5 +1,6 @@
 'use client';
 
+import { Table } from '@/app/components/data-table/Table';
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -8,7 +9,7 @@ import { formatCurrency } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import { useTopProducts } from '../../../features/dashboard/hooks/use-dashboard';
 

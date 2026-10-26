@@ -1,3 +1,4 @@
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import {
@@ -10,7 +11,7 @@ import { IssueList } from '@/app/views/products/components/IssueList';
 import { ImportMappingPanel, MappingPanel } from '@/app/views/products/components/MappingPanel';
 import { formatImportStatus, statusVariant } from '@/app/views/products/utils';
 import { ApiError, formatGBP, useDropdown, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
 import {
@@ -491,16 +492,17 @@ export function PreviewTable({
         header: 'Actions',
         className: 'text-right',
         cell: (item) => (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={isReadOnly}
-            onClick={() => onEdit(item)}
-            title="Edit product draft"
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
+          <DesktopTableActions
+            label="Row actions"
+            actions={[
+              {
+                label: 'Edit product draft',
+                onSelect: () => onEdit(item),
+                icon: <Pencil className="h-4 w-4" />,
+                disabled: isReadOnly,
+              },
+            ]}
+          />
         ),
       },
     ],

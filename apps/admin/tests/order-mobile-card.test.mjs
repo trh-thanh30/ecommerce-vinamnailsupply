@@ -36,12 +36,12 @@ test('mobile orders use labelled flat cards without truncating invoice or custom
 
 test('mobile orders retain payment summaries, shared labels, item counts and order actions', () => {
   assert.match(card, /summarizePayments\(order.payments \?\? \[\], order.total_amount\)/);
-  assert.match(card, /getPaymentStatusLabel\(paymentSummary.status\)/);
+  assert.match(card, /<PaymentStatusBadge status=\{paymentSummary.status\}/);
   assert.match(card, /getPaymentMethodLabel\(paymentSummary.method\)/);
   assert.match(card, /statusConfig\[order.status\]/);
   assert.match(card, /orderStatus.label/);
   assert.match(card, /order.items\?\.length \|\| 0/);
   assert.match(card, /<OrderTableActionMenu order=\{order\} \/>/);
-  assert.doesNotMatch(card, /<OrderStatusBadge|<PaymentStatusBadge|<PaymentMethodBadge/);
+  assert.doesNotMatch(card, /<PaymentMethodBadge/);
   assert.match(source, /<OrderStatusBadge status=\{order.status\}/);
 });

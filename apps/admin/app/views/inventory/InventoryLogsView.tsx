@@ -1,5 +1,7 @@
 'use client';
 
+import { InventoryActionBadge } from '@/app/features/inventory/components/InventoryActionBadge';
+
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -26,14 +28,6 @@ const inventoryLogDateFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: STORE_TIME_ZONE,
 });
 
-const inventoryActionStyles: Record<InventoryAction, { label: string; dotClass: string }> = {
-  IMPORT: { label: 'Import', dotClass: 'bg-emerald-500' },
-  EXPORT: { label: 'Export', dotClass: 'bg-blue-500' },
-  ADJUST: { label: 'Adjust', dotClass: 'bg-amber-500' },
-  DAMAGE: { label: 'Damage', dotClass: 'bg-red-500' },
-  RETURN: { label: 'Return', dotClass: 'bg-purple-500' },
-};
-
 function isInventoryActionFilter(value: string): value is InventoryAction {
   return inventoryActionFilters.includes(value as InventoryAction);
 }
@@ -58,23 +52,6 @@ export function InventoryLogsView() {
   }, [data]);
 
   const pagination = data?.pagination;
-
-  const getActionColor = (action: string) => {
-    switch (action) {
-      case 'IMPORT':
-        return 'text-emerald-700 bg-emerald-50 border-emerald-200';
-      case 'EXPORT':
-        return 'text-blue-700 bg-blue-50 border-blue-200';
-      case 'ADJUST':
-        return 'text-amber-700 bg-amber-50 border-amber-200';
-      case 'DAMAGE':
-        return 'text-red-700 bg-red-50 border-red-200';
-      case 'RETURN':
-        return 'text-purple-700 bg-purple-50 border-purple-200';
-      default:
-        return 'text-gray-700 bg-gray-50 border-gray-200';
-    }
-  };
 
   const columns: Column<InventoryLog>[] = [
     {
@@ -113,25 +90,17 @@ export function InventoryLogsView() {
       header: 'Action',
       accessorKey: 'action',
       sortable: false,
-      cell: (log) => (
-        <span
-          className={cn(
-            'inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider border',
-            getActionColor(log.action),
-          )}
-        >
-          {log.action}
-        </span>
-      ),
+      cell: (log) => <InventoryActionBadge action={log.action} />,
     },
     {
       header: 'Qty Change',
       accessorKey: 'quantity',
+      className: 'text-center',
       sortable: false,
       cell: (log) => (
         <span
           className={cn(
-            'font-bold text-sm',
+            'font-medium text-base',
             log.quantity > 0 ? 'text-emerald-600' : 'text-destructive',
           )}
         >
@@ -142,12 +111,13 @@ export function InventoryLogsView() {
     {
       header: 'Stock Levels',
       accessorKey: 'before_qty',
+      className: 'text-center',
       sortable: false,
       cell: (log) => (
-        <div className="flex items-center gap-2 text-xs">
+        <div className="flex items-center justify-center gap-2 text-base font-medium">
           <span className="text-muted-foreground font-mono">{log.before_qty}</span>
           <span className="text-muted-foreground/50">→</span>
-          <span className="font-bold font-mono text-foreground">{log.after_qty}</span>
+          <span className="font-mono text-foreground">{log.after_qty}</span>
         </div>
       ),
     },
@@ -167,10 +137,6 @@ export function InventoryLogsView() {
     const inv = log.inventory;
     const displayName = inv?.product_name || inv?.variant_name || 'Unknown Product';
     const isNoteOpen = expandedNotes[log.id] ?? false;
-    const actionStyle = inventoryActionStyles[log.action] ?? {
-      label: log.action,
-      dotClass: 'bg-zinc-400',
-    };
 
     return (
       <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
@@ -261,11 +227,7 @@ export function InventoryLogsView() {
         )}
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/70 px-3 py-3 text-xs text-muted-foreground">
           <p className="inline-flex items-center gap-1.5 font-normal">
-            <span
-              aria-hidden="true"
-              className={cn('h-1.5 w-1.5 shrink-0 rounded-full', actionStyle.dotClass)}
-            />
-            {actionStyle.label}
+            <InventoryActionBadge action={log.action} />
           </p>
           <time
             dateTime={new Date(log.created_at).toISOString()}

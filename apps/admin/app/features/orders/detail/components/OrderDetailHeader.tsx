@@ -1,3 +1,4 @@
+import { Badge } from '@/app/components/Badge';
 import { useAuth } from '@/app/features/auth/hooks/use-auth';
 import { EditInvoiceNumberDialog } from '@/app/features/orders/components/EditInvoiceNumberDialog';
 import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
@@ -85,9 +86,9 @@ export function OrderDetailHeader({
                     Refund status
                   </dt>
                   <dd>
-                    <span className="inline-flex h-6 w-fit items-center whitespace-nowrap rounded-full bg-emerald-50 px-3 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                    <Badge variant="success" className="w-fit whitespace-nowrap">
                       {order.refund_status.replaceAll('_', ' ')}
-                    </span>
+                    </Badge>
                   </dd>
                 </div>
               ) : null}

@@ -1,13 +1,10 @@
 'use client';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
-import {
-  getRefundStatusLabel,
-  RefundStatusBadge,
-  RefundTypeBadge,
-} from '@/app/features/orders/components/RefundBadges';
+import { RefundStatusBadge, RefundTypeBadge } from '@/app/features/orders/components/RefundBadges';
 import { OrderRefundStats } from '@/app/features/orders/components/OrderRefundStats';
 import { useOrderRefundList } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
@@ -47,14 +44,6 @@ const refundCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
   timeZone: STORE_TIME_ZONE,
 });
-
-const refundStatusDotClasses: Record<OrderRefundStatus, string> = {
-  PENDING: 'bg-amber-500',
-  PROCESSING: 'bg-sky-500',
-  MANUAL_REVIEW: 'bg-amber-500',
-  COMPLETED: 'bg-emerald-500',
-  FAILED: 'bg-red-500',
-};
 
 export function OrderRefundListView() {
   const {
@@ -134,7 +123,7 @@ export function OrderRefundListView() {
       accessorKey: 'refund_amount',
       sortable: true,
       cell: (refund) => (
-        <span className="font-semibold text-emerald-600">
+        <span className="font-medium text-emerald-700">
           £{Number(refund.refund_amount).toFixed(2)}
         </span>
       ),
@@ -157,7 +146,7 @@ export function OrderRefundListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (refund) => (
-        <span className="text-sm font-medium">
+        <span className="text-xs font-normal">
           {formatDate(refund.created_at, { showTime: true })}
         </span>
       ),
@@ -166,12 +155,16 @@ export function OrderRefundListView() {
       header: 'Actions',
       className: 'text-right',
       cell: (refund) => (
-        <Link href={`/order-refunds/${refund.order_refund_code}`}>
-          <Button variant="ghost" size="sm" className="h-8 w-8 rounded-full p-0">
-            <Eye className="h-4 w-4" />
-            <span className="sr-only">Details</span>
-          </Button>
-        </Link>
+        <DesktopTableActions
+          label="Row actions"
+          actions={[
+            {
+              label: 'Details',
+              href: `/order-refunds/${refund.order_refund_code}`,
+              icon: <Eye className="h-4 w-4" />,
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -245,14 +238,7 @@ export function OrderRefundListView() {
       </dl>
       <div className="flex items-center gap-2 border-t border-border/70 px-3 py-3">
         <p className="mr-auto inline-flex min-w-0 items-start gap-1.5 text-xs font-normal leading-5 text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full',
-              refundStatusDotClasses[refund.status] ?? 'bg-zinc-400',
-            )}
-          />
-          {getRefundStatusLabel(refund.status)}
+          <RefundStatusBadge status={refund.status} />
         </p>
         <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
           <Link href={`/order-refunds/${refund.order_refund_code}`}>

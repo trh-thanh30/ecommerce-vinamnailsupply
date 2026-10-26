@@ -1,5 +1,7 @@
 'use client';
+import { Badge } from '@/app/components/Badge';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -195,16 +197,9 @@ export function CustomerListView() {
         const isVerified = Boolean(customer.user?.is_verified);
 
         return (
-          <span
-            className={cn(
-              'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold',
-              isVerified
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                : 'bg-muted text-muted-foreground',
-            )}
-          >
+          <Badge variant={isVerified ? 'success' : 'secondary'}>
             {isVerified ? 'Verified' : 'Unverified'}
-          </span>
+          </Badge>
         );
       },
     },
@@ -231,44 +226,42 @@ export function CustomerListView() {
       header: 'Actions',
       className: 'text-right',
       cell: (customer) => (
-        <div className="flex items-center justify-end gap-2">
-          <Link href={`/customers/edit/${customer.id}`}>
-            <Button variant="ghost" size="icon" className="hover:cursor-pointer">
-              <Edit className="h-4 w-4" />
-            </Button>
-          </Link>
-
-          <ConfirmDialog
-            title="Delete Customer"
-            description={
-              <>
-                Are you sure you want to delete the customer &quot;
-                <strong>{customer.user?.full_name || customer.username}</strong>
-                &quot;? This action cannot be undone.
-              </>
-            }
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive hover:cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            }
-            onConfirm={() => {
-              deleteCustomer.mutate(customer.id, {
-                onSuccess: () => {
-                  toastSuccess('Customer deleted successfully');
-                },
-                onError: (error) => {
-                  toastError(error.message || 'Failed to delete customer');
-                },
-              });
-            }}
-            confirmText="Delete Customer"
-          />
-        </div>
+        <DesktopTableActions
+          label="Row actions"
+          actions={[
+            {
+              label: 'Edit',
+              href: `/customers/edit/${customer.id}`,
+              icon: <Edit className="h-4 w-4" />,
+            },
+            {
+              label: 'Delete Customer',
+              onSelect: () => {
+                deleteCustomer.mutate(customer.id, {
+                  onSuccess: () => {
+                    toastSuccess('Customer deleted successfully');
+                  },
+                  onError: (error) => {
+                    toastError(error.message || 'Failed to delete customer');
+                  },
+                });
+              },
+              destructive: true,
+              confirm: {
+                title: 'Delete Customer',
+                description: (
+                  <>
+                    Are you sure you want to delete the customer &quot;
+                    <strong>{customer.user?.full_name || customer.username}</strong>
+                    &quot;? This action cannot be undone.
+                  </>
+                ),
+                confirmText: 'Delete Customer',
+              },
+              icon: <Trash2 className="h-4 w-4" />,
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -378,14 +371,9 @@ export function CustomerListView() {
                   </dl>
                   <div className="flex flex-wrap items-center gap-1 border-t border-border/70 px-3 py-2">
                     <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'h-1.5 w-1.5 shrink-0 rounded-full',
-                          customer.user?.is_verified ? 'bg-emerald-500' : 'bg-amber-500',
-                        )}
-                      />
-                      {customer.user?.is_verified ? 'Email verified' : 'Email unverified'}
+                      <Badge variant={customer.user?.is_verified ? 'success' : 'secondary'}>
+                        {customer.user?.is_verified ? 'Email verified' : 'Email unverified'}
+                      </Badge>
                     </p>
                     <Button
                       asChild

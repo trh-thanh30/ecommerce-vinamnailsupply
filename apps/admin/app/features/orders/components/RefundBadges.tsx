@@ -1,5 +1,5 @@
 import type { OrderRefundStatus, OrderRefundType } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 
 const REFUND_STATUS_LABELS: Record<OrderRefundStatus, string> = {
   PENDING: 'Refund requested',

@@ -1,5 +1,7 @@
 'use client';
 
+import { Badge } from '@/app/components/Badge';
+
 import { commonApi, type UkAreaSuggestion } from '@/app/features/common/api/common.api';
 import {
   useCodPostcodes,
@@ -12,7 +14,6 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Input } from '@repo/ui/input';
-import { cn } from '@repo/ui/lib/utils';
 import {
   Banknote,
   CircleOff,
@@ -276,14 +277,9 @@ export function CodPostcodePanel() {
                   </div>
                   <div className="-mx-3 flex items-center justify-end gap-1 border-t border-border/70 px-3 pt-2 md:mx-0 md:border-0 md:p-0">
                     <span className="mr-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground md:hidden">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'h-1.5 w-1.5 shrink-0 rounded-full',
-                          postcode.is_active ? 'bg-emerald-500' : 'bg-amber-500',
-                        )}
-                      />
-                      {postcode.is_active ? 'Active' : 'Inactive'}
+                      <Badge variant={postcode.is_active ? 'success' : 'warning'}>
+                        {postcode.is_active ? 'Active' : 'Inactive'}
+                      </Badge>
                     </span>
                     <Button
                       type="button"

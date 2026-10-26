@@ -26,7 +26,7 @@ export const getPaymentMethodLabel = (method?: PaymentSummaryMethod) => {
   }
 };
 
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 
 export const getPaymentStatusLabel = (status?: PaymentSummaryStatus | null) => {
   switch (status) {
@@ -72,13 +72,7 @@ export function PaymentStatusBadge({
   const variant = (status && variantMap[status]) || 'outline';
 
   return (
-    <Badge
-      variant={variant}
-      className={cn(
-        'w-fit self-start whitespace-nowrap px-1.5 py-0 text-xs font-semibold uppercase tracking-wider border shadow-sm',
-        className,
-      )}
-    >
+    <Badge variant={variant} className={cn('w-fit self-start whitespace-nowrap', className)}>
       {getPaymentStatusLabel(status)}
     </Badge>
   );
@@ -93,69 +87,44 @@ export function PaymentMethodBadge({
 }) {
   if (method === 'STRIPE' || method === 'CARD') {
     return (
-      <span
-        className={cn(
-          'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[11px] font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300',
-          className,
-        )}
-      >
+      <Badge variant="pending" className={cn('gap-1 whitespace-nowrap', className)}>
         <CreditCard className="h-3 w-3 shrink-0" />
         Card
-      </span>
+      </Badge>
     );
   }
 
   if (method === 'CASH_ON_DELIVERY' || method === 'CASH') {
     return (
-      <span
-        className={cn(
-          'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-amber-200 bg-amber-50 px-1.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-300',
-          className,
-        )}
-      >
+      <Badge variant="warning" className={cn('gap-1 whitespace-nowrap', className)}>
         <Banknote className="h-3 w-3 shrink-0" />
         {method === 'CASH' ? 'Cash' : 'Cash on Delivery'}
-      </span>
+      </Badge>
     );
   }
 
   if (method === 'BANK_TRANSFER') {
     return (
-      <span
-        className={cn(
-          'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300',
-          className,
-        )}
-      >
+      <Badge variant="success" className={cn('gap-1 whitespace-nowrap', className)}>
         <Banknote className="h-3 w-3 shrink-0" />
         Bank Transfer
-      </span>
+      </Badge>
     );
   }
 
   if (method === 'MIXED') {
     return (
-      <span
-        className={cn(
-          'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-violet-200 bg-violet-50 px-1.5 py-0.5 text-[11px] font-semibold text-violet-700 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-300',
-          className,
-        )}
-      >
+      <Badge variant="accent" className={cn('gap-1 whitespace-nowrap', className)}>
         <CreditCard className="h-3 w-3 shrink-0" />
         Mixed
-      </span>
+      </Badge>
     );
   }
 
   return (
-    <span
-      className={cn(
-        'inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-border bg-muted/50 px-1.5 py-0.5 text-[11px] font-semibold text-muted-foreground',
-        className,
-      )}
-    >
+    <Badge variant="secondary" className={cn('gap-1 whitespace-nowrap', className)}>
       <HelpCircle className="h-3 w-3 shrink-0" />
       Not set
-    </span>
+    </Badge>
   );
 }

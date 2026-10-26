@@ -1,4 +1,5 @@
-import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
+import { RefundStatusBadge, RefundTypeBadge } from '@/app/features/orders/components/RefundBadges';
+import { Badge } from '@/app/components/Badge';
 import { formatDate, type OrderRefund } from '@repo/shared';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { RotateCcw } from 'lucide-react';
@@ -25,15 +26,11 @@ export function OrderRefundHistoryCard({ refunds }: { refunds: OrderRefund[] }) 
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-zinc-100 px-3 py-1 font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-700">
+                      <Badge variant="secondary" className="font-mono">
                         #{refund.order_refund_code}
-                      </span>
-                      <span className="rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-primary">
-                        {refund.refund_type === 'FULL' ? 'Full Refund' : 'Partial Refund'}
-                      </span>
-                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-                        {getRefundStatusLabel(refund.status)}
-                      </span>
+                      </Badge>
+                      <RefundTypeBadge type={refund.refund_type} />
+                      <RefundStatusBadge status={refund.status} />
                     </div>
                     <p className="mt-3 text-sm font-semibold text-gray-800">{refund.reason}</p>
                     <p className="mt-1 text-xs font-medium text-muted-foreground">

@@ -1,4 +1,6 @@
 'use client';
+import { Badge } from '@/app/components/Badge';
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -14,7 +16,6 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import { EditProductModal } from '@/app/views/products/components/EditProductModal';
 import { formatCurrency, formatDate, STORE_TIME_ZONE, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { cn } from '@repo/ui/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
 import { Edit, Loader2, Package } from 'lucide-react';
 import Image from 'next/image';
@@ -23,19 +24,6 @@ import { useMemo, useState } from 'react';
 
 interface CategoryProductsListProps {
   categoryId: string;
-}
-
-function getStatusBadgeClass(status: ProductStatus | string) {
-  switch (status) {
-    case 'ACTIVE':
-      return 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400';
-    case 'INACTIVE':
-      return 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400';
-    case 'DRAFT':
-      return 'bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/30 dark:text-blue-400';
-    default:
-      return 'bg-gray-100 text-gray-800 border-gray-200 dark:bg-gray-800/30 dark:text-gray-400';
-  }
 }
 
 function getStatusLabel(status: ProductStatus | string) {
@@ -192,14 +180,19 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       accessorKey: 'status',
       sortable: true,
       cell: (product) => (
-        <span
-          className={cn(
-            'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold',
-            getStatusBadgeClass(product.status),
-          )}
+        <Badge
+          variant={
+            product.status === 'ACTIVE'
+              ? 'success'
+              : product.status === 'INACTIVE'
+                ? 'warning'
+                : product.status === 'DRAFT' || product.status === 'PENDING'
+                  ? 'pending'
+                  : 'secondary'
+          }
         >
           {getStatusLabel(product.status)}
-        </span>
+        </Badge>
       ),
     },
     {
@@ -207,7 +200,7 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       accessorKey: 'created_at',
       sortable: true,
       cell: (product) => (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-normal text-muted-foreground">
           {formatDate(product.created_at, { showTime: true })}
         </span>
       ),
@@ -219,24 +212,21 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
         const isLoadingProduct = loadingProductId === product.id;
 
         return (
-          <div className="flex justify-end">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              aria-label={`Edit ${product.name}`}
-              title="Edit product"
-              disabled={Boolean(loadingProductId)}
-              onClick={() => void openProductEditor(product)}
-            >
-              {isLoadingProduct ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Edit className="h-4 w-4" />
-              )}
-            </Button>
-          </div>
+          <DesktopTableActions
+            label={`Actions for ${product.name}`}
+            actions={[
+              {
+                label: 'Edit product',
+                icon: isLoadingProduct ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Edit className="size-4" />
+                ),
+                disabled: Boolean(loadingProductId),
+                onSelect: () => void openProductEditor(product),
+              },
+            ]}
+          />
         );
       },
     },
@@ -329,20 +319,19 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
 
         <div className="flex items-center justify-end gap-2 border-t border-border/70 px-3 py-2">
           <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'h-1.5 w-1.5 shrink-0 rounded-full',
+            <Badge
+              variant={
                 product.status === 'ACTIVE'
-                  ? 'bg-emerald-500'
+                  ? 'success'
                   : product.status === 'INACTIVE'
-                    ? 'bg-amber-500'
+                    ? 'warning'
                     : product.status === 'DRAFT' || product.status === 'PENDING'
-                      ? 'bg-blue-500'
-                      : 'bg-zinc-400',
-              )}
-            />
-            {getStatusLabel(product.status)}
+                      ? 'pending'
+                      : 'secondary'
+              }
+            >
+              {getStatusLabel(product.status)}
+            </Badge>
           </p>
           <Button
             type="button"

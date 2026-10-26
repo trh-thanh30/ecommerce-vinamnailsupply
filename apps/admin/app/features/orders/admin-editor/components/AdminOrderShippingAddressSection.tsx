@@ -1,3 +1,4 @@
+import { Badge } from '@/app/components/Badge';
 import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import {
   calculateAdminOrderIncludedVat,
@@ -282,9 +283,9 @@ export function AdminOrderShippingAddressSection({
 
                 {shippingFeeSource ? (
                   <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
-                    <span className="rounded-full border bg-background px-2 py-0.5 font-semibold text-muted-foreground">
+                    <Badge variant="secondary">
                       {shippingFeeSource === 'calculated' ? 'Calculated' : 'Manual override'}
-                    </span>
+                    </Badge>
                     {shippingQuote ? (
                       <span className="text-muted-foreground">
                         {shippingQuote.method} · {money(shippingQuote.shipping_fee)}

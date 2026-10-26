@@ -23,7 +23,7 @@ test('inventory detail constrains grid tracks and fits images and metadata on na
   assert.match(source, /grid grid-cols-1 gap-1[^"\n]*sm:grid-cols-2/);
 });
 
-test('detail history uses labelled mobile cards with sliding notes and footer dot statuses', () => {
+test('detail history uses labelled mobile cards with sliding notes and shared footer badges', () => {
   assert.match(source, /space-y-3 p-3 md:hidden/);
   assert.match(source, /hidden[^"\n]*overflow-x-auto md:block/);
   assert.match(source, /grid grid-cols-3 gap-3/);
@@ -31,8 +31,8 @@ test('detail history uses labelled mobile cards with sliding notes and footer do
   assert.match(source, /aria-controls=\{`inventory-detail-note-\$\{log.id\}`\}/);
   assert.match(source, /grid-rows-\[0fr\]/);
   assert.match(source, /motion-reduce:transition-none/);
-  assert.match(source, /actionStyle.dotClass/);
-  assert.match(source, /actionStyle.label/);
+  assert.match(source, /<InventoryActionBadge action=\{log.action\}/);
+  assert.match(source, /<InventoryActionBadge action=\{log.action\}/);
   assert.match(source, /inventoryDetailDateFormatter.format/);
   assert.match(source, /\{log.before_qty\}/);
   assert.match(source, /\{log.after_qty\}/);

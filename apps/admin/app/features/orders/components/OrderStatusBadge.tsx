@@ -1,5 +1,5 @@
 import { type OrderStatus } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { cn } from '@repo/ui/lib/utils';
 
 export const statusConfig: Record<
@@ -32,13 +32,7 @@ export function OrderStatusBadge({
   };
 
   return (
-    <Badge
-      variant={config.variant}
-      className={cn(
-        'w-fit self-start whitespace-nowrap px-2 py-0.5 text-xs font-semibold uppercase tracking-widest border shadow-sm',
-        className,
-      )}
-    >
+    <Badge variant={config.variant} className={cn('w-fit self-start whitespace-nowrap', className)}>
       {config.label}
     </Badge>
   );

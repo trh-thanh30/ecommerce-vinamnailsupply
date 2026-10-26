@@ -41,7 +41,7 @@ test('shipping settings history mobile cards use flat labels and status footer w
     source.indexOf('{/* Desktop table view */}'),
   );
   assert.ok(mobile.includes('<article'));
-  assert.doesNotMatch(mobile, /<Badge|shadow-sm|bg-muted\/20|truncate/);
+  assert.doesNotMatch(mobile, /shadow-sm|bg-muted\/20|truncate/);
   assert.match(mobile, /formatCurrency\(setting.regular_shipping_fee \?\? 8\)/);
   assert.match(mobile, /handleSetDefault\(setting\)/);
   assert.match(mobile, /handleDelete\(setting\)/);
@@ -65,13 +65,13 @@ test('shipping rate mobile cards use flat labels and keep toggle, edit and delet
       mobile.indexOf('onClick={() => toggleShippingRateActive(rate)}'),
     'Edit must be the leftmost action',
   );
-  assert.match(mobile, /rate.is_active \? 'bg-emerald-500' : 'bg-amber-500'/);
+  assert.match(mobile, /rate.is_active \? 'success' : 'secondary'/);
 });
 
 test('COD entries show readable locations and footer statuses while retaining coverage mutations', async () => {
   const source = await readComponent('CodPostcodePanel');
   assert.match(source, /\[overflow-wrap:anywhere\]/);
-  assert.match(source, /postcode.is_active \? 'bg-emerald-500' : 'bg-amber-500'/);
+  assert.match(source, /postcode.is_active \? 'success' : 'warning'/);
   assert.match(source, /mr-auto inline-flex[^"\n]*md:hidden/);
   assert.match(source, /payload: \{ is_active: !postcode.is_active \}/);
   assert.match(source, /deletePostcode.mutateAsync\(postcode.id/);

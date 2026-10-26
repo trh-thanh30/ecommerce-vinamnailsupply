@@ -1,14 +1,14 @@
 'use client';
 
+import { Table } from '@/app/components/data-table/Table';
 import Link from 'next/link';
 import { AlertCircle, AlertTriangle, ArrowRight } from 'lucide-react';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { useLowStock } from '../../../features/dashboard/hooks/use-dashboard';
-import { cn } from '@repo/ui/lib/utils';
 
 export function LowStockAlerts() {
   const { data, isLoading } = useLowStock(5);
@@ -87,14 +87,9 @@ export function LowStockAlerts() {
                       </div>
                     </dl>
                     <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-                      <span
-                        aria-hidden="true"
-                        className={cn(
-                          'h-1.5 w-1.5 shrink-0 rounded-full',
-                          isOut ? 'bg-red-500' : 'bg-amber-500',
-                        )}
-                      />
-                      {isOut ? 'Out of stock' : 'Low stock'}
+                      <Badge variant={isOut ? 'error' : 'warning'}>
+                        {isOut ? 'Out of stock' : 'Low stock'}
+                      </Badge>
                     </p>
                   </Link>
                 );

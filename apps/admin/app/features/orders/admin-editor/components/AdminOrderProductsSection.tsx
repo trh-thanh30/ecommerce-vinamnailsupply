@@ -1,3 +1,4 @@
+import { Badge } from '@/app/components/Badge';
 import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import type { AdminOrderPriceBook } from '@/app/features/orders/admin-editor/model/types';
 import { getPriceBookUnitPrice } from '@/app/features/orders/admin-editor/utils/price-book';
@@ -40,9 +41,7 @@ export function AdminOrderProductsSection({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-2">
             <CardTitle className="text-base">Products</CardTitle>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              {items.length} item(s)
-            </span>
+            <Badge variant="secondary">{items.length} item(s)</Badge>
           </div>
 
           {controller.canShowField('price_book') ? (

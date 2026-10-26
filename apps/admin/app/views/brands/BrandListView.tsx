@@ -1,5 +1,7 @@
 'use client';
+import { Badge } from '@/app/components/Badge';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -29,17 +31,6 @@ import Link from 'next/link';
 import { useMemo } from 'react';
 
 // ─── Status badge helper ──────────────────────────────────────────────────────
-
-function getStatusBadgeClass(status: BrandStatus | string) {
-  switch (status) {
-    case 'ACTIVE':
-      return 'bg-emerald-100 text-gray-900-700';
-    case 'INACTIVE':
-      return 'bg-amber-100 text-amber-700';
-    default:
-      return 'bg-destructive/10 text-destructive';
-  }
-}
 
 function getStatusLabel(status: BrandStatus | string) {
   const map: Record<string, string> = {
@@ -181,60 +172,59 @@ export function BrandListView() {
       accessorKey: 'status',
       sortable: true,
       cell: (brand) => (
-        <span
-          className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(brand.status)}`}
+        <Badge
+          variant={
+            brand.status === 'ACTIVE'
+              ? 'success'
+              : brand.status === 'INACTIVE'
+                ? 'warning'
+                : 'error'
+          }
         >
           {getStatusLabel(brand.status)}
-        </span>
+        </Badge>
       ),
     },
     {
       header: 'Actions',
       className: 'text-left',
       cell: (brand) => (
-        <div className="flex items-center justify-start gap-2">
-          <Link href={`/brands/${brand.id}`}>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="hover:cursor-pointer"
-              aria-label={`Edit ${brand.name}`}
-              title="Edit brand"
-            >
-              <Edit className="h-4 w-4" />
-            </Button>
-          </Link>
-          <ConfirmDialog
-            title="Delete Brand"
-            description={
-              <>
-                Are you sure you want to delete the brand &quot;
-                <strong>{brand.name}</strong>
-                &quot;? This action cannot be undone.
-              </>
-            }
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive hover:cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            }
-            onConfirm={() => {
-              deleteBrand.mutate(brand.id, {
-                onSuccess: () => {
-                  toastSuccess('Brand deleted successfully');
-                },
-                onError: (error) => {
-                  toastError(error.message);
-                },
-              });
-            }}
-            confirmText="Delete Brand"
-          />
-        </div>
+        <DesktopTableActions
+          label="Row actions"
+          actions={[
+            {
+              label: 'Edit brand',
+              href: `/brands/${brand.id}`,
+              icon: <Edit className="h-4 w-4" />,
+            },
+            {
+              label: 'Delete Brand',
+              onSelect: () => {
+                deleteBrand.mutate(brand.id, {
+                  onSuccess: () => {
+                    toastSuccess('Brand deleted successfully');
+                  },
+                  onError: (error) => {
+                    toastError(error.message);
+                  },
+                });
+              },
+              destructive: true,
+              confirm: {
+                title: 'Delete Brand',
+                description: (
+                  <>
+                    Are you sure you want to delete the brand &quot;
+                    <strong>{brand.name}</strong>
+                    &quot;? This action cannot be undone.
+                  </>
+                ),
+                confirmText: 'Delete Brand',
+              },
+              icon: <Trash2 className="h-4 w-4" />,
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -295,14 +285,17 @@ export function BrandListView() {
 
       <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
         <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'h-1.5 w-1.5 shrink-0 rounded-full',
-              brand.status === 'ACTIVE' ? 'bg-emerald-500' : 'bg-amber-500',
-            )}
-          />
-          {getStatusLabel(brand.status)}
+          <Badge
+            variant={
+              brand.status === 'ACTIVE'
+                ? 'success'
+                : brand.status === 'INACTIVE'
+                  ? 'warning'
+                  : 'error'
+            }
+          >
+            {getStatusLabel(brand.status)}
+          </Badge>
         </p>
         <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
           <Link href={`/brands/${brand.id}`}>

@@ -6,7 +6,7 @@ import {
   useUpdateShippingSetting,
 } from '@/app/features/shipping-fees/hooks/use-shipping-fees';
 import { useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';

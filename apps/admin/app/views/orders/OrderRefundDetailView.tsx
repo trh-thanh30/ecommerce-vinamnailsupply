@@ -1,7 +1,7 @@
 'use client';
 
 import { DataTable, type Column } from '@/app/components/data-table/data-table';
-import { getRefundStatusLabel } from '@/app/features/orders/components/RefundBadges';
+import { RefundStatusBadge } from '@/app/features/orders/components/RefundBadges';
 import {
   useConfirmManualRefund,
   useOrderRefundDetail,
@@ -14,7 +14,6 @@ import {
   resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   useToast,
-  type OrderRefundStatus,
   type OrderRefundItem,
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
@@ -44,14 +43,6 @@ const refundDetailDateFormatter = new Intl.DateTimeFormat('en-GB', {
   hourCycle: 'h23',
   timeZone: STORE_TIME_ZONE,
 });
-
-const refundStatusDotClasses: Record<OrderRefundStatus, string> = {
-  PENDING: 'bg-amber-500',
-  PROCESSING: 'bg-sky-500',
-  MANUAL_REVIEW: 'bg-amber-500',
-  COMPLETED: 'bg-emerald-500',
-  FAILED: 'bg-red-500',
-};
 
 function formatItemStatus(status?: string | null) {
   if (!status || status === 'NONE') return '—';
@@ -214,14 +205,7 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
             <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
               <span>{refund.refund_type === 'FULL' ? 'Full refund' : 'Partial refund'}</span>
               <span className="inline-flex items-center gap-1.5">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'h-1.5 w-1.5 shrink-0 rounded-full',
-                    refundStatusDotClasses[refund.status] ?? 'bg-zinc-400',
-                  )}
-                />
-                {getRefundStatusLabel(refund.status)}
+                <RefundStatusBadge status={refund.status} />
               </span>
             </div>
             <dl className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">

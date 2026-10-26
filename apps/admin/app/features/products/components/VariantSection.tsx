@@ -1,5 +1,6 @@
 'use client';
 
+import { NativeTable } from '@/app/components/data-table/Table';
 import { productKeys } from '@/app/features/products/api/product.api';
 import {
   useCreateVariant,
@@ -8,7 +9,7 @@ import {
 } from '@/app/features/products/hooks/use-variants';
 import { type VariantFormValues } from '@/app/schema/variant.schema';
 import { type ProductVariant, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -323,7 +324,7 @@ export function VariantSection({
               </div>
 
               <div className="hidden overflow-hidden rounded-md border md:block">
-                <table className="w-full text-sm">
+                <NativeTable className="w-full text-sm">
                   <thead className="bg-muted">
                     <tr>
                       <th className="px-4 py-2 text-left font-medium">Variant</th>
@@ -407,7 +408,7 @@ export function VariantSection({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </NativeTable>
               </div>
             </div>
           )}

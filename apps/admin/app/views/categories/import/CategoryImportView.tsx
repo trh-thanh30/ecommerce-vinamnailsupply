@@ -23,7 +23,7 @@ import {
   type ImportPreviewStatus,
 } from '@/app/views/products/components/TablePreviewImport';
 import { useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';

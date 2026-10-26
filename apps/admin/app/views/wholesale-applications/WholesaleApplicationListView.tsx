@@ -1,4 +1,5 @@
 'use client';
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -16,7 +17,7 @@ import {
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, STORE_TIME_ZONE, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -51,26 +52,19 @@ const wholesaleCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: STORE_TIME_ZONE,
 });
 
-const wholesaleStatusStyles: Record<
-  WholesaleApplicationStatus,
-  { label: string; dotClass: string }
-> = {
-  PENDING: { label: 'Pending', dotClass: 'bg-amber-500' },
-  APPROVED: { label: 'Approved', dotClass: 'bg-emerald-500' },
-  REJECTED: { label: 'Rejected', dotClass: 'bg-red-500' },
+const wholesaleStatusStyles: Record<WholesaleApplicationStatus, { label: string }> = {
+  PENDING: { label: 'Pending' },
+  APPROVED: { label: 'Approved' },
+  REJECTED: { label: 'Rejected' },
 };
 
 function StatusBadge({ status }: { status: WholesaleApplicationStatus }) {
-  const className =
-    status === 'PENDING'
-      ? 'border-amber-200 bg-amber-50 text-amber-700'
-      : status === 'APPROVED'
-        ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-        : 'border-zinc-200 bg-zinc-50 text-zinc-700';
-
   return (
-    <Badge variant="outline" className={cn('w-fit', className)}>
-      {status}
+    <Badge
+      variant={status === 'PENDING' ? 'warning' : status === 'APPROVED' ? 'success' : 'error'}
+      className="w-fit"
+    >
+      {wholesaleStatusStyles[status].label}
     </Badge>
   );
 }
@@ -239,14 +233,7 @@ export function WholesaleApplicationListView() {
           <div className="border-b pb-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="inline-flex items-center gap-2 text-sm font-medium">
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'h-1.5 w-1.5 shrink-0 rounded-full',
-                    wholesaleStatusStyles[application.status].dotClass,
-                  )}
-                />
-                {wholesaleStatusStyles[application.status].label}
+                <StatusBadge status={application.status} />
               </span>
               <time dateTime={application.created_at} className="text-xs text-muted-foreground">
                 Created {wholesaleCreatedDateFormatter.format(new Date(application.created_at))}
@@ -262,14 +249,13 @@ export function WholesaleApplicationListView() {
                   <p className="text-sm font-semibold">{application.customer.username}</p>
                   <p className="text-xs">Tier: {application.customer.customer_tier}</p>
                   <p className="flex items-center gap-2 text-xs">
-                    <span
-                      aria-hidden="true"
-                      className={cn(
-                        'h-1.5 w-1.5 shrink-0 rounded-full',
-                        application.customer.user?.is_verified ? 'bg-emerald-500' : 'bg-amber-500',
-                      )}
-                    />
-                    {application.customer.user?.is_verified ? 'Email verified' : 'Email unverified'}
+                    <Badge
+                      variant={application.customer.user?.is_verified ? 'success' : 'secondary'}
+                    >
+                      {application.customer.user?.is_verified
+                        ? 'Email verified'
+                        : 'Email unverified'}
+                    </Badge>
                   </p>
                 </div>
               ) : (
@@ -372,16 +358,9 @@ export function WholesaleApplicationListView() {
       accessorKey: 'customer.user.is_verified',
       cell: (application) =>
         application.customer ? (
-          <span
-            className={cn(
-              'inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[11px] font-semibold',
-              application.customer.user?.is_verified
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                : 'bg-muted text-muted-foreground',
-            )}
-          >
+          <Badge variant={application.customer.user?.is_verified ? 'success' : 'secondary'}>
             {application.customer.user?.is_verified ? 'Verified' : 'Unverified'}
-          </span>
+          </Badge>
         ) : (
           <span className="text-sm text-muted-foreground">Guest submission</span>
         ),
@@ -403,8 +382,8 @@ export function WholesaleApplicationListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (application) => (
-        <div className="space-y-1 text-sm">
-          <p className="font-medium">{formatDate(application.created_at, { showTime: false })}</p>
+        <div className="space-y-1 text-xs">
+          <p className="font-normal">{formatDate(application.created_at, { showTime: false })}</p>
           <p className="text-xs text-muted-foreground">
             {formatDate(application.created_at, { showTime: true }).split(' ')[1]}
           </p>
@@ -420,7 +399,42 @@ export function WholesaleApplicationListView() {
     {
       header: 'Actions',
       className: 'text-right',
-      cell: (application) => <div className="flex justify-end">{renderActions(application)}</div>,
+      cell: (application) =>
+        application.status !== 'PENDING' ? (
+          <span className="text-xs text-muted-foreground">Reviewed</span>
+        ) : !canReview ? (
+          <span className="text-xs text-muted-foreground">Admin only</span>
+        ) : (
+          <DesktopTableActions
+            label="Wholesale application actions"
+            actions={[
+              {
+                label: 'Approve application',
+                icon: <CheckCircle2 className="size-4" />,
+                disabled: isMutating,
+                onSelect: () => approve(application),
+                confirm: {
+                  title: 'Approve wholesale application',
+                  description: application.customer_id
+                    ? 'Approve this request and upgrade the linked customer to wholesale pricing.'
+                    : 'Approve this request. No linked customer account was found, so only the application status will change.',
+                  confirmText: 'Approve',
+                },
+              },
+              {
+                label: 'Reject application',
+                icon: <XCircle className="size-4" />,
+                disabled: isMutating,
+                onSelect: () => reject(application),
+                confirm: {
+                  title: 'Reject wholesale application',
+                  description: 'Reject this request and keep the customer tier unchanged.',
+                  confirmText: 'Reject',
+                },
+              },
+            ]}
+          />
+        ),
     },
   ];
 
@@ -509,14 +523,7 @@ export function WholesaleApplicationListView() {
       </dl>
       <div className="flex flex-wrap items-center gap-1 border-t border-border/70 px-3 py-2">
         <p className="mr-auto inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
-          <span
-            aria-hidden="true"
-            className={cn(
-              'h-1.5 w-1.5 shrink-0 rounded-full',
-              wholesaleStatusStyles[application.status].dotClass,
-            )}
-          />
-          {wholesaleStatusStyles[application.status].label}
+          <StatusBadge status={application.status} />
         </p>
         {application.status === 'PENDING' && renderActions(application)}
         {renderWholesaleDetailDialog(application)}

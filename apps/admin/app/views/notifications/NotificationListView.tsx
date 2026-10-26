@@ -14,7 +14,7 @@ import {
   getNotificationTypeLabel,
 } from '@/app/utils/helper';
 import { formatDate, type Notification } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
@@ -28,7 +28,7 @@ function ScopeBadge({ scope }: { scope: Notification['scope'] }) {
 
 function DeliveryBadge({ status }: { status: Notification['delivery_status'] }) {
   return (
-    <Badge variant={status === 'SENT' ? 'default' : 'secondary'}>
+    <Badge variant={status === 'SENT' ? 'success' : 'secondary'}>
       {getNotificationDeliveryStatusLabel(status)}
     </Badge>
   );
@@ -154,8 +154,8 @@ export function NotificationListView() {
       header: 'Created',
       accessorKey: 'created_at',
       cell: (notification) => (
-        <div className="space-y-1 text-sm">
-          <p className="font-medium">{formatDate(notification.created_at, { showTime: false })}</p>
+        <div className="space-y-1 text-xs">
+          <p className="font-normal">{formatDate(notification.created_at, { showTime: false })}</p>
           <p className="text-xs text-muted-foreground">
             {formatDate(notification.created_at, { showTime: true }).split(' ')[1]}
           </p>

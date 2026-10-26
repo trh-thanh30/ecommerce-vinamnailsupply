@@ -1,9 +1,13 @@
 'use client';
 
+import { InventoryActionBadge } from '@/app/features/inventory/components/InventoryActionBadge';
+import { NativeTable } from '@/app/components/data-table/Table';
+import { Badge } from '@/app/components/Badge';
+
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
-import type { InventoryAction, InventoryItem } from '@/app/features/inventory/api/inventory.api';
+import type { InventoryItem } from '@/app/features/inventory/api/inventory.api';
 import {
   useInventory,
   useInventoryLogs,
@@ -60,47 +64,27 @@ const inventoryHistoryDateFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: STORE_TIME_ZONE,
 });
 
-const inventoryHistoryActionStyles: Record<InventoryAction, { label: string; dotClass: string }> = {
-  IMPORT: { label: 'Import', dotClass: 'bg-emerald-500' },
-  EXPORT: { label: 'Export', dotClass: 'bg-blue-500' },
-  ADJUST: { label: 'Adjust', dotClass: 'bg-amber-500' },
-  DAMAGE: { label: 'Damage', dotClass: 'bg-red-500' },
-  RETURN: { label: 'Return', dotClass: 'bg-purple-500' },
-};
-
 function StockStatusBadge({ item }: { item: InventoryItem }) {
   const available = item.quantity - item.reserved;
 
   if (!item.is_tracking) {
-    return (
-      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-gray-100 text-gray-600">
-        Not Tracked
-      </span>
-    );
+    return <Badge variant="secondary">Not Tracked</Badge>;
   }
 
   if (item.quantity <= 0) {
-    return (
-      <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-red-100 text-red-700">
-        Out of Stock
-      </span>
-    );
+    return <Badge variant="error">Out of Stock</Badge>;
   }
 
   if (item.quantity <= item.min_quantity) {
     return (
-      <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-100 text-amber-700">
+      <Badge variant="warning" className="gap-1">
         <AlertTriangle className="h-3 w-3" />
         Low Stock
-      </span>
+      </Badge>
     );
   }
 
-  return (
-    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-700">
-      In Stock ({available})
-    </span>
-  );
+  return <Badge variant="success">In Stock ({available})</Badge>;
 }
 
 // ─── Update Stock Dialog ──────────────────────────────────────────────────────
@@ -239,23 +223,6 @@ function InventoryLogDialog({
   const { data: logs, isLoading } = useInventoryLogs(item.id);
   const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
 
-  const getActionColor = (action: string) => {
-    switch (action) {
-      case 'IMPORT':
-        return 'text-gray-900-600 bg-emerald-50';
-      case 'EXPORT':
-        return 'text-blue-600 bg-blue-50';
-      case 'ADJUST':
-        return 'text-amber-600 bg-amber-50';
-      case 'DAMAGE':
-        return 'text-red-600 bg-red-50';
-      case 'RETURN':
-        return 'text-purple-600 bg-purple-50';
-      default:
-        return 'text-gray-600 bg-gray-50';
-    }
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col rounded-none px-4 pb-6 pt-5 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-1.5rem)] sm:max-w-6xl sm:rounded-lg sm:px-6">
@@ -281,10 +248,6 @@ function InventoryLogDialog({
               <div className="space-y-3 md:hidden">
                 {logs.map((log) => {
                   const isNoteOpen = expandedNotes[log.id] ?? false;
-                  const actionStyle = inventoryHistoryActionStyles[log.action] ?? {
-                    label: log.action,
-                    dotClass: 'bg-zinc-400',
-                  };
 
                   return (
                     <article
@@ -363,14 +326,7 @@ function InventoryLogDialog({
                       )}
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border/70 px-3 py-3 text-xs text-muted-foreground">
                         <p className="inline-flex items-center gap-1.5 font-normal">
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              'h-1.5 w-1.5 shrink-0 rounded-full',
-                              actionStyle.dotClass,
-                            )}
-                          />
-                          {actionStyle.label}
+                          <InventoryActionBadge action={log.action} />
                         </p>
                         <time
                           dateTime={new Date(log.created_at).toISOString()}
@@ -385,7 +341,7 @@ function InventoryLogDialog({
                 })}
               </div>
               <div className="hidden rounded-md border md:block">
-                <table className="w-full text-sm">
+                <NativeTable className="w-full text-sm">
                   <thead>
                     <tr className="bg-muted/50 border-b">
                       <th className="px-3 py-2 text-left font-medium">Date</th>
@@ -403,14 +359,7 @@ function InventoryLogDialog({
                           {formatDate(log.created_at, { showTime: true })}
                         </td>
                         <td className="px-3 py-2">
-                          <span
-                            className={cn(
-                              'text-[10px] uppercase font-bold px-1.5 py-0.5 rounded',
-                              getActionColor(log.action),
-                            )}
-                          >
-                            {log.action}
-                          </span>
+                          <InventoryActionBadge action={log.action} />
                         </td>
                         <td
                           className={cn(
@@ -430,7 +379,7 @@ function InventoryLogDialog({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </NativeTable>
               </div>
             </>
           )}
@@ -653,14 +602,14 @@ export function InventoryStockView() {
       cell: (item) => (
         <div className="flex flex-col gap-1">
           {item.product?.category?.name ? (
-            <span className="text-xs bg-gray-100 py-0.5 px-2 rounded-md text-muted-foreground font-semibold w-fit">
+            <Badge variant="secondary" className="w-fit">
               {item.product.category.name}
-            </span>
+            </Badge>
           ) : null}
           {item.product?.brand?.name ? (
-            <span className="text-xs bg-blue-50 py-0.5 px-2 rounded-md text-blue-600 font-semibold w-fit">
+            <Badge variant="pending" className="w-fit">
               {item.product.brand.name}
-            </span>
+            </Badge>
           ) : null}
           {!item.product?.category?.name && !item.product?.brand?.name && (
             <span className="text-xs text-muted-foreground">—</span>
@@ -671,10 +620,11 @@ export function InventoryStockView() {
     {
       header: 'Quantity',
       accessorKey: 'quantity',
+      className: 'text-center',
       sortable: true,
       cell: (item) => (
-        <div className="flex flex-col items-start gap-0.5">
-          <span className="font-bold text-base">{item.quantity}</span>
+        <div className="flex flex-col items-center gap-0.5">
+          <span className="font-medium text-base">{item.quantity}</span>
           {item.reserved > 0 && (
             <span className="text-xs text-amber-600 flex items-center gap-0.5">
               <ArrowUpCircle className="h-3 w-3" />
@@ -687,12 +637,13 @@ export function InventoryStockView() {
     {
       header: 'Available',
       accessorKey: 'reserved',
+      className: 'text-center',
       sortable: false,
       cell: (item) => {
         const available = item.quantity - item.reserved;
         return (
           <span
-            className={`font-semibold ${available <= 0 ? 'text-red-600' : available <= item.min_quantity ? 'text-amber-600' : 'text-gray-900-600'}`}
+            className={`text-base font-medium ${available <= 0 ? 'text-red-600' : available <= item.min_quantity ? 'text-amber-600' : 'text-gray-900-600'}`}
           >
             {available}
           </span>
@@ -702,9 +653,10 @@ export function InventoryStockView() {
     {
       header: 'Min Threshold',
       accessorKey: 'min_quantity',
+      className: 'text-center',
       sortable: true,
       cell: (item) => (
-        <span className="text-muted-foreground font-semibold text-xs">{item.min_quantity}</span>
+        <span className="text-muted-foreground font-medium text-base">{item.min_quantity}</span>
       ),
     },
     {
@@ -737,12 +689,12 @@ export function InventoryStockView() {
       '/images/vinam-no-image-thumb.svg';
     const available = item.quantity - item.reserved;
     const stockStatus = !item.is_tracking
-      ? { label: 'Not Tracked', dotClass: 'bg-zinc-400' }
+      ? { label: 'Not Tracked', variant: 'secondary' as const }
       : item.quantity <= 0
-        ? { label: 'Out of Stock', dotClass: 'bg-red-500' }
+        ? { label: 'Out of Stock', variant: 'error' as const }
         : item.quantity <= item.min_quantity
-          ? { label: 'Low Stock', dotClass: 'bg-amber-500' }
-          : { label: `In Stock (${available})`, dotClass: 'bg-emerald-500' };
+          ? { label: 'Low Stock', variant: 'warning' as const }
+          : { label: `In Stock (${available})`, variant: 'success' as const };
 
     return (
       <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
@@ -852,11 +804,7 @@ export function InventoryStockView() {
 
         <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
           <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
-            <span
-              aria-hidden="true"
-              className={cn('h-1.5 w-1.5 shrink-0 rounded-full', stockStatus.dotClass)}
-            />
-            {stockStatus.label}
+            <Badge variant={stockStatus.variant}>{stockStatus.label}</Badge>
           </p>
           <div className="shrink-0">
             <InventoryActionMenu item={item} />

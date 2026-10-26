@@ -1,3 +1,5 @@
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
+import { Badge } from '@/app/components/Badge';
 import { type Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import { useCoupons, useDeleteCoupon } from '@/app/features/coupons/hooks/use-coupons';
@@ -70,20 +72,12 @@ export function CouponTable() {
       {
         header: 'Type',
         accessorKey: 'type',
-        cell: (coupon) => (
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-            {coupon.type}
-          </span>
-        ),
+        cell: (coupon) => <Badge variant="pending">{coupon.type}</Badge>,
       },
       {
         header: 'Target',
         accessorKey: 'target',
-        cell: (coupon) => (
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
-            {coupon.target}
-          </span>
-        ),
+        cell: (coupon) => <Badge variant="accent">{coupon.target}</Badge>,
       },
       {
         header: 'Value',
@@ -100,29 +94,26 @@ export function CouponTable() {
             return (
               <div className="grid min-w-[360px] grid-cols-3 gap-1.5">
                 {visibleTiers.map((tier) => (
-                  <span
+                  <Badge
                     key={tier.id ?? `${tier.min_quantity}-${tier.discount_value}`}
-                    className="inline-flex min-w-0 items-center justify-center gap-1 rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700"
+                    variant="secondary"
+                    className="min-w-0 justify-center gap-1"
                   >
                     <span className="truncate">{tier.min_quantity} items</span>
                     <span className="text-primary-300">/</span>
                     <span>{Number(tier.discount_value)}%</span>
-                  </span>
+                  </Badge>
                 ))}
                 {hiddenTierCount > 0 && (
-                  <span className="inline-flex items-center justify-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                  <Badge variant="secondary" className="justify-center">
                     +{hiddenTierCount} more
-                  </span>
+                  </Badge>
                 )}
               </div>
             );
           }
 
-          return (
-            <span className="inline-flex items-center rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700">
-              {formatCouponValue(coupon)}
-            </span>
-          );
+          return <Badge variant="secondary">{formatCouponValue(coupon)}</Badge>;
         },
       },
       {
@@ -149,19 +140,15 @@ export function CouponTable() {
         accessorKey: 'is_active',
         sortable: true,
         cell: (coupon) => (
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-              coupon.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'
-            }`}
-          >
+          <Badge variant={coupon.is_active ? 'success' : 'warning'}>
             {coupon.is_active ? 'Active' : 'Inactive'}
-          </span>
+          </Badge>
         ),
       },
       {
         header: 'Date Range',
         cell: (coupon) => (
-          <div className="flex flex-col text-[10px] text-muted-foreground">
+          <div className="flex flex-col text-xs text-muted-foreground">
             <span>S: {coupon.start_at ? formatDate(coupon.start_at) : 'N/A'}</span>
             <span>E: {coupon.end_at ? formatDate(coupon.end_at) : 'N/A'}</span>
           </div>
@@ -171,28 +158,27 @@ export function CouponTable() {
         header: 'Actions',
         className: 'text-right',
         cell: (coupon) => (
-          <div className="flex items-center justify-end gap-2">
-            <Link href={`/coupons/${coupon.id}`}>
-              <Button variant="ghost" size="icon">
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Link>
-            <ConfirmDialog
-              title="Delete Coupon"
-              description={`Are you sure you want to permanently delete coupon "${coupon.code}"? This action cannot be undone.`}
-              trigger={
-                <Button variant="ghost" size="icon" className="text-destructive">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              }
-              onConfirm={() => {
-                deleteCoupon.mutate(coupon.id, {
-                  onSuccess: () => toastSuccess('Coupon deleted successfully'),
-                });
-              }}
-              confirmText="Delete"
-            />
-          </div>
+          <DesktopTableActions
+            label="Row actions"
+            actions={[
+              { label: 'Edit', href: `/coupons/${coupon.id}`, icon: <Edit className="h-4 w-4" /> },
+              {
+                label: 'Delete Coupon',
+                onSelect: () => {
+                  deleteCoupon.mutate(coupon.id, {
+                    onSuccess: () => toastSuccess('Coupon deleted successfully'),
+                  });
+                },
+                destructive: true,
+                confirm: {
+                  title: 'Delete Coupon',
+                  description: `Are you sure you want to permanently delete coupon "${coupon.code}"? This action cannot be undone.`,
+                  confirmText: 'Delete',
+                },
+                icon: <Trash2 className="h-4 w-4" />,
+              },
+            ]}
+          />
         ),
       },
     ],
@@ -334,14 +320,9 @@ export function CouponTable() {
 
         <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
           <p className="mr-auto inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
-            <span
-              aria-hidden="true"
-              className={cn(
-                'h-1.5 w-1.5 shrink-0 rounded-full',
-                coupon.is_active ? 'bg-emerald-500' : 'bg-amber-500',
-              )}
-            />
-            {coupon.is_active ? 'Active' : 'Inactive'}
+            <Badge variant={coupon.is_active ? 'success' : 'warning'}>
+              {coupon.is_active ? 'Active' : 'Inactive'}
+            </Badge>
           </p>
           <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
             <Link href={`/coupons/${coupon.id}`}>

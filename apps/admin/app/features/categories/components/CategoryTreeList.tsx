@@ -1,4 +1,6 @@
 import { type CategoryTree } from '@/app/features/categories/api/category.api';
+import { Badge } from '@/app/components/Badge';
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import { useDeleteCategory } from '@/app/features/categories/hooks/use-categories';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -91,46 +93,72 @@ function CategoryTreeItem({ category, level }: CategoryTreeItemProps) {
         </div>
         <div className="col-span-2 text-center text-sm">{category._count?.products ?? 0}</div>
         <div className="col-span-2 text-center">
-          <span
-            className={cn(
-              'inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider',
-              category.is_active
-                ? 'bg-emerald-100 text-gray-900-700'
-                : 'bg-amber-100 text-amber-700',
-            )}
-          >
+          <Badge variant={category.is_active ? 'success' : 'warning'}>
             {category.is_active ? 'Active' : 'Inactive'}
-          </span>
+          </Badge>
         </div>
         <div className="col-span-2 flex justify-end gap-1">
-          <Link href={`/categories/${category.id}`}>
-            <Button variant="ghost" size="icon" className="h-8 w-8">
-              <Pencil className="h-3.5 w-3.5" />
-            </Button>
-          </Link>
-          <ConfirmDialog
-            title="Delete Category"
-            description={
-              <>
-                Are you sure you want to delete &quot;<strong>{category.name}</strong>&quot;?
-                {hasChildren && ' All subcategories must be moved or deleted first.'}
+          <div className="hidden md:block">
+            <DesktopTableActions
+              label={`Actions for ${category.name}`}
+              actions={[
                 {
-                  ' Every product assigned to this category will be permanently deleted. This action cannot be undone.'
-                }
-              </>
-            }
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
+                  label: 'Edit category',
+                  href: `/categories/${category.id}`,
+                  icon: <Pencil className="size-4" />,
+                },
+                {
+                  label: 'Delete category',
+                  icon: <Trash2 className="size-4" />,
+                  destructive: true,
+                  onSelect: () => deleteCategory.mutate(category.id),
+                  confirm: {
+                    title: 'Delete Category',
+                    confirmText: 'Delete',
+                    description: (
+                      <>
+                        Are you sure you want to delete &quot;<strong>{category.name}</strong>
+                        &quot;?{hasChildren && ' All subcategories must be moved or deleted first.'}
+                        {
+                          ' Every product assigned to this category will be permanently deleted. This action cannot be undone.'
+                        }
+                      </>
+                    ),
+                  },
+                },
+              ]}
+            />
+          </div>
+          <div className="flex gap-1 md:hidden">
+            <Link href={`/categories/${category.id}`}>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <Pencil className="h-3.5 w-3.5" />
               </Button>
-            }
-            onConfirm={() => deleteCategory.mutate(category.id)}
-            confirmText="Delete"
-          />
+            </Link>
+            <ConfirmDialog
+              title="Delete Category"
+              description={
+                <>
+                  Are you sure you want to delete &quot;<strong>{category.name}</strong>&quot;?
+                  {hasChildren && ' All subcategories must be moved or deleted first.'}
+                  {
+                    ' Every product assigned to this category will be permanently deleted. This action cannot be undone.'
+                  }
+                </>
+              }
+              trigger={
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              }
+              onConfirm={() => deleteCategory.mutate(category.id)}
+              confirmText="Delete"
+            />
+          </div>
         </div>
       </div>
       {hasChildren && isExpanded && (

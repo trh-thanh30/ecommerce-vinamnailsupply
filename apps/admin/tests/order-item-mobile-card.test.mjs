@@ -45,7 +45,7 @@ test('section collapse is mobile-only and the desktop table stays outside the in
   const desktop = section.slice(
     section.indexOf('<CardContent className="hidden max-h-[70dvh] overflow-auto p-0 md:block">'),
   );
-  assert.match(desktop, /<table/);
+  assert.match(desktop, /<NativeTable/);
   assert.doesNotMatch(desktop, /inert=|isExpanded/);
 });
 
@@ -83,6 +83,6 @@ test('order item line notes slide and fulfillment and refunds remain visible in 
   assert.match(footer, /item.fulfillment_status/);
   assert.match(footer, /item.refund_status !== 'NONE'/);
   assert.match(footer, /item.refunded_qty/);
-  assert.match(footer, /fulfillmentDotClass/);
+  assert.match(footer, /fulfillmentVariant/);
   assert.doesNotMatch(footer, /uppercase|bg-zinc-100\b|bg-emerald-50\b|bg-rose-50\b/);
 });

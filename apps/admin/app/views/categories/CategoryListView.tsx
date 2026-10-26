@@ -1,5 +1,8 @@
 'use client';
+import { NativeTable } from '@/app/components/data-table/Table';
+import { Badge } from '@/app/components/Badge';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import { cn } from '@repo/ui/lib/utils';
 
 import { type Column } from '@/app/components/data-table/data-table';
@@ -194,11 +197,9 @@ export function CategoryListView() {
         accessorKey: 'is_active',
         sortable: true,
         cell: (category) => (
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${category.is_active ? 'bg-emerald-50 text-emerald-500' : 'bg-red-50 text-red-500'}`}
-          >
+          <Badge variant={category.is_active ? 'success' : 'error'}>
             {category.is_active ? 'Active' : 'Inactive'}
-          </span>
+          </Badge>
         ),
       },
       {
@@ -206,52 +207,45 @@ export function CategoryListView() {
         accessorKey: 'created_at',
         sortable: true,
         cell: (category) => (
-          <span className="text-sm font-semibold">{formatDate(category.created_at)}</span>
+          <span className="text-xs text-muted-foreground">{formatDate(category.created_at)}</span>
         ),
       },
       {
         header: 'Actions',
         className: 'text-left',
         cell: (category) => (
-          <div className="flex items-center justify-start gap-2">
-            <Link href={`/categories/${category.id}`}>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="hover:cursor-pointer"
-                aria-label={`Edit ${category.name}`}
-                title="Edit category"
-              >
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Link>
-            <ConfirmDialog
-              title="Delete Category"
-              description={
-                <>
-                  Are you sure you want to delete the category &quot;
-                  <strong>{category.name}</strong>
-                  &quot;? This will permanently delete every product assigned to this category. This
-                  action cannot be undone.
-                </>
-              }
-              trigger={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-destructive hover:text-destructive hover:cursor-pointer"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              }
-              onConfirm={() => {
-                deleteCategory.mutate(category.id, {
-                  onSuccess: () => toastSuccess('Category deleted successfully'),
-                });
-              }}
-              confirmText="Delete Category"
-            />
-          </div>
+          <DesktopTableActions
+            label="Row actions"
+            actions={[
+              {
+                label: 'Edit category',
+                href: `/categories/${category.id}`,
+                icon: <Edit className="h-4 w-4" />,
+              },
+              {
+                label: 'Delete Category',
+                onSelect: () => {
+                  deleteCategory.mutate(category.id, {
+                    onSuccess: () => toastSuccess('Category deleted successfully'),
+                  });
+                },
+                destructive: true,
+                confirm: {
+                  title: 'Delete Category',
+                  description: (
+                    <>
+                      Are you sure you want to delete the category &quot;
+                      <strong>{category.name}</strong>
+                      &quot;? This will permanently delete every product assigned to this category.
+                      This action cannot be undone.
+                    </>
+                  ),
+                  confirmText: 'Delete Category',
+                },
+                icon: <Trash2 className="h-4 w-4" />,
+              },
+            ]}
+          />
         ),
       },
     ],
@@ -281,7 +275,7 @@ export function CategoryListView() {
           ) : (
             <div className="rounded-md border bg-background overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
-                <table className="w-full text-sm border-collapse">
+                <NativeTable className="w-full text-sm border-collapse">
                   <thead className="bg-muted/50 border-b">
                     <tr>
                       {columns.slice(1).map((col, idx) => (
@@ -310,7 +304,7 @@ export function CategoryListView() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </NativeTable>
               </div>
             </div>
           )}
@@ -449,14 +443,9 @@ export function CategoryListView() {
 
           <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
             <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'h-1.5 w-1.5 shrink-0 rounded-full',
-                  category.is_active ? 'bg-emerald-500' : 'bg-amber-500',
-                )}
-              />
-              {category.is_active ? 'Active' : 'Inactive'}
+              <Badge variant={category.is_active ? 'success' : 'error'}>
+                {category.is_active ? 'Active' : 'Inactive'}
+              </Badge>
             </p>
             <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
               <Link href={`/categories/${category.id}`}>

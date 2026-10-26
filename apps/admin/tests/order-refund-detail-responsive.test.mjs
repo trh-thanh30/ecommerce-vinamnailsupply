@@ -34,9 +34,9 @@ test('customer and reason headers match the refunded items typography and icons'
 
 test('refund detail header uses plain statuses, labelled metadata and shared money formatting', () => {
   assert.ok(!source.includes('<RefundTypeBadge'), 'refund type should not stretch as a pill');
-  assert.ok(!source.includes('<RefundStatusBadge'), 'refund status should be dot and text');
-  assert.match(source, /getRefundStatusLabel\(refund.status\)/);
-  assert.match(source, /refundStatusDotClasses\[refund.status\]/);
+  assert.match(source, /<RefundStatusBadge status=\{refund.status\}/);
+  assert.doesNotMatch(source, /refundStatusDotClasses/);
+
   assert.match(source, /formatCurrency\(refund.refund_amount\)/);
   assert.match(source, /refundDetailDateFormatter.format/);
   assert.doesNotMatch(source, /toFixed\(2\)|truncate text-2xl/);
