@@ -25,7 +25,7 @@
     "exceljs": "^4.4.0",
     "jotai": "^2.18.0",
     "lucide-react": "^0.575.0",
-    "next": "15.5.25",
+    "next": "15.5.28",
     "nextjs-toploader": "3.9.17",
     "radix-ui": "^1.4.3",
     "react": "^19.2.0",
