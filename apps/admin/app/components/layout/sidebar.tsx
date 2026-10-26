@@ -181,7 +181,7 @@ export function Sidebar() {
         </div>
 
         {/* Navigation Section */}
-        <nav className="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))] pr-1">
+        <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))] pr-1">
           {sidebarGroups.map((group, groupIndex) => (
             <section
               key={group.label}
