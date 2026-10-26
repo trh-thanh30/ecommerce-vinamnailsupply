@@ -14,6 +14,7 @@ import { HomeSection, HomeSectionGroup } from '@/app/views/home/components/HomeS
 import LatestProductsSection from '@/app/views/home/components/LatestProductsSection';
 import MiniHero from '@/app/views/home/components/MiniHero';
 import MostViewedProductsSection from '@/app/views/home/components/MostViewedProductsSection';
+import { resolveHomepageProductSection } from '@/app/views/home/utils/homepage-product-section.utils';
 import { ShoppingBag } from 'lucide-react';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
@@ -26,12 +27,24 @@ export default function HomePage({
   initialStorefrontSetting?: StorefrontSetting;
 }) {
   const { data: storefrontSetting } = useStorefrontSetting(initialStorefrontSetting);
-  const bestSellersLimit = storefrontSetting?.home_best_sellers_limit ?? 20;
-  const latestProductsLimit = storefrontSetting?.home_latest_products_limit ?? 20;
-  const mostViewedLimit = storefrontSetting?.home_most_viewed_limit ?? 20;
+  const bestSellersSection = resolveHomepageProductSection(
+    storefrontSetting,
+    'BEST_SELLERS',
+    storefrontSetting?.home_best_sellers_limit ?? 20,
+  );
+  const latestProductsSection = resolveHomepageProductSection(
+    storefrontSetting,
+    'LATEST_PRODUCTS',
+    storefrontSetting?.home_latest_products_limit ?? 20,
+  );
+  const mostViewedSection = resolveHomepageProductSection(
+    storefrontSetting,
+    'MOST_VIEWED',
+    storefrontSetting?.home_most_viewed_limit ?? 20,
+  );
 
   const { data: bestSellersData, isLoading: isBestSellersLoading } = useProducts({
-    limit: bestSellersLimit,
+    limit: bestSellersSection.product_limit,
     sort_by: 'sold_count',
     sort: 'desc',
   });
@@ -55,10 +68,15 @@ export default function HomePage({
         </DeferredHomeSection>
 
         {/* 4 ─ Most viewed products */}
-        <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
-          <MostViewedProductsSection limit={mostViewedLimit} />
-          <ShopNowButton href="/search?sort=popularity" />
-        </DeferredHomeSection>
+        {mostViewedSection.is_active && (
+          <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
+            <MostViewedProductsSection
+              limit={mostViewedSection.product_limit}
+              title={mostViewedSection.title}
+            />
+            <ShopNowButton href="/search?sort=popularity" />
+          </DeferredHomeSection>
+        )}
 
         {/* 5 ─ Campaign promo banners */}
         <DeferredHomeSection fallback={<div className="min-h-55" />}>
@@ -66,10 +84,15 @@ export default function HomePage({
         </DeferredHomeSection>
 
         {/* 6 ─ Latest Products */}
-        <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
-          <LatestProductsSection limit={latestProductsLimit} />
-          <ShopNowButton href="/search?sort=date" />
-        </DeferredHomeSection>
+        {latestProductsSection.is_active && (
+          <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
+            <LatestProductsSection
+              limit={latestProductsSection.product_limit}
+              title={latestProductsSection.title}
+            />
+            <ShopNowButton href="/search?sort=date" />
+          </DeferredHomeSection>
+        )}
 
         {/* 7 ─ Mini hero banners */}
         <DeferredHomeSection fallback={<div className="min-h-55" />}>
@@ -77,23 +100,25 @@ export default function HomePage({
         </DeferredHomeSection>
 
         {/* 8 ─ Best Sellers */}
-        <HomeSection>
-          <SectionDivider
-            title="BEST SELLERS"
-            icon={ShoppingBag}
-            actionHref="/search?sort=best-selling"
-            actionLabel="View all"
-            spacing="none"
-          />
-          {isBestSellersLoading ? (
-            <ProductGridSkeleton gridCols={5} className="mb-0!" />
-          ) : (
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <ProductCard products={bestSellers} />
-            </div>
-          )}
-          <ShopNowButton href="/search?sort=best-selling" />
-        </HomeSection>
+        {bestSellersSection.is_active && (
+          <HomeSection>
+            <SectionDivider
+              title={bestSellersSection.title}
+              icon={ShoppingBag}
+              actionHref="/search?sort=best-selling"
+              actionLabel="View all"
+              spacing="none"
+            />
+            {isBestSellersLoading ? (
+              <ProductGridSkeleton gridCols={5} className="mb-0!" />
+            ) : (
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <ProductCard products={bestSellers} />
+              </div>
+            )}
+            <ShopNowButton href="/search?sort=best-selling" />
+          </HomeSection>
+        )}
       </HomeSectionGroup>
     </main>
   );

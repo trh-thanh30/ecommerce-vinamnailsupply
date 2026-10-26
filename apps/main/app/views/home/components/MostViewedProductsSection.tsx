@@ -7,7 +7,13 @@ import { useProducts } from '@/app/hooks/useProduct';
 import { Eye } from 'lucide-react';
 import { HomeSection } from './HomeSection';
 
-export default function MostViewedProductsSection({ limit }: { limit: number }) {
+export default function MostViewedProductsSection({
+  limit,
+  title = 'MOST VIEWED',
+}: {
+  limit: number;
+  title?: string;
+}) {
   const { data, isLoading } = useProducts({
     limit,
     sort_by: 'view_count',
@@ -17,7 +23,7 @@ export default function MostViewedProductsSection({ limit }: { limit: number }) 
   return (
     <HomeSection>
       <SectionDivider
-        title="MOST VIEWED"
+        title={title}
         icon={Eye}
         actionHref="/search?sort=popularity"
         actionLabel="View all"

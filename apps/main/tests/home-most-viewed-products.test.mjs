@@ -21,7 +21,7 @@ test('homepage product sections link to their matching product sort', async () =
     homePage.indexOf('<CampaignSection'),
     homePage.indexOf('<LatestProductsSection'),
     homePage.indexOf('<MiniHero'),
-    homePage.indexOf('title="BEST SELLERS"'),
+    homePage.indexOf('title={bestSellersSection.title}'),
   ];
 
   assert.ok(alternatingSectionPositions.every((position) => position >= 0));
@@ -29,7 +29,7 @@ test('homepage product sections link to their matching product sort', async () =
     alternatingSectionPositions,
     [...alternatingSectionPositions].sort((a, b) => a - b),
   );
-  assert.match(mostViewedSection, /title="MOST VIEWED"/);
+  assert.match(mostViewedSection, /title = 'MOST VIEWED'/);
   assert.match(mostViewedSection, /sort_by: 'view_count'/);
   assert.match(mostViewedSection, /sort: 'desc'/);
   assert.match(mostViewedSection, /actionHref="\/search\?sort=popularity"/);

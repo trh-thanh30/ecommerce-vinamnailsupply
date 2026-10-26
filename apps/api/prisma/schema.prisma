@@ -142,31 +142,32 @@ model Address {
 
 /// Danh mục sản phẩm (hỗ trợ danh mục cha - con đa cấp)
 model Category {
-  id          String     @id @default(uuid()) @db.Uuid
+  id                        String                   @id @default(uuid()) @db.Uuid
   /// Tên danh mục (ví dụ: Áo, Quần)
-  name        String     @unique
+  name                      String                   @unique
   /// Slug URL-friendly (ví dụ: ao-thun-nam)
-  slug        String     @unique
+  slug                      String                   @unique
   /// Mô tả ngắn về danh mục
-  description String?
+  description               String?
   /// Ảnh thumbnail của danh mục
-  image_url   String?
+  image_url                 String?
   /// ID danh mục cha (null nếu là danh mục gốc)
-  parent_id   String?    @db.Uuid
+  parent_id                 String?                  @db.Uuid
   /// Thứ tự hiển thị
-  sort_order  Int        @default(0)
+  sort_order                Int                      @default(0)
   /// Danh mục đang hiển thị hay ẩn
-  is_active   Boolean    @default(true)
+  is_active                 Boolean                  @default(true)
   /// Soft delete
-  is_deleted  Boolean    @default(false)
+  is_deleted                Boolean                  @default(false)
   /// Thời gian xóa
-  deleted_at  DateTime?
-  created_at  DateTime   @default(now())
-  updated_at  DateTime   @updatedAt
-  parent      Category?  @relation("category_tree", fields: [parent_id], references: [id])
-  children    Category[] @relation("category_tree")
-  products    Product[]
-  coupons     Coupon[]   @relation("coupon_categories")
+  deleted_at                DateTime?
+  created_at                DateTime                 @default(now())
+  updated_at                DateTime                 @updatedAt
+  parent                    Category?                @relation("category_tree", fields: [parent_id], references: [id])
+  children                  Category[]               @relation("category_tree")
+  products                  Product[]
+  coupons                   Coupon[]                 @relation("coupon_categories")
+  homepage_product_sections HomepageProductSection[]
 
   @@index([parent_id])
   @@index([slug])
@@ -269,18 +270,19 @@ model Product {
   rating_4_count Int   @default(0)
   rating_5_count Int   @default(0)
 
-  cart_items   CartItem[]
-  combo_items  ComboItem[]
-  inventory    Inventory?
-  order_items  OrderItem[]
-  brand        Brand?           @relation(fields: [brand_id], references: [id], onDelete: Restrict)
-  category     Category         @relation(fields: [category_id], references: [id])
-  tax_category TaxCategory?     @relation(fields: [tax_category_id], references: [id], onDelete: Restrict)
-  variants     ProductVariant[]
-  reviews      Review[]
-  wish_items   WishItem[]
-  tags         Tag[]            @relation("ProductToTag")
-  coupons      Coupon[]         @relation("coupon_products")
+  cart_items               CartItem[]
+  combo_items              ComboItem[]
+  inventory                Inventory?
+  order_items              OrderItem[]
+  brand                    Brand?                          @relation(fields: [brand_id], references: [id], onDelete: Restrict)
+  category                 Category                        @relation(fields: [category_id], references: [id])
+  tax_category             TaxCategory?                    @relation(fields: [tax_category_id], references: [id], onDelete: Restrict)
+  variants                 ProductVariant[]
+  reviews                  Review[]
+  wish_items               WishItem[]
+  tags                     Tag[]                           @relation("ProductToTag")
+  coupons                  Coupon[]                        @relation("coupon_products")
+  homepage_section_entries HomepageProductSectionProduct[]
 
   @@index([category_id])
   @@index([tax_category_id])
@@ -914,19 +916,61 @@ model InvoiceSetting {
 }
 
 model StorefrontSetting {
-  id                         String   @id @default("default")
-  home_best_sellers_limit    Int      @default(20)
-  home_latest_products_limit Int      @default(20)
-  home_most_viewed_limit     Int      @default(20)
-  header_category_ids        String[] @default([])
-  hero_banners               Json     @default("[]")
-  campaign_banners           Json     @default("[]")
-  mini_banners               Json     @default("[]")
-  footer_config              Json     @default("{\"brand_description\":\"Elevating the nail industry with premium supplies and artistic innovation. Discover the standard of professional beauty.\",\"explore_title\":\"Explore\",\"explore_links\":[{\"label\":\"Contact Us\",\"href\":\"/contact\"},{\"label\":\"Shipping & Returns\",\"href\":\"/shipping\"},{\"label\":\"Terms & Conditions\",\"href\":\"/terms\"},{\"label\":\"Privacy Policy\",\"href\":\"/privacy\"},{\"label\":\"Cookie Policy\",\"href\":\"/cookies\"},{\"label\":\"FAQs\",\"href\":\"/faqs\"}],\"information_title\":\"Information\",\"address\":\"EWM House, Regent Street, Liverpool, England. L3 7BN\",\"phone\":\"+44 73 8370 8370\",\"email\":\"admin@vinamnailsupply.co.uk\",\"business_hours\":[\"Mon - Fri: 9am - 6pm\",\"Sat: 10am - 4pm\"],\"newsletter_title\":\"Newsletter\",\"newsletter_description\":\"Join our exclusive list for the latest trends and professional offers.\",\"copyright_name\":\"Vinam Nails Supply\",\"copyright_note\":\"Made for the nail industry.\",\"social_links\":[{\"platform\":\"instagram\",\"href\":\"#\"},{\"platform\":\"facebook\",\"href\":\"#\"},{\"platform\":\"twitter\",\"href\":\"#\"},{\"platform\":\"youtube\",\"href\":\"#\"}]}")
-  created_at                 DateTime @default(now())
-  updated_at                 DateTime @updatedAt
+  id                         String                   @id @default("default")
+  home_best_sellers_limit    Int                      @default(20)
+  home_latest_products_limit Int                      @default(20)
+  home_most_viewed_limit     Int                      @default(20)
+  header_category_ids        String[]                 @default([])
+  hero_banners               Json                     @default("[]")
+  campaign_banners           Json                     @default("[]")
+  mini_banners               Json                     @default("[]")
+  footer_config              Json                     @default("{\"brand_description\":\"Elevating the nail industry with premium supplies and artistic innovation. Discover the standard of professional beauty.\",\"explore_title\":\"Explore\",\"explore_links\":[{\"label\":\"Contact Us\",\"href\":\"/contact\"},{\"label\":\"Shipping & Returns\",\"href\":\"/shipping\"},{\"label\":\"Terms & Conditions\",\"href\":\"/terms\"},{\"label\":\"Privacy Policy\",\"href\":\"/privacy\"},{\"label\":\"Cookie Policy\",\"href\":\"/cookies\"},{\"label\":\"FAQs\",\"href\":\"/faqs\"}],\"information_title\":\"Information\",\"address\":\"EWM House, Regent Street, Liverpool, England. L3 7BN\",\"phone\":\"+44 73 8370 8370\",\"email\":\"admin@vinamnailsupply.co.uk\",\"business_hours\":[\"Mon - Fri: 9am - 6pm\",\"Sat: 10am - 4pm\"],\"newsletter_title\":\"Newsletter\",\"newsletter_description\":\"Join our exclusive list for the latest trends and professional offers.\",\"copyright_name\":\"Vinam Nails Supply\",\"copyright_note\":\"Made for the nail industry.\",\"social_links\":[{\"platform\":\"instagram\",\"href\":\"#\"},{\"platform\":\"facebook\",\"href\":\"#\"},{\"platform\":\"twitter\",\"href\":\"#\"},{\"platform\":\"youtube\",\"href\":\"#\"}]}")
+  created_at                 DateTime                 @default(now())
+  updated_at                 DateTime                 @updatedAt
+  homepage_product_sections  HomepageProductSection[]
 
   @@map("storefront_setting")
+}
+
+/// Product collection rendered as a section on the storefront homepage.
+model HomepageProductSection {
+  id                    String                                  @id @default(uuid()) @db.Uuid
+  storefront_setting_id String                                  @default("default")
+  key                   String
+  title                 String
+  selection_mode        homepage_product_section_selection_mode @default(DEFAULT_ALGORITHM)
+  fallback_strategy     homepage_product_section_fallback
+  category_id           String?                                 @db.Uuid
+  category_sort         homepage_product_section_category_sort  @default(LATEST)
+  include_descendants   Boolean                                 @default(true)
+  product_limit         Int                                     @default(20)
+  is_active             Boolean                                 @default(true)
+  position              Int                                     @default(0)
+  created_at            DateTime                                @default(now())
+  updated_at            DateTime                                @updatedAt
+  storefront_setting    StorefrontSetting                       @relation(fields: [storefront_setting_id], references: [id], onDelete: Cascade)
+  category              Category?                               @relation(fields: [category_id], references: [id], onDelete: SetNull)
+  selected_products     HomepageProductSectionProduct[]
+
+  @@unique([storefront_setting_id, key])
+  @@index([storefront_setting_id, position])
+  @@index([category_id])
+  @@map("homepage_product_section")
+}
+
+/// Ordered manual product selection for a homepage section.
+model HomepageProductSectionProduct {
+  section_id String                 @db.Uuid
+  product_id String                 @db.Uuid
+  position   Int                    @default(0)
+  created_at DateTime               @default(now())
+  section    HomepageProductSection @relation(fields: [section_id], references: [id], onDelete: Cascade)
+  product    Product                @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@id([section_id, product_id])
+  @@index([section_id, position])
+  @@index([product_id])
+  @@map("homepage_product_section_product")
 }
 
 model ShippingSetting {
@@ -1359,6 +1403,25 @@ enum product_status {
   INACTIVE
   DRAFT
   ARCHIVED
+}
+
+enum homepage_product_section_fallback {
+  LATEST_PRODUCTS
+  MOST_VIEWED
+  BEST_SELLERS
+  NONE
+}
+
+enum homepage_product_section_selection_mode {
+  DEFAULT_ALGORITHM
+  MANUAL
+  CATEGORY
+}
+
+enum homepage_product_section_category_sort {
+  LATEST
+  MOST_VIEWED
+  BEST_SELLERS
 }
 
 enum order_status {

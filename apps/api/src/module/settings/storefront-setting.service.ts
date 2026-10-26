@@ -4,6 +4,7 @@ import {
   DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,
   DEFAULT_STOREFRONT_FOOTER_CONFIG,
   DEFAULT_STOREFRONT_HERO_BANNERS,
+  DEFAULT_HOMEPAGE_PRODUCT_SECTIONS,
   DEFAULT_STOREFRONT_MINI_BANNERS,
   DEFAULT_STOREFRONT_SETTING_VALUES,
   type StorefrontCampaignBanner,
@@ -37,6 +38,32 @@ export const DEFAULT_STOREFRONT_SETTING = {
     DEFAULT_STOREFRONT_FOOTER_CONFIG as unknown as Prisma.InputJsonValue,
 };
 
+const DEFAULT_HOMEPAGE_PRODUCT_SECTION_CREATE_DATA =
+  DEFAULT_HOMEPAGE_PRODUCT_SECTIONS.map((section) => ({
+    key: section.key,
+    title: section.title,
+    selection_mode: section.selection_mode,
+    fallback_strategy: section.fallback_strategy,
+    category_id: section.category_id,
+    category_sort: section.category_sort,
+    include_descendants: section.include_descendants,
+    product_limit: section.product_limit,
+    is_active: section.is_active,
+    position: section.position,
+  }));
+
+const HOMEPAGE_PRODUCT_SECTION_INCLUDE = {
+  homepage_product_sections: {
+    orderBy: { position: 'asc' as const },
+    include: {
+      selected_products: {
+        orderBy: { position: 'asc' as const },
+        select: { product_id: true },
+      },
+    },
+  },
+};
+
 type StorefrontSettingPayload = {
   home_best_sellers_limit?: number;
   home_latest_products_limit?: number;
@@ -58,10 +85,14 @@ export class StorefrontSettingService {
   async getSetting() {
     const setting = await this.prisma.storefrontSetting.findUnique({
       where: { id: DEFAULT_STOREFRONT_SETTING_ID },
+      include: HOMEPAGE_PRODUCT_SECTION_INCLUDE,
     });
 
     if (!setting) {
-      return DEFAULT_STOREFRONT_SETTING;
+      return {
+        ...DEFAULT_STOREFRONT_SETTING,
+        homepage_product_sections: DEFAULT_HOMEPAGE_PRODUCT_SECTIONS,
+      };
     }
 
     const hasHeroBanners = this.hasHeroBanners(setting.hero_banners);
@@ -81,6 +112,14 @@ export class StorefrontSettingService {
       mini_banners: hasMiniBanners
         ? setting.mini_banners
         : DEFAULT_STOREFRONT_MINI_BANNERS,
+      homepage_product_sections: setting.homepage_product_sections.map(
+        ({ selected_products, ...section }) => ({
+          ...section,
+          selected_product_ids: selected_products.map(
+            ({ product_id }) => product_id,
+          ),
+        }),
+      ),
     };
   }
 
@@ -91,14 +130,19 @@ export class StorefrontSettingService {
         : null;
     const payload = this.normalizePayload(dto);
 
-    const setting = await this.prisma.storefrontSetting.upsert({
+    await this.prisma.storefrontSetting.upsert({
       where: { id: DEFAULT_STOREFRONT_SETTING_ID },
       create: {
         ...DEFAULT_STOREFRONT_SETTING,
         ...payload,
+        homepage_product_sections: {
+          create: DEFAULT_HOMEPAGE_PRODUCT_SECTION_CREATE_DATA,
+        },
       },
       update: payload,
     });
+
+    await this.syncLegacyHomepageProductLimits(dto);
 
     if (current && payload.hero_banners) {
       await this.deleteRemovedBannerAssets(
@@ -121,18 +165,21 @@ export class StorefrontSettingService {
       );
     }
 
-    return setting;
+    return this.getSetting();
   }
 
   async updateHeroBanners(dto: UpdateStorefrontHeroBannersDto) {
     const current = await this.getSetting();
     const hero_banners = this.normalizeHeroBanners(dto.hero_banners);
 
-    const setting = await this.prisma.storefrontSetting.upsert({
+    await this.prisma.storefrontSetting.upsert({
       where: { id: DEFAULT_STOREFRONT_SETTING_ID },
       create: {
         ...DEFAULT_STOREFRONT_SETTING,
         hero_banners: hero_banners,
+        homepage_product_sections: {
+          create: DEFAULT_HOMEPAGE_PRODUCT_SECTION_CREATE_DATA,
+        },
       },
       update: {
         hero_banners: hero_banners,
@@ -141,7 +188,41 @@ export class StorefrontSettingService {
 
     await this.deleteRemovedBannerAssets(current.hero_banners, hero_banners);
 
-    return setting;
+    return this.getSetting();
+  }
+
+  private async syncLegacyHomepageProductLimits(
+    dto: UpdateStorefrontSettingDto,
+  ): Promise<void> {
+    const updates = [
+      {
+        key: 'best-sellers',
+        product_limit: dto.home_best_sellers_limit,
+      },
+      {
+        key: 'latest-products',
+        product_limit: dto.home_latest_products_limit,
+      },
+      {
+        key: 'most-viewed',
+        product_limit: dto.home_most_viewed_limit,
+      },
+    ].filter(
+      (update): update is { key: string; product_limit: number } =>
+        update.product_limit !== undefined,
+    );
+
+    await Promise.all(
+      updates.map((update) =>
+        this.prisma.homepageProductSection.updateMany({
+          where: {
+            storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
+            key: update.key,
+          },
+          data: { product_limit: update.product_limit },
+        }),
+      ),
+    );
   }
 
   uploadHeroBannerImage(user: User, file: Express.Multer.File) {

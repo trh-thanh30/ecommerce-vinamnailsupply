@@ -10,8 +10,10 @@ import { HomeSection } from './HomeSection';
 
 export default function LatestProductsSection({
   limit,
+  title = 'LATEST PRODUCTS',
 }: {
   limit: StorefrontSetting['home_latest_products_limit'];
+  title?: string;
 }) {
   const { data, isLoading } = useProducts({
     limit,
@@ -22,7 +24,7 @@ export default function LatestProductsSection({
   return (
     <HomeSection>
       <SectionDivider
-        title="LATEST PRODUCTS"
+        title={title}
         icon={Sparkles}
         actionHref="/new-product"
         actionLabel="View all"

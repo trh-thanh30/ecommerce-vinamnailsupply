@@ -180,6 +180,50 @@ export interface StorefrontFooterConfig {
   social_links: StorefrontSocialLink[];
 }
 
+export const HOMEPAGE_PRODUCT_SECTION_FALLBACKS = [
+  'LATEST_PRODUCTS',
+  'MOST_VIEWED',
+  'BEST_SELLERS',
+  'NONE',
+] as const;
+
+export type HomepageProductSectionFallback = (typeof HOMEPAGE_PRODUCT_SECTION_FALLBACKS)[number];
+
+export const HOMEPAGE_PRODUCT_SECTION_SELECTION_MODES = [
+  'DEFAULT_ALGORITHM',
+  'MANUAL',
+  'CATEGORY',
+] as const;
+
+export type HomepageProductSectionSelectionMode =
+  (typeof HOMEPAGE_PRODUCT_SECTION_SELECTION_MODES)[number];
+
+export const HOMEPAGE_PRODUCT_SECTION_CATEGORY_SORTS = [
+  'LATEST',
+  'MOST_VIEWED',
+  'BEST_SELLERS',
+] as const;
+
+export type HomepageProductSectionCategorySort =
+  (typeof HOMEPAGE_PRODUCT_SECTION_CATEGORY_SORTS)[number];
+
+export interface HomepageProductSection {
+  id: string;
+  key: string;
+  title: string;
+  selection_mode: HomepageProductSectionSelectionMode;
+  fallback_strategy: HomepageProductSectionFallback;
+  category_id: string | null;
+  category_sort: HomepageProductSectionCategorySort;
+  include_descendants: boolean;
+  product_limit: number;
+  is_active: boolean;
+  position: number;
+  selected_product_ids: string[];
+  created_at: Date | string;
+  updated_at: Date | string;
+}
+
 export interface StorefrontSetting {
   id: string;
   home_best_sellers_limit: number;
@@ -190,6 +234,7 @@ export interface StorefrontSetting {
   campaign_banners: StorefrontCampaignBanner[];
   mini_banners: StorefrontMiniBanner[];
   footer_config: StorefrontFooterConfig;
+  homepage_product_sections: HomepageProductSection[];
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -325,8 +370,62 @@ export const DEFAULT_STOREFRONT_SETTING_VALUES = {
   campaign_banners: DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,
   mini_banners: DEFAULT_STOREFRONT_MINI_BANNERS,
   footer_config: DEFAULT_STOREFRONT_FOOTER_CONFIG,
-} satisfies Omit<StorefrontSetting, 'id' | 'created_at' | 'updated_at'>;
+} satisfies Omit<
+  StorefrontSetting,
+  'id' | 'homepage_product_sections' | 'created_at' | 'updated_at'
+>;
+
+export const DEFAULT_HOMEPAGE_PRODUCT_SECTIONS: HomepageProductSection[] = [
+  {
+    id: '00000000-0000-4000-8000-000000000001',
+    key: 'most-viewed',
+    title: 'MOST VIEWED',
+    selection_mode: 'DEFAULT_ALGORITHM',
+    fallback_strategy: 'MOST_VIEWED',
+    category_id: null,
+    category_sort: 'LATEST',
+    include_descendants: true,
+    product_limit: DEFAULT_STOREFRONT_SETTING_VALUES.home_most_viewed_limit,
+    is_active: true,
+    position: 0,
+    selected_product_ids: [],
+    created_at: '',
+    updated_at: '',
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    key: 'latest-products',
+    title: 'LATEST PRODUCTS',
+    selection_mode: 'DEFAULT_ALGORITHM',
+    fallback_strategy: 'LATEST_PRODUCTS',
+    category_id: null,
+    category_sort: 'LATEST',
+    include_descendants: true,
+    product_limit: DEFAULT_STOREFRONT_SETTING_VALUES.home_latest_products_limit,
+    is_active: true,
+    position: 1,
+    selected_product_ids: [],
+    created_at: '',
+    updated_at: '',
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000003',
+    key: 'best-sellers',
+    title: 'BEST SELLERS',
+    selection_mode: 'DEFAULT_ALGORITHM',
+    fallback_strategy: 'BEST_SELLERS',
+    category_id: null,
+    category_sort: 'LATEST',
+    include_descendants: true,
+    product_limit: DEFAULT_STOREFRONT_SETTING_VALUES.home_best_sellers_limit,
+    is_active: true,
+    position: 2,
+    selected_product_ids: [],
+    created_at: '',
+    updated_at: '',
+  },
+];
 
 export type UpdateStorefrontSettingPayload = Partial<
-  Omit<StorefrontSetting, 'id' | 'created_at' | 'updated_at'>
+  Omit<StorefrontSetting, 'id' | 'homepage_product_sections' | 'created_at' | 'updated_at'>
 >;
