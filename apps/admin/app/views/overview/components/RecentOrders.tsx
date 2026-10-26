@@ -76,10 +76,9 @@ export function RecentOrders() {
             <div className="space-y-2 sm:hidden">
               {orders.map((order) => {
                 return (
-                  <Link
+                  <article
                     key={order.id}
-                    href={`/orders/${order.id}`}
-                    className="block min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background p-3 transition-colors hover:bg-muted/20"
+                    className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background p-3"
                   >
                     <p className="font-mono text-xs font-semibold [overflow-wrap:anywhere]">
                       {order.id}
@@ -110,10 +109,18 @@ export function RecentOrders() {
                         </dd>
                       </div>
                     </dl>
-                    <div className="mt-3">
+                    <div className="mt-3 flex items-center justify-between gap-2 border-t border-border/70 pt-3">
                       <RecentOrderStatus status={order.status} />
+                      <Link
+                        href={`/orders/${order.id}`}
+                        aria-label={`View order ${order.id}`}
+                        className="inline-flex min-h-10 shrink-0 items-center gap-2 text-xs font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                      >
+                        View order
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
                     </div>
-                  </Link>
+                  </article>
                 );
               })}
             </div>
