@@ -138,21 +138,19 @@ Nếu không cấu hình Telegram, bước thông báo không được ảnh hư
 
 Các variable dùng trực tiếp trong workflow:
 
-| Variable                                  | Mục đích                                   |
-| ----------------------------------------- | ------------------------------------------ |
-| `DOCKER_USERNAME`                         | Namespace của các Docker image             |
-| `ENABLE_PROD_DEPLOY`                      | Phải là `true` để cho phép deploy lên VPS  |
-| `PRODUCTION_URL`                          | URL hiển thị trong GitHub Environment      |
-| `PRODUCTION_NEXT_PUBLIC_API_URL`          | Public API URL được build vào frontend     |
-| `PRODUCTION_NEXT_PUBLIC_SITE_URL`         | URL storefront                             |
-| `PRODUCTION_NEXT_PUBLIC_STOREFRONT_URL`   | Storefront URL dùng trong admin            |
-| `PRODUCTION_ASSET_HOST`                   | Host public của asset/MinIO                |
-| `PRODUCTION_STRIPE_PUBLIC_KEY`            | Stripe publishable key                     |
-| `NEXT_PUBLIC_PAYMENT_DISABLED`            | Bật/tắt thanh toán ở frontend              |
-| `PRODUCTION_NEXT_PUBLIC_SENTRY_DSN_MAIN`  | Sentry DSN của storefront                  |
-| `PRODUCTION_NEXT_PUBLIC_SENTRY_DSN_ADMIN` | Sentry DSN của admin                       |
-| `PRODUCTION_NEXT_PUBLIC_GA_ID`            | Google Analytics ID                        |
-| `CI_TELEGRAM_MODE`                        | Chế độ thông báo Telegram, mặc định `text` |
+| Variable                                | Mục đích                                   |
+| --------------------------------------- | ------------------------------------------ |
+| `DOCKER_USERNAME`                       | Namespace của các Docker image             |
+| `ENABLE_PROD_DEPLOY`                    | Phải là `true` để cho phép deploy lên VPS  |
+| `PRODUCTION_URL`                        | URL hiển thị trong GitHub Environment      |
+| `PRODUCTION_NEXT_PUBLIC_API_URL`        | Public API URL được build vào frontend     |
+| `PRODUCTION_NEXT_PUBLIC_SITE_URL`       | URL storefront                             |
+| `PRODUCTION_NEXT_PUBLIC_STOREFRONT_URL` | Storefront URL dùng trong admin            |
+| `PRODUCTION_ASSET_HOST`                 | Host public của asset/MinIO                |
+| `PRODUCTION_STRIPE_PUBLIC_KEY`          | Stripe publishable key                     |
+| `NEXT_PUBLIC_PAYMENT_DISABLED`          | Bật/tắt thanh toán ở frontend              |
+| `PRODUCTION_NEXT_PUBLIC_GA_ID`          | Google Analytics ID                        |
+| `CI_TELEGRAM_MODE`                      | Chế độ thông báo Telegram, mặc định `text` |
 
 `DOCKER_USERNAME` hiện được dùng ở cả Secrets và Variables. Hai giá trị phải
 trùng nhau.
@@ -255,7 +253,7 @@ Các nhóm biến quan trọng:
 - Routing: storefront, API, admin và asset host.
 - Traefik: container name, network, HTTPS entrypoint và certificate resolver.
 - Auth: JWT secrets, invoice token secret và cookie settings.
-- Email, Stripe, Sentry và các tích hợp production khác.
+- Email, Stripe và các tích hợp production khác.
 - Grafana, log rotation và backup nếu các tính năng này được sử dụng.
 
 Khi chạy trong Compose, API và worker dùng hostname nội bộ:
