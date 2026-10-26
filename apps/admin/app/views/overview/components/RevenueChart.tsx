@@ -7,9 +7,10 @@ import { DateRange } from 'react-day-picker';
 import { useMounted } from '@/app/hooks/use-mounted';
 import { CartesianGrid, XAxis, YAxis, Area, AreaChart } from 'recharts';
 import { cn } from '@repo/ui/lib/utils';
-import { PoundSterling, ShoppingBag, RotateCw, Users, Package } from 'lucide-react';
+import { PoundSterling, ShoppingBag, RotateCw, Users, Package, LoaderCircle } from 'lucide-react';
 import { formatCurrency } from '@repo/shared';
 import { Button } from '@repo/ui/button';
+import { Skeleton } from '@repo/ui/skeleton';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { startOfMonth, differenceInDays, startOfDay, endOfDay } from 'date-fns';
 import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
@@ -93,7 +94,13 @@ export function RevenueChart({
     };
   }, [dateRange]);
 
-  const { data: chartResponse } = useDashboardChart(from, to, precision);
+  const {
+    data: chartResponse,
+    isLoading: isChartLoading,
+    isFetching: isChartFetching,
+    isError: isChartError,
+    refetch,
+  } = useDashboardChart(from, to, precision);
 
   const handleRangeChange = (value: string) => {
     setRangeType(value);
@@ -213,115 +220,147 @@ export function RevenueChart({
           })}
         </div>
       </CardHeader>
-      <CardContent className="min-w-0 flex-1 p-3 sm:p-5">
+      <CardContent className="min-w-0 flex-1 p-3 sm:p-5" aria-busy={isChartFetching}>
         <div className="mb-2 flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1 sm:mb-3 sm:justify-between">
           <p className="text-xs text-muted-foreground">
             {chartConfig[activeChart].label}
             <span className="sr-only sm:not-sr-only"> · Selected range</span>
           </p>
-          <p className="text-base font-semibold tabular-nums sm:text-lg">
-            {activeChart === 'revenue'
-              ? formatCurrency(totals[activeChart])
-              : totals[activeChart].toLocaleString('en-GB')}
-          </p>
-        </div>
-        <ChartContainer config={chartConfig} className="aspect-auto h-[190px] w-full sm:h-[320px]">
-          <AreaChart
-            accessibilityLayer
-            data={chartPoints}
-            margin={
-              isMobile
-                ? { left: 0, right: 4, top: 4, bottom: 0 }
-                : { left: 8, right: 16, top: 10, bottom: 4 }
-            }
-          >
-            <defs>
-              <linearGradient id="fillColor" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor={chartConfig[activeChart].color} stopOpacity={0.3} />
-                <stop offset="95%" stopColor={chartConfig[activeChart].color} stopOpacity={0} />
-              </linearGradient>
-            </defs>
-            <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.1} />
-            <XAxis
-              dataKey="date"
-              tickLine={false}
-              axisLine={false}
-              tickMargin={isMobile ? 8 : 12}
-              minTickGap={isMobile ? 48 : 32}
-              interval={isMobile ? 'preserveStartEnd' : 'preserveEnd'}
-              className="text-[10px] font-medium text-muted-foreground"
-              tickFormatter={(value) => {
-                if (!value) return '';
-                const date = new Date(value.replace(' ', 'T')); // Handle "YYYY-MM-DD HH:00"
-                if (precision === 'hour') {
-                  return (
-                    date.toLocaleTimeString('en-US', { hour: '2-digit', hour12: false }) + ':00'
-                  );
-                }
-                return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-              }}
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              width={isMobile ? (activeChart === 'revenue' ? 64 : 40) : 76}
-              tickMargin={isMobile ? 4 : 8}
-              tickCount={isMobile ? 3 : 5}
-              allowDecimals={activeChart === 'revenue'}
-              className="text-[10px] font-medium text-muted-foreground"
-              tickFormatter={(value) => {
-                if (activeChart === 'revenue') return formatCurrency(value);
-                return value >= 1000 ? (value / 1000).toFixed(1) + 'k' : value;
-              }}
-            />
-            <ChartTooltip
-              content={
-                <ChartTooltipContent
-                  className="w-[180px] shadow-xl border-muted/60"
-                  nameKey={activeChart}
-                  formatter={(value) => (
-                    <div className="flex w-full items-center justify-between gap-3">
-                      <span className="text-muted-foreground">
-                        {chartConfig[activeChart].label}
-                      </span>
-                      <span className="font-medium tabular-nums">
-                        {activeChart === 'revenue'
-                          ? formatCurrency(Number(value))
-                          : Number(value).toLocaleString('en-GB')}
-                      </span>
-                    </div>
-                  )}
-                  labelFormatter={(_value, payload) => {
-                    const value = payload?.[0]?.payload?.date;
-                    if (!value) return '';
-                    const date = new Date(value.replace(' ', 'T'));
-                    return date.toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                      ...(precision === 'hour' && { hour: '2-digit', minute: '2-digit' }),
-                    });
-                  }}
+          {isChartLoading ? (
+            <Skeleton className="h-6 w-24 sm:h-7" />
+          ) : (
+            <p className="inline-flex items-center gap-2 text-base font-semibold tabular-nums sm:text-lg">
+              {isChartFetching ? (
+                <LoaderCircle
+                  className="h-3.5 w-3.5 animate-spin motion-reduce:animate-none"
+                  role="status"
+                  aria-label="Updating chart"
                 />
+              ) : null}
+              {chartResponse
+                ? activeChart === 'revenue'
+                  ? formatCurrency(totals[activeChart])
+                  : totals[activeChart].toLocaleString('en-GB')
+                : '—'}
+            </p>
+          )}
+        </div>
+        {isChartLoading ? (
+          <div role="status" aria-label="Loading chart">
+            <Skeleton className="h-[190px] w-full sm:h-[320px]" />
+          </div>
+        ) : isChartError && !chartResponse ? (
+          <div
+            className="flex h-[190px] flex-col items-center justify-center gap-3 text-sm text-muted-foreground sm:h-[320px]"
+            role="alert"
+          >
+            <p>Unable to load chart data.</p>
+            <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+              Try again
+            </Button>
+          </div>
+        ) : (
+          <ChartContainer
+            config={chartConfig}
+            className="aspect-auto h-[190px] w-full sm:h-[320px]"
+          >
+            <AreaChart
+              accessibilityLayer
+              data={chartPoints}
+              margin={
+                isMobile
+                  ? { left: 0, right: 4, top: 4, bottom: 0 }
+                  : { left: 8, right: 16, top: 10, bottom: 4 }
               }
-            />
-            <Area
-              dataKey={activeChart}
-              type="monotone"
-              fill="url(#fillColor)"
-              stroke={chartConfig[activeChart].color}
-              strokeWidth={3}
-              dot={false}
-              activeDot={{
-                r: 5,
-                fill: chartConfig[activeChart].color,
-                stroke: 'white',
-                strokeWidth: 2,
-              }}
-              animationDuration={1000}
-            />
-          </AreaChart>
-        </ChartContainer>
+            >
+              <defs>
+                <linearGradient id="fillColor" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor={chartConfig[activeChart].color} stopOpacity={0.3} />
+                  <stop offset="95%" stopColor={chartConfig[activeChart].color} stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} strokeDasharray="3 3" strokeOpacity={0.1} />
+              <XAxis
+                dataKey="date"
+                tickLine={false}
+                axisLine={false}
+                tickMargin={isMobile ? 8 : 12}
+                minTickGap={isMobile ? 48 : 32}
+                interval={isMobile ? 'preserveStartEnd' : 'preserveEnd'}
+                className="text-[10px] font-medium text-muted-foreground"
+                tickFormatter={(value) => {
+                  if (!value) return '';
+                  const date = new Date(value.replace(' ', 'T')); // Handle "YYYY-MM-DD HH:00"
+                  if (precision === 'hour') {
+                    return (
+                      date.toLocaleTimeString('en-US', { hour: '2-digit', hour12: false }) + ':00'
+                    );
+                  }
+                  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+                }}
+              />
+              <YAxis
+                tickLine={false}
+                axisLine={false}
+                width={isMobile ? (activeChart === 'revenue' ? 64 : 40) : 76}
+                tickMargin={isMobile ? 4 : 8}
+                tickCount={isMobile ? 3 : 5}
+                allowDecimals={activeChart === 'revenue'}
+                className="text-[10px] font-medium text-muted-foreground"
+                tickFormatter={(value) => {
+                  if (activeChart === 'revenue') return formatCurrency(value);
+                  return value >= 1000 ? (value / 1000).toFixed(1) + 'k' : value;
+                }}
+              />
+              <ChartTooltip
+                content={
+                  <ChartTooltipContent
+                    className="w-[180px] shadow-xl border-muted/60"
+                    nameKey={activeChart}
+                    formatter={(value) => (
+                      <div className="flex w-full items-center justify-between gap-3">
+                        <span className="text-muted-foreground">
+                          {chartConfig[activeChart].label}
+                        </span>
+                        <span className="font-medium tabular-nums">
+                          {activeChart === 'revenue'
+                            ? formatCurrency(Number(value))
+                            : Number(value).toLocaleString('en-GB')}
+                        </span>
+                      </div>
+                    )}
+                    labelFormatter={(_value, payload) => {
+                      const value = payload?.[0]?.payload?.date;
+                      if (!value) return '';
+                      const date = new Date(value.replace(' ', 'T'));
+                      return date.toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                        ...(precision === 'hour' && { hour: '2-digit', minute: '2-digit' }),
+                      });
+                    }}
+                  />
+                }
+              />
+              <Area
+                dataKey={activeChart}
+                type="monotone"
+                fill="url(#fillColor)"
+                stroke={chartConfig[activeChart].color}
+                strokeWidth={3}
+                dot={false}
+                activeDot={{
+                  r: 5,
+                  fill: chartConfig[activeChart].color,
+                  stroke: 'white',
+                  strokeWidth: 2,
+                }}
+                animationDuration={1000}
+              />
+            </AreaChart>
+          </ChartContainer>
+        )}
       </CardContent>
     </Card>
   );
