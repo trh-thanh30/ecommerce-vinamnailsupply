@@ -14,10 +14,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { startOfMonth, differenceInDays, startOfDay, endOfDay } from 'date-fns';
 import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
 import { useDashboardChart } from '../../../features/dashboard/hooks/use-dashboard';
+import type { DashboardStatsResponse } from '../../../features/dashboard/api/dashboard.api';
 
 const chartConfig = {
   revenue: {
-    label: 'Revenue',
+    label: 'Order value',
     color: 'var(--chart-revenue)',
     icon: PoundSterling,
   },
@@ -49,7 +50,13 @@ function subscribeToMobileChart(onChange: () => void) {
 const getMobileChartSnapshot = () => window.matchMedia(mobileChartQuery).matches;
 const getServerMobileChartSnapshot = () => false;
 
-export function RevenueChart() {
+export function RevenueChart({
+  defaultPeriod = 'month',
+  defaultRange,
+}: {
+  defaultPeriod?: 'day' | 'month';
+  defaultRange?: DashboardStatsResponse['range'];
+}) {
   const mounted = useMounted();
   const isMobile = useSyncExternalStore(
     subscribeToMobileChart,
@@ -59,10 +66,14 @@ export function RevenueChart() {
   const [activeChart, setActiveChart] = useState<keyof typeof chartConfig>('revenue');
 
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
-    from: startOfMonth(new Date()),
-    to: new Date(),
+    from: defaultRange
+      ? new Date(defaultRange.from)
+      : defaultPeriod === 'day'
+        ? startOfDay(new Date())
+        : startOfMonth(new Date()),
+    to: defaultRange ? new Date(defaultRange.to) : new Date(),
   });
-  const [rangeType, setRangeType] = useState<string>('month');
+  const [rangeType, setRangeType] = useState<string>(defaultPeriod);
 
   // Calculate API parameters
   const { from, to, precision } = useMemo(() => {
@@ -100,8 +111,15 @@ export function RevenueChart() {
   };
 
   const handleReset = () => {
-    setRangeType('month');
-    setDateRange({ from: startOfMonth(new Date()), to: new Date() });
+    setRangeType(defaultPeriod);
+    setDateRange({
+      from: defaultRange
+        ? new Date(defaultRange.from)
+        : defaultPeriod === 'day'
+          ? startOfDay(new Date())
+          : startOfMonth(new Date()),
+      to: defaultRange ? new Date(defaultRange.to) : new Date(),
+    });
   };
 
   const chartPoints = chartResponse?.data || [];
@@ -122,7 +140,7 @@ export function RevenueChart() {
             <div className="min-w-0">
               <CardTitle className="text-lg font-semibold">Financial Overview</CardTitle>
               <p className="mt-1 text-sm text-muted-foreground">
-                Explore revenue, orders, customers, and products for the selected range.
+                Explore order value, orders, customers, and products for the selected range.
               </p>
             </div>
 
@@ -156,8 +174,8 @@ export function RevenueChart() {
                   size="icon"
                   className="h-9 w-9 shrink-0 hover:bg-muted"
                   onClick={handleReset}
-                  title="Reset to default month"
-                  aria-label="Reset to default month"
+                  title={defaultPeriod === 'day' ? 'Reset to today' : 'Reset to this month'}
+                  aria-label={defaultPeriod === 'day' ? 'Reset to today' : 'Reset to this month'}
                 >
                   <RotateCw className="h-3.5 w-3.5 text-muted-foreground" />
                 </Button>

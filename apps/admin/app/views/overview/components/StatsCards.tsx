@@ -19,7 +19,7 @@ interface StatsCardsProps {
 }
 
 const iconMap: Record<string, LucideIcon> = {
-  'Total Revenue': PoundSterling,
+  'Order value': PoundSterling,
   'Total Orders': CreditCard,
   'New Customers': Users,
   'New Active Products': Package,
@@ -51,6 +51,9 @@ export function StatsCards({ data, isLoading }: StatsCardsProps) {
     <div className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       {stats.map((stat) => {
         const isUp = stat.trend === 'up';
+        const isDown = stat.trend === 'down';
+        const formatValue = (value: number) =>
+          stat.title === 'Order value' ? formatCurrency(value) : value.toLocaleString('en-GB');
         const Icon = iconMap[stat.title] || Package;
         return (
           <Card key={stat.title} className="min-w-0 border-border/70 shadow-none">
@@ -62,9 +65,7 @@ export function StatsCards({ data, isLoading }: StatsCardsProps) {
             </CardHeader>
             <CardContent className="p-4 pt-0">
               <div className="break-words text-2xl font-semibold tracking-tight tabular-nums">
-                {stat.title === 'Total Revenue'
-                  ? formatCurrency(stat.value)
-                  : stat.value.toLocaleString('en-GB')}
+                {formatValue(stat.value)}
                 <span className="text-sm font-normal text-muted-foreground ml-1">
                   {stat.suffix}
                 </span>
@@ -75,19 +76,26 @@ export function StatsCards({ data, isLoading }: StatsCardsProps) {
                     'inline-flex items-center gap-0.5 text-xs font-medium tabular-nums',
                     isUp
                       ? 'text-emerald-700 dark:text-emerald-400'
-                      : 'text-red-700 dark:text-red-400',
+                      : isDown
+                        ? 'text-red-700 dark:text-red-400'
+                        : 'text-muted-foreground',
                   )}
                 >
                   {isUp ? (
                     <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
-                  ) : (
+                  ) : isDown ? (
                     <ArrowDownRight className="h-3 w-3" aria-hidden="true" />
-                  )}
+                  ) : null}
                   {stat.trendValue}
-                  <span className="sr-only">{isUp ? 'increase' : 'decrease'}</span>
+                  {isUp || isDown ? (
+                    <span className="sr-only">{isUp ? 'increase' : 'decrease'}</span>
+                  ) : null}
                 </div>
                 <span className="text-xs text-muted-foreground">{stat.trendLabel}</span>
               </div>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Previous: {formatValue(stat.previousValue)}
+              </p>
             </CardContent>
           </Card>
         );

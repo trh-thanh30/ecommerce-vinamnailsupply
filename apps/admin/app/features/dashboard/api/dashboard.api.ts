@@ -5,7 +5,8 @@ import { http } from '@repo/shared';
 export interface DashboardStat {
   title: string;
   value: number;
-  trend: 'up' | 'down';
+  trend: 'up' | 'down' | 'flat' | 'new';
+  previousValue: number;
   trendValue: string;
   trendLabel: string;
   suffix: string;
@@ -13,6 +14,13 @@ export interface DashboardStat {
 
 export interface DashboardStatsResponse {
   period: string;
+  range: {
+    from: string;
+    to: string;
+    previousFrom: string;
+    previousTo: string;
+    timeZone: string;
+  };
   stats: DashboardStat[];
 }
 

@@ -15,15 +15,26 @@ const [overview, stats, chart, stock, orders, products] = await Promise.all(
   ].map(read),
 );
 
-test('monthly KPI scope is explicit and dashboard card pairs stay aligned on desktop', () => {
-  assert.ok(overview.includes("useDashboardStats('month')"));
+test('dashboard defaults to This month and shares its period with KPI cards and chart', () => {
+  assert.ok(overview.includes("useState<'day' | 'month'>('month')"));
+  assert.ok(overview.includes('useDashboardStats(period)'));
+  assert.ok(overview.includes('defaultPeriod={period}'));
+  assert.ok(overview.includes('defaultRange={statsData.range}'));
+  assert.ok(overview.includes('aria-pressed={period === value}'));
+  assert.ok(overview.includes('isFetching: isStatsFetching'));
+  assert.ok(overview.includes('disabled={isStatsFetching}'));
+  assert.ok(overview.includes('aria-busy={isStatsFetching && period === value}'));
+  assert.match(overview, /<LoaderCircle[^>]*animate-spin/);
+  assert.ok(overview.includes("'Today'"));
   assert.ok(overview.includes('This month'));
   assert.match(overview, /md:auto-rows-fr md:grid-cols-2 lg:grid-cols-12/);
   assert.match(stock, /<Card className="[^"]*h-full/);
 });
 
 test('KPI cards use shared currency, standalone icons and plain trend text', () => {
-  assert.ok(stats.includes('formatCurrency(stat.value)'));
+  assert.ok(stats.includes('formatCurrency(value)'));
+  assert.ok(stats.includes('formatValue(stat.previousValue)'));
+  assert.ok(stats.includes("stat.trend === 'down'"));
   assert.ok(stats.includes("toLocaleString('en-GB')"));
   assert.match(stats, /sm:grid-cols-2 lg:grid-cols-4/);
   assert.ok(!/DollarSign|bg-muted\/50|bg-emerald-100|bg-red-100|rounded-full/.test(stats));
