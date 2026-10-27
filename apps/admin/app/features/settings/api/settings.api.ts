@@ -6,6 +6,7 @@ import {
   type StorefrontSetting,
   type HomepageProductSection,
   type ReplaceHomepageProductSectionProductsPayload,
+  type ReorderHomepageProductSectionsPayload,
   type UpdateHomepageProductSectionSourcePayload,
   type UpdateHomepageProductSectionPayload,
   type UpdateInvoiceSettingPayload,
@@ -83,6 +84,15 @@ export const settingsApi = {
     const { data } = await http.delete<{ data: { id: string } }>(
       `/settings/storefront/homepage-sections/${id}`,
     );
+    return data.data;
+  },
+
+  reorderHomepageProductSections: async (
+    payload: ReorderHomepageProductSectionsPayload,
+  ): Promise<ReorderHomepageProductSectionsPayload> => {
+    const { data } = await http.put<{
+      data: ReorderHomepageProductSectionsPayload;
+    }>('/settings/storefront/homepage-sections/order', payload);
     return data.data;
   },
 

@@ -19,6 +19,7 @@ import { AssetAccessTypeDto } from 'app/module/assets/dto/upload-asset.dto';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import {
   CreateHomepageProductSectionDto,
+  ReorderHomepageProductSectionsDto,
   ReplaceHomepageProductSectionProductsDto,
   UpdateHomepageProductSectionSourceDto,
   UpdateHomepageProductSectionDto,
@@ -369,6 +370,35 @@ export class StorefrontSettingService {
     await this.revalidateStorefrontSettingCache();
 
     return { id: section.id };
+  }
+
+  async reorderHomepageProductSections(dto: ReorderHomepageProductSectionsDto) {
+    const sections = await this.prisma.homepageProductSection.findMany({
+      where: { storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID },
+      select: { id: true },
+    });
+    const existingIds = new Set(sections.map(({ id }) => id));
+
+    if (
+      sections.length !== dto.section_ids.length ||
+      dto.section_ids.some((id) => !existingIds.has(id))
+    ) {
+      throw new BadRequestError(
+        'Section order must contain every homepage section exactly once',
+      );
+    }
+
+    await this.prisma.$transaction(
+      dto.section_ids.map((id, position) =>
+        this.prisma.homepageProductSection.update({
+          where: { id },
+          data: { position },
+        }),
+      ),
+    );
+    await this.revalidateStorefrontSettingCache();
+
+    return { section_ids: dto.section_ids };
   }
 
   async replaceHomepageProductSectionProducts(

@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
   CreateHomepageProductSectionDto,
+  ReorderHomepageProductSectionsDto,
   ReplaceHomepageProductSectionProductsDto,
   UpdateHomepageProductSectionDto,
   UpdateHomepageProductSectionSourceDto,
@@ -38,6 +39,34 @@ describe('CreateHomepageProductSectionDto', () => {
     expect(errors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ property: 'selection_mode' }),
+      ]),
+    );
+  });
+});
+
+describe('ReorderHomepageProductSectionsDto', () => {
+  it('accepts a unique ordered list of section IDs', async () => {
+    const dto = Object.assign(new ReorderHomepageProductSectionsDto(), {
+      section_ids: [
+        '00000000-0000-4000-8000-000000000003',
+        '00000000-0000-4000-8000-000000000001',
+        '00000000-0000-4000-8000-000000000002',
+      ],
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
+  it('rejects duplicate section IDs', async () => {
+    const id = '00000000-0000-4000-8000-000000000001';
+    const dto = Object.assign(new ReorderHomepageProductSectionsDto(), {
+      section_ids: [id, id, id],
+    });
+
+    const errors = await validate(dto);
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ property: 'section_ids' }),
       ]),
     );
   });

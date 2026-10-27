@@ -8,14 +8,23 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const readRepoFile = (...segments) => readFile(path.join(repoRoot, ...segments), 'utf8');
 
 test('storefront renders active custom homepage sections', async () => {
-  const [homePage, customSection] = await Promise.all([
+  const [homePage, sectionSlot, customSection] = await Promise.all([
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'HomePage.tsx'),
+    readRepoFile(
+      'apps',
+      'main',
+      'app',
+      'views',
+      'home',
+      'components',
+      'HomepageProductSectionSlot.tsx',
+    ),
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'components', 'CustomProductsSection.tsx'),
   ]);
 
   assert.match(homePage, /section\.fallback_strategy === 'NONE'/);
   assert.match(homePage, /section\.is_active/);
-  assert.match(homePage, /<CustomProductsSection section=\{section\}/);
+  assert.match(sectionSlot, /<CustomProductsSection section=\{section\}/);
   assert.match(customSection, /useHomepageSectionProducts/);
   assert.match(customSection, /resolveHomepageSectionActionHref/);
   assert.match(customSection, /section\.title/);

@@ -3,7 +3,6 @@
 import ProductCard from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import SectionDivider from '@/app/components/ui/SectionDivider';
-import ShopNowButton from '@/app/components/ui/ShopNowButton';
 import { useHomepageSectionProducts } from '@/app/views/home/hooks/useHomepageSectionProducts';
 import { resolveHomepageSectionActionHref } from '@/app/views/home/utils/homepage-section-link.utils';
 import type { HomepageProductSection } from '@repo/shared';
@@ -34,7 +33,6 @@ export default function CustomProductsSection({ section }: { section: HomepagePr
           <ProductCard products={data} />
         </div>
       )}
-      {actionHref && <ShopNowButton href={actionHref} />}
     </HomeSection>
   );
 }

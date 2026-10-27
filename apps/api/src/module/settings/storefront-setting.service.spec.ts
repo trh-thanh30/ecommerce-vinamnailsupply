@@ -47,6 +47,13 @@ describe('StorefrontSettingService homepage product sections', () => {
     };
     const homepageProductSection = {
       findFirst: jest.fn().mockResolvedValue(section),
+      findMany: jest
+        .fn()
+        .mockResolvedValue([
+          { id: '00000000-0000-4000-8000-000000000001' },
+          { id: '00000000-0000-4000-8000-000000000002' },
+          { id: '00000000-0000-4000-8000-000000000003' },
+        ]),
       update: jest.fn().mockResolvedValue(updatedSection),
       count: jest.fn().mockResolvedValue(3),
       create: jest.fn().mockResolvedValue(updatedSection),
@@ -74,7 +81,9 @@ describe('StorefrontSettingService homepage product sections', () => {
       product,
       category,
       storefrontSetting,
-      $transaction: jest.fn((callback) => callback(transactionClient)),
+      $transaction: jest.fn((input) =>
+        Array.isArray(input) ? Promise.all(input) : input(transactionClient),
+      ),
     };
     const service = new StorefrontSettingService(prisma as never, {} as never);
 
@@ -439,5 +448,52 @@ describe('StorefrontSettingService homepage product sections', () => {
         SettingsController.prototype.deleteHomepageProductSection,
       ),
     ).toEqual([user_role.ADMIN]);
+  });
+
+  it('persists the complete homepage section order', async () => {
+    const { service, homepageProductSection } = buildService();
+    const sectionIds = [
+      '00000000-0000-4000-8000-000000000003',
+      '00000000-0000-4000-8000-000000000001',
+      '00000000-0000-4000-8000-000000000002',
+    ];
+
+    await expect(
+      service.reorderHomepageProductSections({ section_ids: sectionIds }),
+    ).resolves.toEqual({ section_ids: sectionIds });
+
+    expect(homepageProductSection.update).toHaveBeenNthCalledWith(1, {
+      where: { id: sectionIds[0] },
+      data: { position: 0 },
+    });
+    expect(homepageProductSection.update).toHaveBeenNthCalledWith(3, {
+      where: { id: sectionIds[2] },
+      data: { position: 2 },
+    });
+  });
+
+  it('rejects incomplete homepage section orders', async () => {
+    const { service, homepageProductSection } = buildService();
+
+    await expect(
+      service.reorderHomepageProductSections({
+        section_ids: [
+          '00000000-0000-4000-8000-000000000001',
+          '00000000-0000-4000-8000-000000000002',
+        ],
+      }),
+    ).rejects.toThrow(
+      'Section order must contain every homepage section exactly once',
+    );
+    expect(homepageProductSection.update).not.toHaveBeenCalled();
+  });
+
+  it('restricts section ordering to administrators', () => {
+    const roles = new Reflector().get(
+      Roles,
+      SettingsController.prototype.reorderHomepageProductSections,
+    );
+
+    expect(roles).toEqual([user_role.ADMIN]);
   });
 });

@@ -2,6 +2,7 @@ import type { UpdateInvoiceSettingPayload } from '@repo/shared';
 import type { CreateHomepageProductSectionPayload } from '@repo/shared';
 import type { UpdateHomepageProductSectionPayload } from '@repo/shared';
 import type { ReplaceHomepageProductSectionProductsPayload } from '@repo/shared';
+import type { ReorderHomepageProductSectionsPayload } from '@repo/shared';
 import type { UpdateHomepageProductSectionSourcePayload } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { settingsApi, settingsKeys } from '../api/settings.api';
@@ -53,6 +54,18 @@ export function useDeleteHomepageProductSection() {
 
   return useMutation({
     mutationFn: settingsApi.deleteHomepageProductSection,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+    },
+  });
+}
+
+export function useReorderHomepageProductSections() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: ReorderHomepageProductSectionsPayload) =>
+      settingsApi.reorderHomepageProductSections(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
     },

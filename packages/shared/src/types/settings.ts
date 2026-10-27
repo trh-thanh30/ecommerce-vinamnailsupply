@@ -252,6 +252,10 @@ export interface ReplaceHomepageProductSectionProductsPayload {
   product_ids: string[];
 }
 
+export interface ReorderHomepageProductSectionsPayload {
+  section_ids: string[];
+}
+
 export type UpdateHomepageProductSectionSourcePayload =
   | { selection_mode: 'DEFAULT_ALGORITHM' }
   | {

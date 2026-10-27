@@ -18,6 +18,7 @@ test('all three homepage product sections preserve their existing algorithms and
     adminSection,
     homePage,
     homepageSectionUtils,
+    bestSection,
     latestSection,
     mostViewedSection,
   ] = await Promise.all([
@@ -53,6 +54,7 @@ test('all three homepage product sections preserve their existing algorithms and
       'utils',
       'homepage-product-section.utils.ts',
     ),
+    readRepoFile('apps', 'main', 'app', 'views', 'home', 'components', 'BestSellersSection.tsx'),
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'components', 'LatestProductsSection.tsx'),
     readRepoFile(
       'apps',
@@ -102,8 +104,8 @@ test('all three homepage product sections preserve their existing algorithms and
   assert.match(homepageSectionUtils, /setting\?\.homepage_product_sections\?\.find/);
   assert.match(homepageSectionUtils, /DEFAULT_HOMEPAGE_PRODUCT_SECTIONS\.find/);
   assert.match(homepageSectionUtils, /product_limit: legacyLimit/);
-  assert.match(homePage, /limit: bestSellersSection\.product_limit/);
+  assert.match(bestSection, /limit: section\.product_limit/);
   assert.match(latestSection, /sort_by: 'created_at'/);
   assert.match(mostViewedSection, /sort_by: 'view_count'/);
-  assert.match(homePage, /sort_by: 'sold_count'/);
+  assert.match(bestSection, /sort_by: 'sold_count'/);
 });

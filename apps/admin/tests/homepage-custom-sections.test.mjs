@@ -29,8 +29,12 @@ test('admin can add, configure, save, and remove custom homepage sections', asyn
   assert.match(editor, /fallback_strategy: 'NONE'/);
   assert.match(editor, /Custom section/);
   assert.match(editor, /remove\(index\)/);
+  assert.match(editor, /move\(index, index - 1\)/);
+  assert.match(editor, /move\(index, index \+ 1\)/);
   assert.match(view, /createHomepageProductSection\.mutateAsync/);
   assert.match(view, /deleteHomepageProductSection\.mutateAsync/);
+  assert.match(view, /reorderHomepageProductSections\.mutateAsync/);
   assert.match(api, /post<\{ data: HomepageProductSection \}>/);
   assert.match(api, /delete<\{ data: \{ id: string \} \}>/);
+  assert.match(api, /homepage-sections\/order/);
 });

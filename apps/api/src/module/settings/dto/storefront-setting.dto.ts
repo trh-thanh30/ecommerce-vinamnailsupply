@@ -307,6 +307,16 @@ export class ReplaceHomepageProductSectionProductsDto {
   product_ids: string[];
 }
 
+export class ReorderHomepageProductSectionsDto {
+  @ApiProperty({ type: [String], minItems: 3, maxItems: 12 })
+  @IsArray()
+  @ArrayMinSize(3)
+  @ArrayMaxSize(12)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  section_ids: string[];
+}
+
 export class UpdateHomepageProductSectionSourceDto {
   @ApiProperty({ enum: ['DEFAULT_ALGORITHM', 'CATEGORY'] })
   @IsIn(['DEFAULT_ALGORITHM', 'CATEGORY'])

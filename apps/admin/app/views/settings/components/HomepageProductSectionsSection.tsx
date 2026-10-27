@@ -9,7 +9,17 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo
 import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { Database, Eye, EyeOff, FolderTree, LockKeyhole, Plus, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Database,
+  Eye,
+  EyeOff,
+  FolderTree,
+  LockKeyhole,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { Field } from './StorefrontFormField';
 import { fieldError } from './storefront-setting-form.utils';
@@ -30,7 +40,7 @@ export function HomepageProductSectionsSection({
   disabled,
 }: HomepageProductSectionsSectionProps) {
   const sections = form.watch('homepage_product_sections');
-  const { append, remove } = useFieldArray({
+  const { append, move, remove } = useFieldArray({
     control: form.control,
     name: 'homepage_product_sections',
   });
@@ -115,6 +125,31 @@ export function HomepageProductSectionsSection({
                       </p>
                     </div>
                     <div className="flex items-center gap-2">
+                      <span className="min-w-6 text-center text-xs tabular-nums text-muted-foreground">
+                        {index + 1}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        disabled={index === 0}
+                        onClick={() => move(index, index - 1)}
+                        aria-label={`Move ${section.title} up`}
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8"
+                        disabled={index === sections.length - 1}
+                        onClick={() => move(index, index + 1)}
+                        aria-label={`Move ${section.title} down`}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
                       {section.is_active ? (
                         <Eye className="h-4 w-4 text-emerald-600" aria-label="Visible" />
                       ) : (

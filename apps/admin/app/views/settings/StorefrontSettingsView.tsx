@@ -3,6 +3,7 @@
 import {
   useCreateHomepageProductSection,
   useDeleteHomepageProductSection,
+  useReorderHomepageProductSections,
   useStorefrontSetting,
   useReplaceHomepageProductSectionProducts,
   useUpdateHomepageProductSection,
@@ -22,6 +23,7 @@ export function StorefrontSettingsView() {
   const updateHomepageProductSection = useUpdateHomepageProductSection();
   const createHomepageProductSection = useCreateHomepageProductSection();
   const deleteHomepageProductSection = useDeleteHomepageProductSection();
+  const reorderHomepageProductSections = useReorderHomepageProductSections();
   const replaceHomepageProductSectionProducts = useReplaceHomepageProductSectionProducts();
   const updateHomepageProductSectionSource = useUpdateHomepageProductSectionSource();
   const toast = useToast();
@@ -41,6 +43,21 @@ export function StorefrontSettingsView() {
             section.fallback_strategy === 'NONE' &&
             !sections.some((candidate) => candidate.id === section.id),
         ) ?? [];
+      const submittedExistingIds = sections
+        .filter((section) =>
+          storefrontSetting?.homepage_product_sections.some(
+            (candidate) => candidate.id === section.id,
+          ),
+        )
+        .map(({ id }) => id);
+      const retainedOriginalIds =
+        storefrontSetting?.homepage_product_sections
+          .filter((section) => sections.some((candidate) => candidate.id === section.id))
+          .map(({ id }) => id) ?? [];
+      const orderChanged =
+        newSections.length > 0 ||
+        deletedCustomSections.length > 0 ||
+        submittedExistingIds.join(',') !== retainedOriginalIds.join(',');
       const changedSections = sections.filter((section) => {
         const original = storefrontSetting?.homepage_product_sections.find(
           (candidate) => candidate.id === section.id,
@@ -84,8 +101,9 @@ export function StorefrontSettingsView() {
       await updateStorefrontSetting.mutateAsync(
         storefrontPayload satisfies UpdateStorefrontSettingPayload,
       );
+      const createdSectionIds = new Map<string, string>();
       for (const section of newSections) {
-        await createHomepageProductSection.mutateAsync({
+        const createdSection = await createHomepageProductSection.mutateAsync({
           title: section.title,
           selection_mode: section.selection_mode === 'CATEGORY' ? 'CATEGORY' : 'MANUAL',
           category_id: section.category_id,
@@ -95,6 +113,7 @@ export function StorefrontSettingsView() {
           is_active: section.is_active,
           selected_product_ids: section.selected_product_ids,
         });
+        createdSectionIds.set(section.id, createdSection.id);
       }
 
       await Promise.all([
@@ -132,6 +151,11 @@ export function StorefrontSettingsView() {
           }),
         ),
       ]);
+      if (orderChanged) {
+        await reorderHomepageProductSections.mutateAsync({
+          section_ids: sections.map((section) => createdSectionIds.get(section.id) ?? section.id),
+        });
+      }
       toast.success('Storefront settings updated successfully');
     } catch (error) {
       const message =
@@ -143,6 +167,7 @@ export function StorefrontSettingsView() {
     updateStorefrontSetting.isPending ||
     createHomepageProductSection.isPending ||
     deleteHomepageProductSection.isPending ||
+    reorderHomepageProductSections.isPending ||
     updateHomepageProductSection.isPending ||
     replaceHomepageProductSectionProducts.isPending ||
     updateHomepageProductSectionSource.isPending;
