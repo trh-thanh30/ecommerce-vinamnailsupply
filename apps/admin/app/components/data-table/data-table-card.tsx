@@ -1,10 +1,9 @@
 import React from 'react';
 import { Card, CardContent, CardHeader } from '@repo/ui/card';
-import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
 import { Button } from '@repo/ui/button';
-import { Input } from '@repo/ui/input';
-import { Search, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { DataTable, type DataTableProps } from './data-table';
+import { TableDateFilter, TableSearch } from './table-filters';
 
 export interface DataTableCardProps<T> extends DataTableProps<T> {
   // Search
@@ -41,20 +40,17 @@ export function DataTableCard<T>({
     <Card className="flex min-w-0 flex-col overflow-hidden md:flex-1 md:min-h-0">
       <CardHeader className="shrink-0 pb-3">
         <div className="flex min-w-0 flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="relative w-full min-w-0 max-w-full md:max-w-sm">
-            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder={searchPlaceholder}
-              className="w-full min-w-0 pl-8"
-              value={searchQuery ?? ''}
-              onChange={(e) => onSearchChange?.(e.target.value)}
-            />
-          </div>
+          <TableSearch
+            className="max-w-full md:max-w-sm"
+            placeholder={searchPlaceholder}
+            value={searchQuery ?? ''}
+            onChange={(e) => onSearchChange?.(e.target.value)}
+          />
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row md:shrink-0">
             {sortSelect}
             {showDatePicker && onDateRangeChange && (
               <div className="flex min-w-0 items-center gap-2">
-                <DatePickerWithRange
+                <TableDateFilter
                   date={{
                     from: dateRange?.from ? new Date(dateRange.from) : undefined,
                     to: dateRange?.to ? new Date(dateRange.to) : undefined,
@@ -70,7 +66,7 @@ export function DataTableCard<T>({
                     )
                   }
                   disabled={{ after: new Date() }}
-                  className="min-w-0 w-full flex-1 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate md:w-auto md:flex-none"
+                  className="flex-1 md:w-72 md:flex-none"
                 />
                 {(dateRange?.from || dateRange?.to) && (
                   <Button

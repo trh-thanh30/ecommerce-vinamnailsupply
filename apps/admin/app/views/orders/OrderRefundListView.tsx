@@ -1,4 +1,5 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
@@ -20,7 +21,7 @@ import {
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import {
   AlertCircle,
   CheckCircle2,
@@ -309,9 +310,9 @@ export function OrderRefundListView() {
             <>
               <div className="flex min-w-0 items-center gap-1">
                 <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-46.25">
+                  <TableFilterSelect className="w-full sm:w-46.25">
                     <SelectValue placeholder="All Statuses" />
-                  </SelectTrigger>
+                  </TableFilterSelect>
                   <SelectContent>
                     <SelectItem
                       value="ALL"
@@ -355,7 +356,7 @@ export function OrderRefundListView() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+                    className="h-10 w-10 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => setStatus('ALL')}
                     title="Clear status filter"
                   >

@@ -1,4 +1,5 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
 import type { Column } from '@/app/components/data-table/data-table';
@@ -27,7 +28,7 @@ import {
   DialogTrigger,
 } from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import {
   Check,
   CheckCircle2,
@@ -637,9 +638,9 @@ export function ReviewListView() {
                   }))
                 }
               >
-                <SelectTrigger className="w-full sm:w-37.5">
+                <TableFilterSelect className="w-full sm:w-37.5">
                   <SelectValue placeholder="Rating" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="ALL_RATINGS">All ratings</SelectItem>
                   {[5, 4, 3, 2, 1].map((rating) => (
@@ -659,9 +660,9 @@ export function ReviewListView() {
                   }))
                 }
               >
-                <SelectTrigger className="w-full sm:w-37.5">
+                <TableFilterSelect className="w-full sm:w-37.5">
                   <SelectValue placeholder="Approval" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="ALL_APPROVAL">All approval</SelectItem>
                   <SelectItem value="true">Approved</SelectItem>
@@ -680,9 +681,9 @@ export function ReviewListView() {
                   setSortDirect(field, order);
                 }}
               >
-                <SelectTrigger className="w-full sm:w-42.5">
+                <TableFilterSelect className="w-full sm:w-42.5">
                   <SelectValue placeholder="Sort" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="created_at:desc">Newest</SelectItem>
                   <SelectItem value="created_at:asc">Oldest</SelectItem>

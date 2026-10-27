@@ -3,6 +3,7 @@
 import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTable } from '@/app/components/data-table/data-table';
+import { TableSearch } from '@/app/components/data-table/table-filters';
 import { useCustomerOrders } from '@/app/features/customers/hooks/use-customers';
 import {
   formatDate,
@@ -12,8 +13,7 @@ import {
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
-import { Input } from '@repo/ui/input';
-import { Eye, Search } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
@@ -129,15 +129,11 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
         </CardDescription>
       </CardHeader>
       <CardContent className="min-w-0 space-y-4 px-4 sm:px-6">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search orders or products..."
-            className="pl-8"
-          />
-        </div>
+        <TableSearch
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search orders or products..."
+        />
 
         <DataTable
           data={filteredOrders}

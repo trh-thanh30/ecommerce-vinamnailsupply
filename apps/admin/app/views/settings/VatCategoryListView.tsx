@@ -1,4 +1,5 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { Badge } from '@/app/components/Badge';
 
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
@@ -15,7 +16,7 @@ import { formatDate, STORE_TIME_ZONE, type TaxCategory } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   AlertTriangle,
@@ -144,9 +145,9 @@ export function VatCategoryListView() {
   const filterControls = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
       <Select value={status} onValueChange={setStatus}>
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[170px] [&>span]:truncate">
+        <TableFilterSelect className="w-full sm:w-[170px]">
           <SelectValue placeholder="Status" />
-        </SelectTrigger>
+        </TableFilterSelect>
         <SelectContent>
           <SelectItem value="ALL">All VAT</SelectItem>
           <SelectItem value="ACTIVE">Active</SelectItem>

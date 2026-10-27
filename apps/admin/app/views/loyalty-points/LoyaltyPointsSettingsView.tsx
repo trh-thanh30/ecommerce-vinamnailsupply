@@ -1,6 +1,7 @@
 'use client';
 
 import { DataTable, type Column } from '@/app/components/data-table/data-table';
+import { TableSearch } from '@/app/components/data-table/table-filters';
 import type { Customer } from '@/app/features/customers/api/customer.api';
 import {
   useLoyaltyEligibleCustomers,
@@ -19,16 +20,7 @@ import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import {
-  Clock,
-  Coins,
-  ReceiptText,
-  RotateCcw,
-  Save,
-  Search,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
+import { Clock, Coins, ReceiptText, RotateCcw, Save, ShieldCheck, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type ExpirationMode = 'NEVER' | 'AFTER_DAYS' | 'END_OF_YEAR';
@@ -524,15 +516,11 @@ export function LoyaltyPointsSettingsView() {
                 />
               </label>
 
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Search customers by name, email, or phone..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
+              <TableSearch
+                placeholder="Search customers by name, email, or phone..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
 
               <div className="[&_table]:min-w-full">
                 <DataTable

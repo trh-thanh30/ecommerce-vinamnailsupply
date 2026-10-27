@@ -1,4 +1,5 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { Badge } from '@/app/components/Badge';
 
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
@@ -14,7 +15,7 @@ import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { ArrowUpDown, Calendar, Edit, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
@@ -67,12 +68,9 @@ export function CustomerListView() {
   const sortSelect = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
       <Select value={customerRole} onValueChange={setCustomerRole}>
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[170px] [&>span]:truncate">
-          <div className="flex min-w-0 items-center gap-2">
-            <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <SelectValue placeholder="Customer role" />
-          </div>
-        </SelectTrigger>
+        <TableFilterSelect icon={UserRound} className="w-full sm:w-[170px]">
+          <SelectValue placeholder="Customer role" />
+        </TableFilterSelect>
         <SelectContent>
           <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground">
             All roles
@@ -100,12 +98,9 @@ export function CustomerListView() {
           }
         }}
       >
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[210px] [&>span]:truncate">
-          <div className="flex min-w-0 items-center gap-2">
-            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <SelectValue placeholder="Sort customers" />
-          </div>
-        </SelectTrigger>
+        <TableFilterSelect icon={ArrowUpDown} className="w-full sm:w-[210px]">
+          <SelectValue placeholder="Sort customers" />
+        </TableFilterSelect>
         <SelectContent>
           <SelectItem value="created_at__desc" className="text-xs font-medium">
             <div className="flex items-center gap-2">

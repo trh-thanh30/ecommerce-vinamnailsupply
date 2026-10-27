@@ -1,4 +1,5 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
 import type { Column } from '@/app/components/data-table/data-table';
@@ -30,7 +31,7 @@ import {
   DialogTrigger,
 } from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import {
   Building2,
   CheckCircle2,
@@ -622,9 +623,9 @@ export function WholesaleApplicationListView() {
                 }));
               }}
             >
-              <SelectTrigger className="w-full sm:w-[170px]">
+              <TableFilterSelect className="w-full sm:w-[170px]">
                 <SelectValue placeholder="Status" />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL_STATUS">All status</SelectItem>
                 <SelectItem value="PENDING">Pending</SelectItem>

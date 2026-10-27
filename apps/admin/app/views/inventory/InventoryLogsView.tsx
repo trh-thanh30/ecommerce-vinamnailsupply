@@ -1,4 +1,5 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
 import { InventoryActionBadge } from '@/app/features/inventory/components/InventoryActionBadge';
 
@@ -12,7 +13,7 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, STORE_TIME_ZONE } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { Calendar, ChevronDown, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -284,9 +285,9 @@ export function InventoryLogsView() {
                         setCurrentPage(1);
                       }}
                     >
-                      <SelectTrigger className="w-full sm:w-40">
+                      <TableFilterSelect className="w-full sm:w-40">
                         <SelectValue placeholder="All Actions" />
-                      </SelectTrigger>
+                      </TableFilterSelect>
                       <SelectContent>
                         <SelectItem value="ALL">All Actions</SelectItem>
                         <SelectItem value="IMPORT">Imports</SelectItem>

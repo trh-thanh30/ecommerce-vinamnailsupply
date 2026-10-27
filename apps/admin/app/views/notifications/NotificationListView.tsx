@@ -1,4 +1,5 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -17,7 +18,7 @@ import { formatDate, type Notification } from '@repo/shared';
 import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { BellRing, CalendarClock, Plus, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
@@ -361,9 +362,9 @@ export function NotificationListView() {
                 }))
               }
             >
-              <SelectTrigger className="w-full sm:w-[160px]">
+              <TableFilterSelect className="w-full sm:w-[160px]">
                 <SelectValue placeholder="Status" />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL">All statuses</SelectItem>
                 <SelectItem value="SENT">Sent</SelectItem>
@@ -380,9 +381,9 @@ export function NotificationListView() {
                 }))
               }
             >
-              <SelectTrigger className="w-full sm:w-[160px]">
+              <TableFilterSelect className="w-full sm:w-[160px]">
                 <SelectValue placeholder="Audience" />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL_SCOPE">All audiences</SelectItem>
                 <SelectItem value="ALL">All users</SelectItem>

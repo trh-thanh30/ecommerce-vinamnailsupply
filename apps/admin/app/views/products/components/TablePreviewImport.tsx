@@ -1,4 +1,5 @@
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import {
@@ -22,7 +23,7 @@ import {
   DialogTitle,
 } from '@repo/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { UseMutationResult } from '@tanstack/react-query';
 import { CheckCircle2, CheckSquare, ChevronDown, Pencil, RotateCcw, Square } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -253,9 +254,9 @@ export function ImportPreviewTable<TItem extends ImportPreviewItem, TMapping ext
               Open setting mapping
             </Button>
             <Select value={status} onValueChange={handleStatusChange}>
-              <SelectTrigger className="h-10 w-full min-w-36 sm:w-40">
+              <TableFilterSelect className="w-full min-w-36 sm:w-40">
                 <SelectValue />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL">All statuses ({items.length})</SelectItem>
                 <SelectItem value="valid">Valid ({statusCounts.valid})</SelectItem>
@@ -674,9 +675,9 @@ export function PreviewTable({
               Open setting mapping
             </Button>
             <Select value={status} onValueChange={handleStatusChange}>
-              <SelectTrigger className="h-10 w-full min-w-36 sm:w-40">
+              <TableFilterSelect className="w-full min-w-36 sm:w-40">
                 <SelectValue />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL">All statuses ({session.items.length})</SelectItem>
                 <SelectItem value="valid">Valid ({session.summary.valid_products})</SelectItem>

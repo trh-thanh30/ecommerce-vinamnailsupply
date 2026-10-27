@@ -1,4 +1,5 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
 import { NativeTable, TableCell } from '@/app/components/data-table/Table';
 import type { Column } from '@/app/components/data-table/data-table';
@@ -20,7 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { cn } from '@repo/ui/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   AlertTriangle,
@@ -168,9 +169,9 @@ export function ProductListView() {
   const sortSelect = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
       <Select value={status} onValueChange={setStatus}>
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-40 [&>span]:truncate">
+        <TableFilterSelect className="w-full sm:w-40">
           <SelectValue placeholder="Status" />
-        </SelectTrigger>
+        </TableFilterSelect>
         <SelectContent>
           <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground">
             All statuses
@@ -201,12 +202,9 @@ export function ProductListView() {
           }
         }}
       >
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-50 [&>span]:truncate">
-          <div className="flex min-w-0 items-center gap-2">
-            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <SelectValue placeholder="Sort by created" />
-          </div>
-        </SelectTrigger>
+        <TableFilterSelect icon={ArrowUpDown} className="w-full sm:w-50">
+          <SelectValue placeholder="Sort by created" />
+        </TableFilterSelect>
         <SelectContent>
           <SelectItem value="none" className="text-xs font-medium text-muted-foreground">
             Default order
