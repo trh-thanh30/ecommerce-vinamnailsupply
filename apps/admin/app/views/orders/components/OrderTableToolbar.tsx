@@ -218,31 +218,31 @@ export function OrderTableToolbar({
               </div>
             </SelectItem>
             <SelectItem value="CONFIRMED" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-sky-600">
+              <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Confirmed</span>
               </div>
             </SelectItem>
             <SelectItem value="PROCESSING" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-amber-600">
+              <div className="flex items-center gap-2">
                 <Settings2 className="h-3.5 w-3.5 animate-spin-slow" />
                 <span>Processing</span>
               </div>
             </SelectItem>
             <SelectItem value="SHIPPING" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-indigo-600">
+              <div className="flex items-center gap-2">
                 <Truck className="h-3.5 w-3.5" />
                 <span>Shipping</span>
               </div>
             </SelectItem>
             <SelectItem value="DELIVERED" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-emerald-600">
+              <div className="flex items-center gap-2">
                 <PackageCheck className="h-3.5 w-3.5" />
                 <span>Delivered</span>
               </div>
             </SelectItem>
             <SelectItem value="CANCELLED" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-destructive">
+              <div className="flex items-center gap-2">
                 <XCircle className="h-3.5 w-3.5" />
                 <span>Cancelled</span>
               </div>
@@ -292,25 +292,25 @@ export function OrderTableToolbar({
               All Payments
             </SelectItem>
             <SelectItem value="status__PAID" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-emerald-600">
+              <div className="flex items-center gap-2">
                 <CreditCard className="h-3.5 w-3.5" />
                 <span>Paid</span>
               </div>
             </SelectItem>
             <SelectItem value="status__PENDING" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-amber-600">
+              <div className="flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5" />
                 <span>Unpaid / Pending</span>
               </div>
             </SelectItem>
             <SelectItem value="method__STRIPE" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-sky-600">
+              <div className="flex items-center gap-2">
                 <CreditCard className="h-3.5 w-3.5" />
                 <span>Stripe / Card</span>
               </div>
             </SelectItem>
             <SelectItem value="method__CASH_ON_DELIVERY" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-amber-700">
+              <div className="flex items-center gap-2">
                 <Coins className="h-3.5 w-3.5" />
                 <span>Cash on Delivery</span>
               </div>
