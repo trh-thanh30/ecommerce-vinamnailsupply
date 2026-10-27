@@ -155,7 +155,11 @@ export function OrderListView() {
               {items.slice(0, 2).map((item) => (
                 <Tooltip key={item.id}>
                   <TooltipTrigger asChild>
-                    <Badge variant="info" className="max-w-full cursor-help" tabIndex={0}>
+                    <Badge
+                      variant="info"
+                      className="max-w-full cursor-help focus:ring-0 focus:ring-offset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                      tabIndex={0}
+                    >
                       <span className="truncate font-normal">{item.name}</span>
                     </Badge>
                   </TooltipTrigger>
