@@ -23,7 +23,6 @@ export const envSchema = z
     PDF_RENDERER_URL: z.string().url().optional(),
     STOREFRONT_REVALIDATION_SECRET: z.string().min(32).optional(),
     PUPPETEER_EXECUTABLE_PATH: z.string().optional(),
-    SENTRY_DSN: z.string().optional(),
 
     // Database
     DB_HOST: z.string().default('localhost'),

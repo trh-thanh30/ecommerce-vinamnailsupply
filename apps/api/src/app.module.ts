@@ -5,7 +5,6 @@ import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ServeStaticModule } from '@nestjs/serve-static';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { SentryModule } from '@sentry/nestjs/setup';
 import { join } from 'node:path';
 
 // config
@@ -84,7 +83,6 @@ const envPath = join(rootDir, envFile);
 
 @Module({
   imports: [
-    SentryModule.forRoot(),
     // config
     ConfigModule.forRoot({
       isGlobal: true,

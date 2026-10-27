@@ -84,7 +84,6 @@
     "@prisma/adapter-pg": "^7.4.1",
     "@prisma/client": "^7.4.1",
     "@repo/shared": "workspace:*",
-    "@sentry/nestjs": "^10.52.0",
     "argon2": "^0.44.0",
     "axios": "^1.20.0",
     "bcryptjs": "^3.0.2",
