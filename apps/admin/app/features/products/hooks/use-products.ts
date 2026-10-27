@@ -1,5 +1,5 @@
 import { ApiError } from '@repo/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { inventoryKeys } from '../../inventory/api/inventory.api';
 import {
   type CreateProductFormPayload,
@@ -22,6 +22,26 @@ export function useProducts(params?: ProductQueryParams, options?: { enabled?: b
   return useQuery<PaginatedProductsResponse, ApiError>({
     queryKey: productKeys.list(params),
     queryFn: () => productApi.getAll(params),
+    ...options,
+  });
+}
+
+/**
+ * Browse products page-by-page while keeping all loaded pages available.
+ * Changing a filter creates a new query and resets pagination automatically.
+ */
+export function useInfiniteProducts(
+  params: Omit<ProductQueryParams, 'page'> = {},
+  options?: { enabled?: boolean },
+) {
+  return useInfiniteQuery<PaginatedProductsResponse, ApiError>({
+    queryKey: [...productKeys.list(params), 'infinite'],
+    queryFn: ({ pageParam }) => productApi.getAll({ ...params, page: pageParam as number }),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) =>
+      lastPage.pagination.page < lastPage.pagination.totalPages
+        ? lastPage.pagination.page + 1
+        : undefined,
     ...options,
   });
 }
