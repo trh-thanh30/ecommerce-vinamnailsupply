@@ -10,7 +10,7 @@ import { InventoryModule } from '../inventory/inventory.module';
 import { ProductVariantModule } from '../product-variant/product-variant.module';
 import { ProductController } from './product.controller';
 import { ProductService } from './product.service';
-import { ProductRepository } from './repository/product.repository';
+import { ProductRepository } from './repositories/product.repository';
 import { CreateProductUseCase } from './use-cases/create-product.use-case';
 import { ExportProductsUseCase } from './use-cases/export-products.use-case';
 import { GenerateProductSkuUseCase } from './use-cases/generate-sku.use-case';

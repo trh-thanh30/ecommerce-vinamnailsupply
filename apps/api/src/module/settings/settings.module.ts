@@ -4,15 +4,15 @@ import { RedisModule } from 'app/database/redis/redis.module';
 import { AssetsModule } from 'app/module/assets/assets.module';
 import { InvoiceModule } from 'app/module/order/invoice/invoice.module';
 import { ProductModule } from 'app/module/product/product.module';
-import { InvoiceSettingService } from './invoice-setting.service';
-import { SettingsController } from './settings.controller';
-import { StorefrontSettingService } from './storefront-setting.service';
-import { StorefrontHomepageController } from './storefront-homepage.controller';
-import { HomepageProductSectionService } from './homepage-product-section.service';
-import { StorefrontBannerService } from './storefront-banner.service';
-import { StorefrontCacheService } from './storefront-cache.service';
-import { StorefrontHomepageService } from './storefront-homepage.service';
-import { StorefrontSettingReaderService } from './storefront-setting-reader.service';
+import { SettingsController } from './controllers/settings.controller';
+import { StorefrontHomepageController } from './controllers/storefront-homepage.controller';
+import { HomepageProductSectionService } from './services/homepage-product-section.service';
+import { InvoiceSettingService } from './services/invoice-setting.service';
+import { StorefrontBannerService } from './services/storefront-banner.service';
+import { StorefrontCacheService } from './services/storefront-cache.service';
+import { StorefrontHomepageService } from './services/storefront-homepage.service';
+import { StorefrontSettingReaderService } from './services/storefront-setting-reader.service';
+import { StorefrontSettingService } from './services/storefront-setting.service';
 
 @Module({
   imports: [

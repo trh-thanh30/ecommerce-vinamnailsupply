@@ -6,7 +6,7 @@ import {
 import { asset_type, Brand, brand_status, Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AssetsService } from 'app/module/assets/assets.service';
-import { toSlug } from 'common/helpers/string.util';
+import { toSlug } from 'common/utils/string.util';
 import { CreateBrandDto } from './dto/create-brand.dto';
 import { UpdateBrandDto } from './dto/update-brand.dto';
 import { ExportBrandsUseCase } from './use-cases/export-brands.use-case';

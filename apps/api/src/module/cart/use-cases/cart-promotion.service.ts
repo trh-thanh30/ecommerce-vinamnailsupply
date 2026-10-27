@@ -6,9 +6,9 @@ import {
   discount_target,
   Prisma,
 } from '@prisma/client';
-import { resolveEffectivePrice } from 'app/common/helpers/price.util';
+import { resolveEffectivePrice } from 'app/common/utils/price.util';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { CartWithItems } from '../repository/cart.repository';
+import { CartWithItems } from '../repositories/cart.repository';
 
 type CartPricingItem = CartWithItems['items'][number] & {
   line_subtotal?: number;

@@ -1,7 +1,7 @@
 import { SendEmailUseCase } from '../use-cases/send-email.usecase';
 import { SendForgotPasswordEmailUseCase } from '../use-cases/send-forgot-password-email.usecase';
 import { SendVerificationEmailUseCase } from '../use-cases/send-verification-email.usecase';
-import { createEmailFingerprint } from 'common/helpers/email-security.util';
+import { createEmailFingerprint } from 'common/utils/email-security.util';
 
 describe('email use cases', () => {
   it('queues a plain email with idempotency key', async () => {

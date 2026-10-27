@@ -10,7 +10,7 @@ import {
   CreateCouponDto,
   UpdateCouponDto,
 } from '../dto/coupon.dto';
-import { CouponWithRelations } from '../repository/coupon.repository';
+import { CouponWithRelations } from '../repositories/coupon.repository';
 
 export type CouponItemInput = {
   product_id: string;

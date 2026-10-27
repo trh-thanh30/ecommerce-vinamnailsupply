@@ -1,4 +1,4 @@
-import { CustomerRepository } from '../repository/customer.repository';
+import { CustomerRepository } from '../repositories/customer.repository';
 
 describe('CustomerRepository order item ordering', () => {
   it('orders items by position in the customer detail response', async () => {

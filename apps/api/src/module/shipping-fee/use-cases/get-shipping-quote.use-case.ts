@@ -7,7 +7,7 @@ import {
   ShippingQuoteCartItem,
 } from 'app/module/shipping-fee/types';
 import { ShippingSettingService } from 'app/module/shipping-setting/shipping-setting.service';
-import { ShippingRepository } from '../repository/shipping-fee.repository';
+import { ShippingRepository } from '../repositories/shipping-fee.repository';
 
 type ActiveShippingZone = Awaited<
   ReturnType<ShippingRepository['findActiveZones']>

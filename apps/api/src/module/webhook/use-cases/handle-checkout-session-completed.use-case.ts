@@ -3,7 +3,7 @@ import { order_status, payment_method, payment_status } from '@prisma/client';
 import { InvoiceNumberAllocatorService } from 'app/module/order/services/invoice-number-allocator.service';
 import { OrderNotificationService } from 'app/module/order/services/order-notification.service';
 import Stripe from 'stripe';
-import { WebhookRepository } from '../repository/webhook.repository';
+import { WebhookRepository } from '../repositories/webhook.repository';
 import {
   duplicateStripeGatewayData,
   DUPLICATE_PAYMENT_STATUS,

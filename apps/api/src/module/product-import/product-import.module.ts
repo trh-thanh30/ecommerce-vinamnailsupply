@@ -11,11 +11,11 @@ import { ProductImportCleanupTelegramService } from './notifications/product-imp
 import { ProductImportExcelParser } from './parsers/product-import-excel.parser';
 import { productImportConfig } from './product-import.config';
 import { ProductImportController } from './product-import.controller';
-import { ProductImportService } from './product-import.service';
+import { ProductImportService } from './services/product-import.service';
 import { ProductImportSessionRepository } from './session/product-import-session.repository';
 import { AssignProductImportSkusUseCase } from './use-cases/assign-product-import-skus.use-case';
 import { CancelProductImportSessionUseCase } from './use-cases/cancel-product-import-session.use-case';
-import { ProductImportCleanupService } from './product-import-cleanup.service';
+import { ProductImportCleanupService } from './services/product-import-cleanup.service';
 import { CommitProductImportUseCase } from './use-cases/commit-product-import.use-case';
 import { ConvertProductImportImagesUseCase } from './use-cases/convert-product-import-images.use-case';
 import { CreateProductImportSessionUseCase } from './use-cases/create-product-import-session.use-case';

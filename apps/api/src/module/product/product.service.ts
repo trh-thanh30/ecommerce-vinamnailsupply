@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Product, product_status, ProductVariant } from '@prisma/client';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
-import { ProductRepository } from './repository/product.repository';
+import { ProductRepository } from './repositories/product.repository';
 import { CreateProductUseCase } from './use-cases/create-product.use-case';
 import { ExportProductsUseCase } from './use-cases/export-products.use-case';
 import { GetGlobalProductStatsUseCase } from './use-cases/get-global-product-stats.use-case';

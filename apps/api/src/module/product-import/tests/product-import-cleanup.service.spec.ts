@@ -1,7 +1,7 @@
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { RedisService } from 'app/database/redis/redis.service';
 import { ProductImportCleanupTelegramService } from '../notifications/product-import-cleanup-telegram.service';
-import { ProductImportCleanupService } from '../product-import-cleanup.service';
+import { ProductImportCleanupService } from '../services/product-import-cleanup.service';
 import { ProductImportSessionRepository } from '../session/product-import-session.repository';
 
 type PrismaMock = {

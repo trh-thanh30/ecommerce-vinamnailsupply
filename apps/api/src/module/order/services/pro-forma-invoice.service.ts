@@ -1,11 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { fulfillment_method } from '@prisma/client';
 import { DEFAULT_SELLER_NAME, DEFAULT_SELLER_PHONE } from '@repo/shared/core';
-import { InvoiceSettingService } from 'app/module/settings/invoice-setting.service';
+import { InvoiceSettingService } from 'app/module/settings/services/invoice-setting.service';
 import type { CreateAdminOrderDto } from '../dto/create-admin-order.dto';
 import { InvoicePdfRendererService } from '../invoice/invoice-pdf-renderer.service';
-import { resolveInvoicePdfFormatFromTemplate } from '../invoice/invoice.types';
-import type { ProFormaInvoiceDocument } from '../invoice/pro-forma-invoice.types';
+import { resolveInvoicePdfFormatFromTemplate } from '../invoice/types/invoice.types';
+import type { ProFormaInvoiceDocument } from '../invoice/types/pro-forma-invoice.types';
 import { ProFormaInvoiceTemplate } from '../invoice/templates/pro-forma-invoice.template';
 import { AdminOrderCalculationService } from './admin-order-calculation.service';
 

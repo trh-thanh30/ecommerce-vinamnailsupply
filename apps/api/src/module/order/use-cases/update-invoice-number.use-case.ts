@@ -10,7 +10,7 @@ import { UpdateInvoiceNumberDto } from '../dto/update-invoice-number.dto';
 import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { isInvoiceNumberUniqueViolation } from '../utils/invoice-number.utils';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 @Injectable()
 export class UpdateInvoiceNumberUseCase {

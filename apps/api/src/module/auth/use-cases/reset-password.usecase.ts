@@ -1,12 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { BcryptService } from 'common/helpers/bcrypt.util';
+import { BcryptService } from 'common/utils/bcrypt.util';
 import { BadRequestError } from 'common/response/client-errors/bad-request';
 import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
 import { VerificationService } from 'module/verification/verification.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { ResetPasswordDto } from '../dto/reset-password.dto';
-import { VerificationSessionService } from '../service/verification-session.service';
+import { VerificationSessionService } from '../services/verification-session.service';
 import { hashAuthIdentifier } from '../utils/auth-security.util';
 
 @Injectable()

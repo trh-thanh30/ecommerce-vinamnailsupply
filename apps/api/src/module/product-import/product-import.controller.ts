@@ -21,7 +21,7 @@ import {
   UpdateProductImportMappingDto,
   UpdateProductImportSelectionDto,
 } from './dto/product-import.dto';
-import { ProductImportService } from './product-import.service';
+import { ProductImportService } from './services/product-import.service';
 
 @ApiTags('Product Import')
 @Controller('product-import')

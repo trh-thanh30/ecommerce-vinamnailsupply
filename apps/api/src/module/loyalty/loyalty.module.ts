@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { LoyaltyController } from './loyalty.controller';
 import { LoyaltyService } from './loyalty.service';
-import { LoyaltyRepository } from './repository/loyalty.repository';
+import { LoyaltyRepository } from './repositories/loyalty.repository';
 import { AdjustCustomerLoyaltyPointsUseCase } from './use-cases/adjust-customer-loyalty-points.use-case';
 import { AwardOrderLoyaltyPointsUseCase } from './use-cases/award-order-loyalty-points.use-case';
 import { GetCustomerLoyaltyUseCase } from './use-cases/get-customer-loyalty.use-case';

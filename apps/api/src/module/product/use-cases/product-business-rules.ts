@@ -1,6 +1,6 @@
 import { Prisma, User, customer_tier, user_role } from '@prisma/client';
 import { MAX_PRODUCT_IMAGES } from '@repo/shared/core';
-import { resolvePrice } from 'app/common/helpers/price.util';
+import { resolvePrice } from 'app/common/utils/price.util';
 import { BadRequestError } from 'app/common/response';
 
 export type ProductRequestUser = User & {

@@ -1,5 +1,5 @@
 import { Prisma, product_status } from '@prisma/client';
-import { ProductRepository } from '../repository/product.repository';
+import { ProductRepository } from '../repositories/product.repository';
 import {
   ProductPricingUser,
   canAccessInactiveProducts,

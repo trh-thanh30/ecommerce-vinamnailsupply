@@ -6,7 +6,7 @@ import {
   type User,
 } from '@prisma/client';
 import { BadRequestError, ConflictError } from 'app/common/response';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { UpdateInvoiceNumberUseCase } from '../use-cases/update-invoice-number.use-case';
 
 describe('UpdateInvoiceNumberUseCase', () => {

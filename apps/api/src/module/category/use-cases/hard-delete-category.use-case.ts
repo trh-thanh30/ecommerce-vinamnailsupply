@@ -3,7 +3,7 @@ import { asset_type } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
 import { AssetsService } from 'app/module/assets/assets.service';
 import { HardDeleteProductUseCase } from 'app/module/product/use-cases/hard-delete-product.use-case';
-import { CategoryRepository } from '../repository/category.repository';
+import { CategoryRepository } from '../repositories/category.repository';
 import { CategoryBusinessRules } from './category-business-rules';
 
 @Injectable()

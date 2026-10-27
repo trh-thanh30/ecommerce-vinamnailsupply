@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { WishlistRepository } from '../repository/wishlist.repository';
+import { WishlistRepository } from '../repositories/wishlist.repository';
 
 @Injectable()
 export class MergeWishlistUseCase {

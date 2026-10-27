@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
+import { AuthTokenService } from 'app/module/auth/services/auth-token.service';
 import { NotificationModule } from '../notification/notification.module';
 import { AssetsModule } from '../assets/assets.module';
-import { ReviewRepository } from './repository/review.repository';
+import { ReviewRepository } from './repositories/review.repository';
 import { ReviewController } from './review.controller';
 import { ReviewService } from './review.service';
 import { ApproveReviewUseCase } from './use-cases/approve-review.use-case';

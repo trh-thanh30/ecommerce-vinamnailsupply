@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common';
 import { notification_scope, user_role } from '@prisma/client';
-import { NotificationTarget } from '../repository/notification.repository';
+import { NotificationTarget } from '../repositories/notification.repository';
 
 export function normalizeNotificationTarget(input: {
   scope: notification_scope;

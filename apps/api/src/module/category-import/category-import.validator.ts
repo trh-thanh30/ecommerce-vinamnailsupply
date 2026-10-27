@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ImportIssue } from 'app/common/importing/import.types';
-import { toSlug } from 'common/helpers/string.util';
+import { toSlug } from 'common/utils/string.util';
 import { CategoryImportCatalogRepository } from './committing/category-import-catalog.repository';
 import { CategoryImportDraftItem, CategoryImportMode } from './types';
 

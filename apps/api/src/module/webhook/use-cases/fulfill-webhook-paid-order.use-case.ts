@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, inventory_action, order_status } from '@prisma/client';
 import { InventoryService } from 'app/module/inventory/inventory.service';
-import { WebhookRepository } from '../repository/webhook.repository';
+import { WebhookRepository } from '../repositories/webhook.repository';
 
 @Injectable()
 export class FulfillWebhookPaidOrderUseCase {

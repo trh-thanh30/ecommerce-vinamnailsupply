@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { payment_method, payment_status } from '@prisma/client';
 import Stripe from 'stripe';
-import { WebhookRepository } from '../repository/webhook.repository';
+import { WebhookRepository } from '../repositories/webhook.repository';
 import {
   resolveStripePaymentAmount,
   stripeGatewayData,

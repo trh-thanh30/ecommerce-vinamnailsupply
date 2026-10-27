@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { order_refund_summary_status, order_status } from '@prisma/client';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { emptyOrderStats } from './order-business-rules';
 
 @Injectable()

@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { ProductVariant } from '@prisma/client';
 import { UpdateProductVariantDto } from '../dto/update-product-variant.dto';
-import { ProductVariantRepository } from '../repository/product-variant.repository';
+import { ProductVariantRepository } from '../repositories/product-variant.repository';
 import {
   mapVariantOptions,
   validateVariantPrices,

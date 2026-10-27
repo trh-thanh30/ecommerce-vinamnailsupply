@@ -9,7 +9,7 @@ import {
 } from 'app/common/response';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { OrderInvoiceService } from '../services/order-invoice.service';
 import { getInvoiceCorrectionRevision } from '../helpers/invoice-correction';
 

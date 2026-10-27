@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { Prisma, Tag } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { toSlug } from 'common/helpers/string.util';
+import { toSlug } from 'common/utils/string.util';
 import { CreateTagDto } from './dto/create-tag.dto';
 import { UpdateTagDto } from './dto/update-tag.dto';
 

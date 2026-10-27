@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { LoyaltyRepository } from '../repository/loyalty.repository';
+import { LoyaltyRepository } from '../repositories/loyalty.repository';
 
 @Injectable()
 export class GetLoyaltySettingUseCase {

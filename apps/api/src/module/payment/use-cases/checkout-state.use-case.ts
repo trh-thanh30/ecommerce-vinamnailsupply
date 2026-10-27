@@ -7,7 +7,7 @@ import {
   Prisma,
   tax_mode,
 } from '@prisma/client';
-import { resolveEffectivePrice } from 'app/common/helpers/price.util';
+import { resolveEffectivePrice } from 'app/common/utils/price.util';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AddressService } from 'app/module/address/address.service';
 import { CartService } from 'app/module/cart/cart.service';
@@ -16,7 +16,7 @@ import { LoyaltyService } from 'app/module/loyalty/loyalty.service';
 import { ShippingService } from 'app/module/shipping-fee/shipping-fee.service';
 import { calculateIncludedVat } from '@repo/shared/core';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
-import { PaymentRepository } from '../repository/payment.repository';
+import { PaymentRepository } from '../repositories/payment.repository';
 
 @Injectable()
 export class CheckoutStateUseCase {

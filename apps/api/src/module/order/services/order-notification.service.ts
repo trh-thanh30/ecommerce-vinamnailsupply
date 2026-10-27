@@ -12,8 +12,8 @@ import {
 } from '@repo/shared/core';
 import { EmailService } from 'app/module/email/email.service';
 import { AdminEmailRecipientResolver } from 'app/module/email/services/admin-email-recipient.resolver';
-import { NotificationService } from 'app/module/notification/service/notification.service';
-import { OrderRepository } from '../repository/order.repository';
+import { NotificationService } from 'app/module/notification/services/notification.service';
+import { OrderRepository } from '../repositories/order.repository';
 
 type OrderForNotification = Prisma.OrderGetPayload<{
   include: {

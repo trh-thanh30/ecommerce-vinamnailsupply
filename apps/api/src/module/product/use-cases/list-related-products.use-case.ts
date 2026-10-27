@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { NotFoundError } from 'app/common/response';
-import { ProductRepository } from '../repository/product.repository';
+import { ProductRepository } from '../repositories/product.repository';
 import {
   ProductPricingUser,
   canAccessInactiveProducts,

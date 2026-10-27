@@ -7,7 +7,7 @@ import { Prisma, ProductVariant } from '@prisma/client';
 import { GenerateProductSkuUseCase } from 'app/module/product/use-cases/generate-sku.use-case';
 import { InventoryService } from '../../inventory/inventory.service';
 import { CreateProductVariantDto } from '../dto/create-product-variant.dto';
-import { ProductVariantRepository } from '../repository/product-variant.repository';
+import { ProductVariantRepository } from '../repositories/product-variant.repository';
 import {
   mapVariantOptions,
   validateVariantPrices,

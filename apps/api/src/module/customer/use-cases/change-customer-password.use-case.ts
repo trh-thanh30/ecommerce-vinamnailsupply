@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { User } from '@prisma/client';
 import { ConflictError } from 'app/common/response';
-import { BcryptService } from 'common/helpers/bcrypt.util';
+import { BcryptService } from 'common/utils/bcrypt.util';
 import { ChangeCustomerPasswordDto } from '../dto/change-customer-password.dto';
-import { CustomerRepository } from '../repository/customer.repository';
+import { CustomerRepository } from '../repositories/customer.repository';
 import {
   assertAdminAccess,
   assertCustomerExists,

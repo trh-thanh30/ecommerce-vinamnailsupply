@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { MIN_ADDRESS_QUERY_LENGTH } from 'app/module/common/constant';
-import { CommonUtils } from 'app/module/common/helpers/common.utils';
+import { CommonUtils } from 'app/module/common/utils/common.utils';
 import { AddressSearchResult } from 'app/module/common/types';
 
 @Injectable()

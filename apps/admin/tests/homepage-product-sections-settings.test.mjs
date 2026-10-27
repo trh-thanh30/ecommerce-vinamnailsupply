@@ -29,7 +29,15 @@ test('admin edits system homepage sections without exposing their algorithms', a
       'HomepageProductSectionsSection.tsx',
     ),
     readRepoFile('apps', 'admin', 'app', 'features', 'settings', 'api', 'settings.api.ts'),
-    readRepoFile('apps', 'api', 'src', 'module', 'settings', 'settings.controller.ts'),
+    readRepoFile(
+      'apps',
+      'api',
+      'src',
+      'module',
+      'settings',
+      'controllers',
+      'settings.controller.ts',
+    ),
     readRepoFile('apps', 'main', 'app', 'api', 'revalidate', 'storefront-setting', 'route.ts'),
   ]);
 

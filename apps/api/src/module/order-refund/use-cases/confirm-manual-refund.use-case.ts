@@ -7,7 +7,7 @@ import {
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { InvoiceNumberAllocatorService } from 'app/module/order/services/invoice-number-allocator.service';
 import { OrderNotificationService } from 'app/module/order/services/order-notification.service';
-import { OrderRefundRepository } from '../repository/order-refund.repository';
+import { OrderRefundRepository } from '../repositories/order-refund.repository';
 
 /**
  * Confirms a MANUAL_REVIEW refund (non-Stripe payments: COD, Bank Transfer).

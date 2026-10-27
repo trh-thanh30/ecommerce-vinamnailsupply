@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RedisService } from 'app/database/redis/redis.service';
-import { ProductRepository } from '../repository/product.repository';
+import { ProductRepository } from '../repositories/product.repository';
 
 const PRODUCT_VIEW_DEDUP_TTL_SECONDS = 60 * 60;
 

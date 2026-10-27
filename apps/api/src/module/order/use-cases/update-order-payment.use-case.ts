@@ -3,7 +3,7 @@ import { order_status, payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { isPaidInvoiceTrigger } from './invoice-issuance.policy';
 
 @Injectable()

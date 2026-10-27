@@ -1,14 +1,14 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { BcryptService } from 'common/helpers/bcrypt.util';
+import { BcryptService } from 'common/utils/bcrypt.util';
 import { ConflictError } from 'common/response/client-errors/conflict';
 import { SendVerificationEmailUseCase } from 'module/email/use-cases/send-verification-email.usecase';
 import { UsersService } from 'module/user/user.service';
 import { VerificationService } from 'module/verification/verification.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { RegisterDto } from '../dto/register.dto';
-import { VerificationSessionService } from '../service/verification-session.service';
+import { VerificationSessionService } from '../services/verification-session.service';
 
 export interface RegisterUserResponse {
   user: Pick<User, 'id' | 'email' | 'username' | 'is_verified'>;

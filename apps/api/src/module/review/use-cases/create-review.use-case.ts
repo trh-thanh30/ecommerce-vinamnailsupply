@@ -6,7 +6,7 @@ import {
   NotFoundError,
 } from 'app/common/response';
 import { CreateReviewDto } from '../dto/create-review.dto';
-import { ReviewRepository } from '../repository/review.repository';
+import { ReviewRepository } from '../repositories/review.repository';
 import { getReviewEligibility } from './review-business-rules';
 import { ReviewAssetService } from './review-asset.service';
 import { SyncProductReviewStatsUseCase } from './sync-product-review-stats.use-case';

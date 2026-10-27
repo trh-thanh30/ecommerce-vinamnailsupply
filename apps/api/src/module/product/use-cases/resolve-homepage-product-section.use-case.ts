@@ -6,7 +6,7 @@ import type {
   HomepageProductSectionResolutionInput,
   Product,
 } from '@repo/shared/core';
-import { ProductRepository } from '../repository/product.repository';
+import { ProductRepository } from '../repositories/product.repository';
 import {
   type ProductPricingUser,
   serializeProduct,

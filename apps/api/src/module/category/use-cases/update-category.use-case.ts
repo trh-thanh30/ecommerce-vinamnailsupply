@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Category } from '@prisma/client';
 import { UpdateCategoryDto } from '../dto/update-category.dto';
-import { CategoryRepository } from '../repository/category.repository';
+import { CategoryRepository } from '../repositories/category.repository';
 import { CategoryBusinessRules } from './category-business-rules';
 
 @Injectable()

@@ -10,9 +10,9 @@ import {
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { InvoiceNumberAllocatorService } from 'app/module/order/services/invoice-number-allocator.service';
 import { OrderNotificationService } from 'app/module/order/services/order-notification.service';
-import { OrderRefundRepository } from 'app/module/order-refund/repository/order-refund.repository';
+import { OrderRefundRepository } from 'app/module/order-refund/repositories/order-refund.repository';
 import Stripe from 'stripe';
-import { WebhookRepository } from '../repository/webhook.repository';
+import { WebhookRepository } from '../repositories/webhook.repository';
 import { stripeGatewayData } from './webhook-payment.util';
 
 /**

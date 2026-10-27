@@ -1,7 +1,7 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
 import { ProductImportJobData } from 'app/module/product-import/types/product-import.types';
 import { Job } from 'bullmq';
-import { ProductImportService } from './product-import.service';
+import { ProductImportService } from './services/product-import.service';
 import { ProductImportCancelledError } from './use-cases/product-import-cancelled.error';
 
 @Processor('product-import', { concurrency: 2 })

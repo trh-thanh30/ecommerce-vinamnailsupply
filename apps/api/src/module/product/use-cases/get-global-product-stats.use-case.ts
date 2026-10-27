@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InventoryService } from '../../inventory/inventory.service';
-import { ProductRepository } from '../repository/product.repository';
+import { ProductRepository } from '../repositories/product.repository';
 
 @Injectable()
 export class GetGlobalProductStatsUseCase {

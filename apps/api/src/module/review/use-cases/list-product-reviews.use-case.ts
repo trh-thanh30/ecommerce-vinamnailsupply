@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   ReviewRepository,
   ReviewSortField,
-} from '../repository/review.repository';
+} from '../repositories/review.repository';
 import { ReviewAssetService } from './review-asset.service';
 
 @Injectable()

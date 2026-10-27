@@ -7,7 +7,7 @@ import { AdminEmailRecipientResolver } from 'app/module/email/services/admin-ema
 import { CreateSystemNotificationUseCase } from 'app/module/notification/use-cases/create-system-notification.use-case';
 import { ConflictError } from 'common/response';
 import { CreateWholesaleApplicationDto } from '../dto/create-wholesale-application.dto';
-import { WholesaleApplicationRepository } from '../repository/wholesale-application.repository';
+import { WholesaleApplicationRepository } from '../repositories/wholesale-application.repository';
 
 @Injectable()
 export class CreateWholesaleApplicationUseCase {

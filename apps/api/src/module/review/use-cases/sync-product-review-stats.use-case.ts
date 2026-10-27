@@ -3,7 +3,7 @@ import { NotFoundError } from 'app/common/response';
 import {
   ReviewDbClient,
   ReviewRepository,
-} from '../repository/review.repository';
+} from '../repositories/review.repository';
 
 @Injectable()
 export class SyncProductReviewStatsUseCase {
