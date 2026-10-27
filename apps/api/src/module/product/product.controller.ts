@@ -166,6 +166,9 @@ export class ProductController {
           .preprocess((val) => val === 'true', z.boolean())
           .optional(),
         on_sale: z.preprocess((val) => val === 'true', z.boolean()).optional(),
+        include_descendants: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,
@@ -243,6 +246,9 @@ export class ProductController {
           .preprocess((val) => val === 'true', z.boolean())
           .optional(),
         on_sale: z.preprocess((val) => val === 'true', z.boolean()).optional(),
+        include_descendants: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,

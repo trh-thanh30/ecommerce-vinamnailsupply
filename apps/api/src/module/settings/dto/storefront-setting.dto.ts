@@ -6,6 +6,8 @@ import {
   IsArray,
   IsBoolean,
   IsIn,
+  IsDefined,
+  IsEnum,
   IsInt,
   MinLength,
   IsOptional,
@@ -15,7 +17,9 @@ import {
   MaxLength,
   Min,
   ValidateNested,
+  ValidateIf,
 } from 'class-validator';
+import { homepage_product_section_category_sort } from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 
 class StorefrontFooterLinkDto {
@@ -255,6 +259,39 @@ export class ReplaceHomepageProductSectionProductsDto {
   @ArrayUnique()
   @IsUUID('4', { each: true })
   product_ids: string[];
+}
+
+export class UpdateHomepageProductSectionSourceDto {
+  @ApiProperty({ enum: ['DEFAULT_ALGORITHM', 'CATEGORY'] })
+  @IsIn(['DEFAULT_ALGORITHM', 'CATEGORY'])
+  selection_mode: 'DEFAULT_ALGORITHM' | 'CATEGORY';
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf(
+    (dto: UpdateHomepageProductSectionSourceDto) =>
+      dto.selection_mode === 'CATEGORY',
+  )
+  @IsDefined()
+  @IsUUID('4')
+  category_id?: string;
+
+  @ApiPropertyOptional({ enum: homepage_product_section_category_sort })
+  @ValidateIf(
+    (dto: UpdateHomepageProductSectionSourceDto) =>
+      dto.selection_mode === 'CATEGORY',
+  )
+  @IsDefined()
+  @IsEnum(homepage_product_section_category_sort)
+  category_sort?: homepage_product_section_category_sort;
+
+  @ApiPropertyOptional()
+  @ValidateIf(
+    (dto: UpdateHomepageProductSectionSourceDto) =>
+      dto.selection_mode === 'CATEGORY',
+  )
+  @IsDefined()
+  @IsBoolean()
+  include_descendants?: boolean;
 }
 
 export class UpdateStorefrontHeroBannersDto {

@@ -220,6 +220,14 @@ export interface HomepageProductSection {
   is_active: boolean;
   position: number;
   selected_product_ids: string[];
+  category?: {
+    id: string;
+    name: string;
+    slug: string;
+    is_active: boolean;
+    is_deleted: boolean;
+    parent_slug: string | null;
+  } | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -232,6 +240,15 @@ export type UpdateHomepageProductSectionPayload = Pick<
 export interface ReplaceHomepageProductSectionProductsPayload {
   product_ids: string[];
 }
+
+export type UpdateHomepageProductSectionSourcePayload =
+  | { selection_mode: 'DEFAULT_ALGORITHM' }
+  | {
+      selection_mode: 'CATEGORY';
+      category_id: string;
+      category_sort: HomepageProductSectionCategorySort;
+      include_descendants: boolean;
+    };
 
 export interface StorefrontSetting {
   id: string;

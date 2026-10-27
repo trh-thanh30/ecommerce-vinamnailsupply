@@ -137,6 +137,7 @@ export interface ProductQueryParams {
   startDate?: string;
   endDate?: string;
   ids?: string;
+  include_descendants?: boolean;
 }
 
 export type CreateProductPayload = {

@@ -4,6 +4,7 @@ import {
   useStorefrontSetting,
   useReplaceHomepageProductSectionProducts,
   useUpdateHomepageProductSection,
+  useUpdateHomepageProductSectionSource,
   useUpdateStorefrontSetting,
 } from '@/app/features/settings/hooks/use-settings';
 import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
@@ -18,6 +19,7 @@ export function StorefrontSettingsView() {
   const updateStorefrontSetting = useUpdateStorefrontSetting();
   const updateHomepageProductSection = useUpdateHomepageProductSection();
   const replaceHomepageProductSectionProducts = useReplaceHomepageProductSectionProducts();
+  const updateHomepageProductSectionSource = useUpdateHomepageProductSectionSource();
   const toast = useToast();
 
   const handleSubmit = async (data: StorefrontSettingFormValues) => {
@@ -40,8 +42,24 @@ export function StorefrontSettingsView() {
           (candidate) => candidate.id === section.id,
         );
         return (
+          section.selection_mode === 'MANUAL' &&
+          (!original ||
+            original.selection_mode !== 'MANUAL' ||
+            original.selected_product_ids.join(',') !== section.selected_product_ids.join(','))
+        );
+      });
+      const sectionsWithChangedSource = sections.filter((section) => {
+        if (section.selection_mode === 'MANUAL') return false;
+        const original = storefrontSetting?.homepage_product_sections.find(
+          (candidate) => candidate.id === section.id,
+        );
+        return (
           !original ||
-          original.selected_product_ids.join(',') !== section.selected_product_ids.join(',')
+          original.selection_mode !== section.selection_mode ||
+          (section.selection_mode === 'CATEGORY' &&
+            (original.category_id !== section.category_id ||
+              original.category_sort !== section.category_sort ||
+              original.include_descendants !== section.include_descendants))
         );
       });
 
@@ -65,6 +83,20 @@ export function StorefrontSettingsView() {
             payload: { product_ids: section.selected_product_ids },
           }),
         ),
+        ...sectionsWithChangedSource.map((section) =>
+          updateHomepageProductSectionSource.mutateAsync({
+            id: section.id,
+            payload:
+              section.selection_mode === 'CATEGORY'
+                ? {
+                    selection_mode: 'CATEGORY',
+                    category_id: section.category_id ?? '',
+                    category_sort: section.category_sort,
+                    include_descendants: section.include_descendants,
+                  }
+                : { selection_mode: 'DEFAULT_ALGORITHM' },
+          }),
+        ),
       ]);
       toast.success('Storefront settings updated successfully');
     } catch (error) {
@@ -76,7 +108,8 @@ export function StorefrontSettingsView() {
   const isPending =
     updateStorefrontSetting.isPending ||
     updateHomepageProductSection.isPending ||
-    replaceHomepageProductSectionProducts.isPending;
+    replaceHomepageProductSectionProducts.isPending ||
+    updateHomepageProductSectionSource.isPending;
 
   return (
     <div className="mx-auto max-w-8xl space-y-6">

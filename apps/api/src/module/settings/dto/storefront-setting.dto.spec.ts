@@ -3,6 +3,7 @@ import { validate } from 'class-validator';
 import {
   ReplaceHomepageProductSectionProductsDto,
   UpdateHomepageProductSectionDto,
+  UpdateHomepageProductSectionSourceDto,
 } from './storefront-setting.dto';
 
 describe('UpdateHomepageProductSectionDto', () => {
@@ -89,5 +90,41 @@ describe('ReplaceHomepageProductSectionProductsDto', () => {
         expect.objectContaining({ property: 'product_ids' }),
       ]),
     );
+  });
+});
+
+describe('UpdateHomepageProductSectionSourceDto', () => {
+  it('accepts a complete category source', async () => {
+    const dto = Object.assign(new UpdateHomepageProductSectionSourceDto(), {
+      selection_mode: 'CATEGORY',
+      category_id: '00000000-0000-4000-8000-000000000021',
+      category_sort: 'MOST_VIEWED',
+      include_descendants: true,
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
+  it('requires a category when category mode is selected', async () => {
+    const dto = Object.assign(new UpdateHomepageProductSectionSourceDto(), {
+      selection_mode: 'CATEGORY',
+      category_sort: 'LATEST',
+      include_descendants: true,
+    });
+
+    const errors = await validate(dto);
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ property: 'category_id' }),
+      ]),
+    );
+  });
+
+  it('accepts the default algorithm without category fields', async () => {
+    const dto = Object.assign(new UpdateHomepageProductSectionSourceDto(), {
+      selection_mode: 'DEFAULT_ALGORITHM',
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
   });
 });

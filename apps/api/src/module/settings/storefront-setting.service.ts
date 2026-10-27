@@ -18,6 +18,7 @@ import { AssetAccessTypeDto } from 'app/module/assets/dto/upload-asset.dto';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import {
   ReplaceHomepageProductSectionProductsDto,
+  UpdateHomepageProductSectionSourceDto,
   UpdateHomepageProductSectionDto,
   UpdateStorefrontHeroBannersDto,
   UpdateStorefrontSettingDto,
@@ -59,6 +60,16 @@ const HOMEPAGE_PRODUCT_SECTION_INCLUDE = {
   homepage_product_sections: {
     orderBy: { position: 'asc' as const },
     include: {
+      category: {
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          is_active: true,
+          is_deleted: true,
+          parent: { select: { slug: true } },
+        },
+      },
       selected_products: {
         orderBy: { position: 'asc' as const },
         select: { product_id: true },
@@ -118,8 +129,18 @@ export class StorefrontSettingService {
         ? setting.mini_banners
         : DEFAULT_STOREFRONT_MINI_BANNERS,
       homepage_product_sections: setting.homepage_product_sections.map(
-        ({ selected_products, ...section }) => ({
+        ({ selected_products, category, ...section }) => ({
           ...section,
+          category: category
+            ? {
+                id: category.id,
+                name: category.name,
+                slug: category.slug,
+                is_active: category.is_active,
+                is_deleted: category.is_deleted,
+                parent_slug: category.parent?.slug ?? null,
+              }
+            : null,
           selected_product_ids: selected_products.map(
             ({ product_id }) => product_id,
           ),
@@ -318,6 +339,71 @@ export class StorefrontSettingService {
           },
         },
       });
+    });
+
+    await this.revalidateStorefrontSettingCache();
+
+    const { selected_products, ...result } = updatedSection;
+    return {
+      ...result,
+      selected_product_ids: selected_products.map(
+        ({ product_id }) => product_id,
+      ),
+    };
+  }
+
+  async updateHomepageProductSectionSource(
+    sectionId: string,
+    dto: UpdateHomepageProductSectionSourceDto,
+  ) {
+    const section = await this.prisma.homepageProductSection.findFirst({
+      where: {
+        id: sectionId,
+        storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
+        fallback_strategy: { not: 'NONE' },
+      },
+      select: { id: true },
+    });
+
+    if (!section) {
+      throw new NotFoundError('Homepage product section not found');
+    }
+
+    if (dto.selection_mode === 'CATEGORY') {
+      const category = await this.prisma.category.findFirst({
+        where: {
+          id: dto.category_id,
+          is_active: true,
+          is_deleted: false,
+        },
+        select: { id: true },
+      });
+
+      if (!category) {
+        throw new BadRequestError('Selected category is unavailable');
+      }
+    }
+
+    const updatedSection = await this.prisma.homepageProductSection.update({
+      where: { id: section.id },
+      data:
+        dto.selection_mode === 'CATEGORY'
+          ? {
+              selection_mode: 'CATEGORY',
+              category_id: dto.category_id,
+              category_sort: dto.category_sort,
+              include_descendants: dto.include_descendants,
+            }
+          : {
+              selection_mode: 'DEFAULT_ALGORITHM',
+              category_id: null,
+            },
+      include: {
+        selected_products: {
+          orderBy: { position: 'asc' },
+          select: { product_id: true },
+        },
+      },
     });
 
     await this.revalidateStorefrontSettingCache();

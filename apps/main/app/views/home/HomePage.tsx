@@ -15,6 +15,10 @@ import MiniHero from '@/app/views/home/components/MiniHero';
 import MostViewedProductsSection from '@/app/views/home/components/MostViewedProductsSection';
 import { resolveHomepageProductSection } from '@/app/views/home/utils/homepage-product-section.utils';
 import { useHomepageSectionProducts } from '@/app/views/home/hooks/useHomepageSectionProducts';
+import {
+  isHomepageSectionAvailable,
+  resolveHomepageSectionActionHref,
+} from '@/app/views/home/utils/homepage-section-link.utils';
 import { ShoppingBag } from 'lucide-react';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
@@ -51,6 +55,18 @@ export default function HomePage({
       sort: 'desc',
     },
   );
+  const mostViewedHref = resolveHomepageSectionActionHref(
+    mostViewedSection,
+    '/search?sort=popularity',
+  );
+  const latestProductsHref = resolveHomepageSectionActionHref(
+    latestProductsSection,
+    '/new-product',
+  );
+  const bestSellersHref = resolveHomepageSectionActionHref(
+    bestSellersSection,
+    '/search?sort=best-selling',
+  );
 
   return (
     <main>
@@ -69,10 +85,10 @@ export default function HomePage({
         </DeferredHomeSection>
 
         {/* 4 ─ Most viewed products */}
-        {mostViewedSection.is_active && (
+        {mostViewedSection.is_active && isHomepageSectionAvailable(mostViewedSection) && (
           <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
             <MostViewedProductsSection section={mostViewedSection} />
-            <ShopNowButton href="/search?sort=popularity" />
+            {mostViewedHref && <ShopNowButton href={mostViewedHref} />}
           </DeferredHomeSection>
         )}
 
@@ -82,10 +98,10 @@ export default function HomePage({
         </DeferredHomeSection>
 
         {/* 6 ─ Latest Products */}
-        {latestProductsSection.is_active && (
+        {latestProductsSection.is_active && isHomepageSectionAvailable(latestProductsSection) && (
           <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
             <LatestProductsSection section={latestProductsSection} />
-            <ShopNowButton href="/search?sort=date" />
+            {latestProductsHref && <ShopNowButton href={latestProductsHref} />}
           </DeferredHomeSection>
         )}
 
@@ -95,12 +111,12 @@ export default function HomePage({
         </DeferredHomeSection>
 
         {/* 8 ─ Best Sellers */}
-        {bestSellersSection.is_active && (
+        {bestSellersSection.is_active && isHomepageSectionAvailable(bestSellersSection) && (
           <HomeSection>
             <SectionDivider
               title={bestSellersSection.title}
               icon={ShoppingBag}
-              actionHref="/search?sort=best-selling"
+              actionHref={bestSellersHref}
               actionLabel="View all"
               spacing="none"
             />
@@ -111,7 +127,7 @@ export default function HomePage({
                 <ProductCard products={bestSellers} />
               </div>
             )}
-            <ShopNowButton href="/search?sort=best-selling" />
+            {bestSellersHref && <ShopNowButton href={bestSellersHref} />}
           </HomeSection>
         )}
       </HomeSectionGroup>

@@ -1,6 +1,7 @@
 import type { UpdateInvoiceSettingPayload } from '@repo/shared';
 import type { UpdateHomepageProductSectionPayload } from '@repo/shared';
 import type { ReplaceHomepageProductSectionProductsPayload } from '@repo/shared';
+import type { UpdateHomepageProductSectionSourcePayload } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { settingsApi, settingsKeys } from '../api/settings.api';
 
@@ -45,6 +46,23 @@ export function useReplaceHomepageProductSectionProducts() {
       id: string;
       payload: ReplaceHomepageProductSectionProductsPayload;
     }) => settingsApi.replaceHomepageProductSectionProducts(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+    },
+  });
+}
+
+export function useUpdateHomepageProductSectionSource() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateHomepageProductSectionSourcePayload;
+    }) => settingsApi.updateHomepageProductSectionSource(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
     },

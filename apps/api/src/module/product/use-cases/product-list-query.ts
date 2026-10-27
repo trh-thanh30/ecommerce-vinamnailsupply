@@ -11,10 +11,19 @@ export async function resolveProductListWhere(
   currentUser?: ProductPricingUser | null,
 ): Promise<Prisma.ProductWhereInput> {
   const canFilterStatus = canAccessInactiveProducts(currentUser);
-  const { has_brand, in_stock_only, on_sale, ...baseWhere } = where;
+  const {
+    has_brand,
+    in_stock_only,
+    on_sale,
+    include_descendants,
+    ...baseWhere
+  } = where;
 
   let expandedWhere = { ...baseWhere };
-  if (typeof baseWhere.category_id === 'string') {
+  if (
+    typeof baseWhere.category_id === 'string' &&
+    include_descendants !== false
+  ) {
     const allCategoryIds = await repository.findAllDescendantCategoryIds(
       baseWhere.category_id,
     );

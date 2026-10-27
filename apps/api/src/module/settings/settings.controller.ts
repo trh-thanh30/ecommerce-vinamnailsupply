@@ -18,6 +18,7 @@ import { User } from 'app/common/decorators/user.decorator';
 import { UpdateInvoiceSettingDto } from './dto/invoice-setting.dto';
 import {
   ReplaceHomepageProductSectionProductsDto,
+  UpdateHomepageProductSectionSourceDto,
   UpdateHomepageProductSectionDto,
   UpdateStorefrontHeroBannersDto,
   UpdateStorefrontSettingDto,
@@ -60,6 +61,18 @@ export class SettingsController {
     @Body() dto: ReplaceHomepageProductSectionProductsDto,
   ) {
     return this.storefrontSettingService.replaceHomepageProductSectionProducts(
+      id,
+      dto,
+    );
+  }
+
+  @Put('storefront/homepage-sections/:id/source')
+  @Roles([user_role.ADMIN])
+  updateHomepageProductSectionSource(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateHomepageProductSectionSourceDto,
+  ) {
+    return this.storefrontSettingService.updateHomepageProductSectionSource(
       id,
       dto,
     );

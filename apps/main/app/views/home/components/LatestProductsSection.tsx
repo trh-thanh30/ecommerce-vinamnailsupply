@@ -5,6 +5,7 @@ import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useHomepageSectionProducts } from '@/app/views/home/hooks/useHomepageSectionProducts';
 import type { HomepageProductSection } from '@repo/shared';
+import { resolveHomepageSectionActionHref } from '@/app/views/home/utils/homepage-section-link.utils';
 import { Sparkles } from 'lucide-react';
 import { HomeSection } from './HomeSection';
 
@@ -20,7 +21,7 @@ export default function LatestProductsSection({ section }: { section: HomepagePr
       <SectionDivider
         title={section.title}
         icon={Sparkles}
-        actionHref="/new-product"
+        actionHref={resolveHomepageSectionActionHref(section, '/new-product')}
         actionLabel="View all"
         spacing="none"
       />

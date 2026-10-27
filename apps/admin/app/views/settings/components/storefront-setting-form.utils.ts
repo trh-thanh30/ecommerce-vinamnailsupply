@@ -30,6 +30,10 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
         | 'LATEST_PRODUCTS'
         | 'MOST_VIEWED'
         | 'BEST_SELLERS',
+      selection_mode: section.selection_mode,
+      category_id: section.category_id,
+      category_sort: section.category_sort,
+      include_descendants: section.include_descendants,
       product_limit: section.product_limit,
       is_active: section.is_active,
       selected_product_ids: section.selected_product_ids,

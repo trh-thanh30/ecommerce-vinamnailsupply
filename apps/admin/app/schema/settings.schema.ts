@@ -115,14 +115,28 @@ const socialLinkSchema = z.object({
 export const storefrontSettingSchema = z.object({
   homepage_product_sections: z
     .array(
-      z.object({
-        id: z.string().uuid(),
-        title: z.string().trim().min(1, 'Section name is required').max(80, 'Too long'),
-        fallback_strategy: z.enum(['LATEST_PRODUCTS', 'MOST_VIEWED', 'BEST_SELLERS']),
-        product_limit: z.coerce.number().int().min(1).max(60),
-        is_active: z.boolean(),
-        selected_product_ids: z.array(z.string().uuid()).max(60),
-      }),
+      z
+        .object({
+          id: z.string().uuid(),
+          title: z.string().trim().min(1, 'Section name is required').max(80, 'Too long'),
+          fallback_strategy: z.enum(['LATEST_PRODUCTS', 'MOST_VIEWED', 'BEST_SELLERS']),
+          selection_mode: z.enum(['DEFAULT_ALGORITHM', 'MANUAL', 'CATEGORY']),
+          category_id: z.string().uuid().nullable(),
+          category_sort: z.enum(['LATEST', 'MOST_VIEWED', 'BEST_SELLERS']),
+          include_descendants: z.boolean(),
+          product_limit: z.coerce.number().int().min(1).max(60),
+          is_active: z.boolean(),
+          selected_product_ids: z.array(z.string().uuid()).max(60),
+        })
+        .superRefine((section, context) => {
+          if (section.selection_mode === 'CATEGORY' && !section.category_id) {
+            context.addIssue({
+              code: 'custom',
+              path: ['category_id'],
+              message: 'Select a category',
+            });
+          }
+        }),
     )
     .length(3, 'All three system sections are required'),
   header_category_ids: z.array(z.string()),

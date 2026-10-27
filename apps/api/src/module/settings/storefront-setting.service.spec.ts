@@ -54,6 +54,11 @@ describe('StorefrontSettingService homepage product sections', () => {
       createMany: jest.fn().mockResolvedValue({ count: 2 }),
     };
     const product = { count: jest.fn().mockResolvedValue(2) };
+    const category = {
+      findFirst: jest.fn().mockResolvedValue({
+        id: '00000000-0000-4000-8000-000000000021',
+      }),
+    };
     const storefrontSetting = { update: jest.fn().mockResolvedValue({}) };
     const transactionClient = {
       homepageProductSection,
@@ -64,6 +69,7 @@ describe('StorefrontSettingService homepage product sections', () => {
       homepageProductSection,
       homepageProductSectionProduct,
       product,
+      category,
       storefrontSetting,
       $transaction: jest.fn((callback) => callback(transactionClient)),
     };
@@ -74,6 +80,7 @@ describe('StorefrontSettingService homepage product sections', () => {
       homepageProductSection,
       homepageProductSectionProduct,
       product,
+      category,
       storefrontSetting,
       prisma,
     };
@@ -239,6 +246,94 @@ describe('StorefrontSettingService homepage product sections', () => {
       Roles,
 
       SettingsController.prototype.replaceHomepageProductSectionProducts,
+    );
+
+    expect(roles).toEqual([user_role.ADMIN]);
+  });
+
+  it('configures an active category as the automatic source', async () => {
+    const { service, homepageProductSection, category } = buildService();
+    homepageProductSection.update.mockResolvedValue({
+      id: '00000000-0000-4000-8000-000000000001',
+      selection_mode: 'CATEGORY',
+      category_id: '00000000-0000-4000-8000-000000000021',
+      category_sort: 'BEST_SELLERS',
+      include_descendants: false,
+      selected_products: [],
+    });
+
+    await service.updateHomepageProductSectionSource(
+      '00000000-0000-4000-8000-000000000001',
+      {
+        selection_mode: 'CATEGORY',
+        category_id: '00000000-0000-4000-8000-000000000021',
+        category_sort: 'BEST_SELLERS',
+        include_descendants: false,
+      },
+    );
+
+    expect(category.findFirst).toHaveBeenCalledWith({
+      where: {
+        id: '00000000-0000-4000-8000-000000000021',
+        is_active: true,
+        is_deleted: false,
+      },
+      select: { id: true },
+    });
+    expect(homepageProductSection.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          selection_mode: 'CATEGORY',
+          category_id: '00000000-0000-4000-8000-000000000021',
+          category_sort: 'BEST_SELLERS',
+          include_descendants: false,
+        },
+      }),
+    );
+  });
+
+  it('rejects inactive or deleted category sources', async () => {
+    const { service, homepageProductSection, category } = buildService();
+    category.findFirst.mockResolvedValue(null);
+
+    await expect(
+      service.updateHomepageProductSectionSource(
+        '00000000-0000-4000-8000-000000000001',
+        {
+          selection_mode: 'CATEGORY',
+          category_id: '00000000-0000-4000-8000-000000000021',
+          category_sort: 'LATEST',
+          include_descendants: true,
+        },
+      ),
+    ).rejects.toThrow('Selected category is unavailable');
+
+    expect(homepageProductSection.update).not.toHaveBeenCalled();
+  });
+
+  it('returns a category section to its protected default algorithm', async () => {
+    const { service, homepageProductSection } = buildService();
+
+    await service.updateHomepageProductSectionSource(
+      '00000000-0000-4000-8000-000000000001',
+      { selection_mode: 'DEFAULT_ALGORITHM' },
+    );
+
+    expect(homepageProductSection.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          selection_mode: 'DEFAULT_ALGORITHM',
+          category_id: null,
+        },
+      }),
+    );
+  });
+
+  it('restricts category source updates to administrators', () => {
+    const roles = new Reflector().get(
+      Roles,
+
+      SettingsController.prototype.updateHomepageProductSectionSource,
     );
 
     expect(roles).toEqual([user_role.ADMIN]);
