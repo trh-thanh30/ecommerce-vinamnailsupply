@@ -18,10 +18,11 @@ import {
 /**
  * Fetch paginated product list with optional filters
  */
-export function useProducts(params?: ProductQueryParams) {
+export function useProducts(params?: ProductQueryParams, options?: { enabled?: boolean }) {
   return useQuery<PaginatedProductsResponse, ApiError>({
     queryKey: productKeys.list(params),
     queryFn: () => productApi.getAll(params),
+    ...options,
   });
 }
 
@@ -34,6 +35,14 @@ export function useProduct(id: string) {
     queryKey: productKeys.detail(id),
     queryFn: () => productApi.getById(id),
     enabled: Boolean(id),
+  });
+}
+
+export function useProductsByIds(ids: string[]) {
+  return useQuery<Product[], ApiError>({
+    queryKey: [...productKeys.lists(), 'by-ids', ids],
+    queryFn: () => productApi.getByIds(ids),
+    enabled: ids.length > 0,
   });
 }
 

@@ -229,6 +229,10 @@ export type UpdateHomepageProductSectionPayload = Pick<
   'title' | 'product_limit' | 'is_active'
 >;
 
+export interface ReplaceHomepageProductSectionProductsPayload {
+  product_ids: string[];
+}
+
 export interface StorefrontSetting {
   id: string;
   home_best_sellers_limit: number;

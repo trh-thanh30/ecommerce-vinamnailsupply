@@ -1,14 +1,16 @@
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
-  IsArray,
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
   MinLength,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -244,6 +246,15 @@ export class UpdateHomepageProductSectionDto {
   @IsBoolean()
   @IsOptional()
   is_active?: boolean;
+}
+
+export class ReplaceHomepageProductSectionProductsDto {
+  @ApiProperty({ type: [String], maxItems: 60 })
+  @IsArray()
+  @ArrayMaxSize(60)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  product_ids: string[];
 }
 
 export class UpdateStorefrontHeroBannersDto {

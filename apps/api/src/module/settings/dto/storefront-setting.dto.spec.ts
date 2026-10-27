@@ -1,6 +1,9 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { UpdateHomepageProductSectionDto } from './storefront-setting.dto';
+import {
+  ReplaceHomepageProductSectionProductsDto,
+  UpdateHomepageProductSectionDto,
+} from './storefront-setting.dto';
 
 describe('UpdateHomepageProductSectionDto', () => {
   it('accepts the editable system-section fields', async () => {
@@ -57,6 +60,33 @@ describe('UpdateHomepageProductSectionDto', () => {
     expect(errors).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ property: 'fallback_strategy' }),
+      ]),
+    );
+  });
+});
+
+describe('ReplaceHomepageProductSectionProductsDto', () => {
+  it('accepts an ordered list of unique product IDs', async () => {
+    const dto = Object.assign(new ReplaceHomepageProductSectionProductsDto(), {
+      product_ids: [
+        '00000000-0000-4000-8000-000000000011',
+        '00000000-0000-4000-8000-000000000012',
+      ],
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
+  it('rejects duplicate product IDs', async () => {
+    const productId = '00000000-0000-4000-8000-000000000011';
+    const dto = Object.assign(new ReplaceHomepageProductSectionProductsDto(), {
+      product_ids: [productId, productId],
+    });
+
+    const errors = await validate(dto);
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ property: 'product_ids' }),
       ]),
     );
   });

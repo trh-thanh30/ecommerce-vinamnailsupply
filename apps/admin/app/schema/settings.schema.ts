@@ -121,6 +121,7 @@ export const storefrontSettingSchema = z.object({
         fallback_strategy: z.enum(['LATEST_PRODUCTS', 'MOST_VIEWED', 'BEST_SELLERS']),
         product_limit: z.coerce.number().int().min(1).max(60),
         is_active: z.boolean(),
+        selected_product_ids: z.array(z.string().uuid()).max(60),
       }),
     )
     .length(3, 'All three system sections are required'),

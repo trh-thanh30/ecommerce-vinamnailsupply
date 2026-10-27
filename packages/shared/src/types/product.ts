@@ -136,6 +136,7 @@ export interface ProductQueryParams {
   max_base_price?: number;
   startDate?: string;
   endDate?: string;
+  ids?: string;
 }
 
 export type CreateProductPayload = {

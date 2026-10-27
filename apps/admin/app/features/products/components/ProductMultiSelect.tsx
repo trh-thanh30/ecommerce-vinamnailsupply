@@ -1,0 +1,222 @@
+'use client';
+
+import { useDebounce } from '@/app/hooks/use-debounce';
+import { useProducts, useProductsByIds } from '@/app/features/products/hooks/use-products';
+import type { Product } from '@repo/shared';
+import { Badge } from '@repo/ui/badge';
+import { Button } from '@repo/ui/button';
+import { Input } from '@repo/ui/input';
+import { cn } from '@repo/ui/lib/utils';
+import { ScrollArea } from '@repo/ui/scroll-area';
+import { Skeleton } from '@repo/ui/skeleton';
+import { ArrowDown, ArrowUp, Check, ImageIcon, Search, X } from 'lucide-react';
+import Image from 'next/image';
+import { useMemo, useState } from 'react';
+
+interface ProductMultiSelectProps {
+  value?: string[];
+  onChange: (value: string[]) => void;
+  disabled?: boolean;
+  maxSelections?: number;
+  reorderable?: boolean;
+  placeholder?: string;
+  selectedProducts?: Array<Pick<Product, 'id' | 'name'>>;
+}
+
+function ProductThumbnail({ product }: { product: Product }) {
+  const image = product.images[0];
+  return image ? (
+    <Image
+      src={image}
+      alt=""
+      width={40}
+      height={40}
+      unoptimized
+      className="h-10 w-10 rounded-md border bg-background object-cover"
+    />
+  ) : (
+    <span className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted">
+      <ImageIcon className="h-4 w-4 text-muted-foreground" />
+    </span>
+  );
+}
+
+export function ProductMultiSelect({
+  value = [],
+  onChange,
+  disabled = false,
+  maxSelections = 60,
+  reorderable = false,
+  placeholder = 'Search by product name or SKU (min. 2 characters)',
+  selectedProducts: initialSelectedProducts = [],
+}: ProductMultiSelectProps) {
+  const [search, setSearch] = useState('');
+  const debouncedSearch = useDebounce(search.trim(), 300);
+  const canSearch = debouncedSearch.length >= 2;
+  const { data: searchResult, isFetching } = useProducts(
+    { q: debouncedSearch, limit: 20, sort_by: 'name', sort: 'asc' },
+    { enabled: canSearch },
+  );
+  const { data: selectedProductData = [], isLoading: isLoadingSelected } = useProductsByIds(value);
+
+  const selectedProductById = useMemo(
+    () => new Map(selectedProductData.map((product) => [product.id, product])),
+    [selectedProductData],
+  );
+  const initialProductNameById = useMemo(
+    () => new Map(initialSelectedProducts.map((product) => [product.id, product.name])),
+    [initialSelectedProducts],
+  );
+  const searchProducts = searchResult?.data ?? [];
+
+  const remove = (productId: string) => onChange(value.filter((id) => id !== productId));
+  const add = (productId: string) => {
+    if (value.includes(productId) || value.length >= maxSelections) return;
+    onChange([...value, productId]);
+  };
+  const move = (index: number, offset: -1 | 1) => {
+    const target = index + offset;
+    if (target < 0 || target >= value.length) return;
+    const next = [...value];
+    [next[index], next[target]] = [next[target]!, next[index]!];
+    onChange(next);
+  };
+
+  return (
+    <div className="space-y-3 rounded-xl border bg-background p-3">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium">Manual products</p>
+          <p className="text-xs text-muted-foreground">
+            Empty selection uses the protected algorithm automatically.
+          </p>
+        </div>
+        <Badge variant={value.length > 0 ? 'default' : 'secondary'}>
+          {value.length > 0 ? `${value.length} selected` : 'Automatic'}
+        </Badge>
+      </div>
+
+      {value.length > 0 && (
+        <div className="divide-y rounded-lg border">
+          {value.map((productId, index) => {
+            const product = selectedProductById.get(productId);
+            return (
+              <div key={productId} className="flex min-w-0 items-center gap-3 p-2">
+                {product ? (
+                  <ProductThumbnail product={product} />
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-md border bg-muted">
+                    <ImageIcon className="h-4 w-4 text-muted-foreground" />
+                  </span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium">
+                    {product?.name ??
+                      initialProductNameById.get(productId) ??
+                      `Unavailable product ${productId.slice(0, 8)}`}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <span>{product?.sku || 'No SKU'}</span>
+                    {product && <Badge variant="outline">{product.status}</Badge>}
+                  </div>
+                </div>
+                {reorderable && (
+                  <div className="flex items-center">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      disabled={disabled || index === 0}
+                      onClick={() => move(index, -1)}
+                      aria-label={`Move ${product?.name ?? 'product'} up`}
+                    >
+                      <ArrowUp className="h-4 w-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8"
+                      disabled={disabled || index === value.length - 1}
+                      onClick={() => move(index, 1)}
+                      aria-label={`Move ${product?.name ?? 'product'} down`}
+                    >
+                      <ArrowDown className="h-4 w-4" />
+                    </Button>
+                  </div>
+                )}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-destructive"
+                  disabled={disabled}
+                  onClick={() => remove(productId)}
+                  aria-label={`Remove ${product?.name ?? 'product'}`}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+          })}
+          {isLoadingSelected && <Skeleton className="m-2 h-10" />}
+        </div>
+      )}
+
+      <div className="relative">
+        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
+        <Input
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          placeholder={placeholder}
+          className="pl-9"
+          disabled={disabled || value.length >= maxSelections}
+        />
+      </div>
+
+      {canSearch && (
+        <ScrollArea className="h-56 rounded-lg border">
+          <div className="divide-y">
+            {isFetching && searchProducts.length === 0 ? (
+              <div className="space-y-2 p-3">
+                <Skeleton className="h-12" />
+                <Skeleton className="h-12" />
+              </div>
+            ) : searchProducts.length === 0 ? (
+              <p className="p-6 text-center text-sm text-muted-foreground">No products found.</p>
+            ) : (
+              searchProducts.map((product) => {
+                const selected = value.includes(product.id);
+                const selectable = product.status === 'ACTIVE';
+                return (
+                  <button
+                    key={product.id}
+                    type="button"
+                    disabled={disabled || selected || !selectable}
+                    onClick={() => add(product.id)}
+                    className={cn(
+                      'flex w-full items-center gap-3 p-2 text-left transition-colors hover:bg-muted/60 disabled:cursor-not-allowed',
+                      selected && 'bg-primary/5',
+                      !selectable && 'opacity-50',
+                    )}
+                  >
+                    <ProductThumbnail product={product} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">{product.name}</span>
+                      <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <span>{product.sku || 'No SKU'}</span>
+                        <Badge variant="outline">{product.status}</Badge>
+                      </span>
+                    </span>
+                    {selected && <Check className="h-4 w-4 text-primary" />}
+                  </button>
+                );
+              })
+            )}
+          </div>
+        </ScrollArea>
+      )}
+    </div>
+  );
+}

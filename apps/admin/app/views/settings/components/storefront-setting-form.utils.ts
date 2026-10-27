@@ -32,6 +32,7 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
         | 'BEST_SELLERS',
       product_limit: section.product_limit,
       is_active: section.is_active,
+      selected_product_ids: section.selected_product_ids,
     }));
 
   return {

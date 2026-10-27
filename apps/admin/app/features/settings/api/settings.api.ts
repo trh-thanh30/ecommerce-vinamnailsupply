@@ -4,6 +4,7 @@ import {
   type InvoiceSetting,
   type StorefrontSetting,
   type HomepageProductSection,
+  type ReplaceHomepageProductSectionProductsPayload,
   type UpdateHomepageProductSectionPayload,
   type UpdateInvoiceSettingPayload,
   type UpdateStorefrontSettingPayload,
@@ -61,6 +62,17 @@ export const settingsApi = {
   ): Promise<HomepageProductSection> => {
     const { data } = await http.patch<{ data: HomepageProductSection }>(
       `/settings/storefront/homepage-sections/${id}`,
+      payload,
+    );
+    return data.data;
+  },
+
+  replaceHomepageProductSectionProducts: async (
+    id: string,
+    payload: ReplaceHomepageProductSectionProductsPayload,
+  ): Promise<HomepageProductSection> => {
+    const { data } = await http.put<{ data: HomepageProductSection }>(
+      `/settings/storefront/homepage-sections/${id}/products`,
       payload,
     );
     return data.data;

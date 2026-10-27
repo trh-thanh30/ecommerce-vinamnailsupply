@@ -49,16 +49,34 @@ describe('StorefrontSettingService homepage product sections', () => {
       findFirst: jest.fn().mockResolvedValue(section),
       update: jest.fn().mockResolvedValue(updatedSection),
     };
+    const homepageProductSectionProduct = {
+      deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
+      createMany: jest.fn().mockResolvedValue({ count: 2 }),
+    };
+    const product = { count: jest.fn().mockResolvedValue(2) };
     const storefrontSetting = { update: jest.fn().mockResolvedValue({}) };
-    const transactionClient = { homepageProductSection, storefrontSetting };
+    const transactionClient = {
+      homepageProductSection,
+      homepageProductSectionProduct,
+      storefrontSetting,
+    };
     const prisma = {
       homepageProductSection,
+      homepageProductSectionProduct,
+      product,
       storefrontSetting,
       $transaction: jest.fn((callback) => callback(transactionClient)),
     };
     const service = new StorefrontSettingService(prisma as never, {} as never);
 
-    return { service, homepageProductSection, storefrontSetting, prisma };
+    return {
+      service,
+      homepageProductSection,
+      homepageProductSectionProduct,
+      product,
+      storefrontSetting,
+      prisma,
+    };
   }
 
   it('updates only editable fields and keeps the legacy limit synchronized', async () => {
@@ -136,7 +154,91 @@ describe('StorefrontSettingService homepage product sections', () => {
   it('restricts section updates to administrators', () => {
     const roles = new Reflector().get(
       Roles,
+
       SettingsController.prototype.updateHomepageProductSection,
+    );
+
+    expect(roles).toEqual([user_role.ADMIN]);
+  });
+
+  it('replaces manual products in their requested order', async () => {
+    const { service, homepageProductSection, homepageProductSectionProduct } =
+      buildService();
+    const productIds = [
+      '00000000-0000-4000-8000-000000000011',
+      '00000000-0000-4000-8000-000000000012',
+    ];
+    homepageProductSection.update.mockResolvedValue({
+      id: '00000000-0000-4000-8000-000000000001',
+      selection_mode: 'MANUAL',
+      selected_products: productIds.map((product_id) => ({ product_id })),
+    });
+
+    await expect(
+      service.replaceHomepageProductSectionProducts(
+        '00000000-0000-4000-8000-000000000001',
+        { product_ids: productIds },
+      ),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        selection_mode: 'MANUAL',
+        selected_product_ids: productIds,
+      }),
+    );
+
+    expect(homepageProductSectionProduct.deleteMany).toHaveBeenCalledWith({
+      where: { section_id: '00000000-0000-4000-8000-000000000001' },
+    });
+    expect(homepageProductSectionProduct.createMany).toHaveBeenCalledWith({
+      data: productIds.map((product_id, position) => ({
+        section_id: '00000000-0000-4000-8000-000000000001',
+        product_id,
+        position,
+      })),
+    });
+  });
+
+  it('returns to the default algorithm when manual products are cleared', async () => {
+    const { service, homepageProductSection, homepageProductSectionProduct } =
+      buildService();
+    homepageProductSection.update.mockResolvedValue({
+      id: '00000000-0000-4000-8000-000000000001',
+      selection_mode: 'DEFAULT_ALGORITHM',
+      selected_products: [],
+    });
+
+    await service.replaceHomepageProductSectionProducts(
+      '00000000-0000-4000-8000-000000000001',
+      { product_ids: [] },
+    );
+
+    expect(homepageProductSectionProduct.createMany).not.toHaveBeenCalled();
+    expect(homepageProductSection.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { selection_mode: 'DEFAULT_ALGORITHM' },
+      }),
+    );
+  });
+
+  it('rejects products that are missing or soft-deleted', async () => {
+    const { service, product, prisma } = buildService();
+    product.count.mockResolvedValue(0);
+
+    await expect(
+      service.replaceHomepageProductSectionProducts(
+        '00000000-0000-4000-8000-000000000001',
+        { product_ids: ['00000000-0000-4000-8000-000000000011'] },
+      ),
+    ).rejects.toThrow('One or more selected products do not exist');
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('restricts manual product replacement to administrators', () => {
+    const roles = new Reflector().get(
+      Roles,
+
+      SettingsController.prototype.replaceHomepageProductSectionProducts,
     );
 
     expect(roles).toEqual([user_role.ADMIN]);

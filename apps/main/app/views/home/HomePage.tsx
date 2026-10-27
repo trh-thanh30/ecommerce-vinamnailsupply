@@ -4,7 +4,6 @@ import TrustBar from '@/app/components/layout/TrustBar';
 import ProductCard from '@/app/components/products/ProductCard';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import ShopNowButton from '@/app/components/ui/ShopNowButton';
-import { useProducts } from '@/app/hooks/useProduct';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import AllCategoriesStrip from '@/app/views/home/components/AllCategoriesStrip';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
@@ -15,6 +14,7 @@ import LatestProductsSection from '@/app/views/home/components/LatestProductsSec
 import MiniHero from '@/app/views/home/components/MiniHero';
 import MostViewedProductsSection from '@/app/views/home/components/MostViewedProductsSection';
 import { resolveHomepageProductSection } from '@/app/views/home/utils/homepage-product-section.utils';
+import { useHomepageSectionProducts } from '@/app/views/home/hooks/useHomepageSectionProducts';
 import { ShoppingBag } from 'lucide-react';
 
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
@@ -43,13 +43,14 @@ export default function HomePage({
     storefrontSetting?.home_most_viewed_limit ?? 20,
   );
 
-  const { data: bestSellersData, isLoading: isBestSellersLoading } = useProducts({
-    limit: bestSellersSection.product_limit,
-    sort_by: 'sold_count',
-    sort: 'desc',
-  });
-
-  const bestSellers = bestSellersData?.data;
+  const { data: bestSellers, isLoading: isBestSellersLoading } = useHomepageSectionProducts(
+    bestSellersSection,
+    {
+      limit: bestSellersSection.product_limit,
+      sort_by: 'sold_count',
+      sort: 'desc',
+    },
+  );
 
   return (
     <main>
@@ -70,10 +71,7 @@ export default function HomePage({
         {/* 4 ─ Most viewed products */}
         {mostViewedSection.is_active && (
           <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
-            <MostViewedProductsSection
-              limit={mostViewedSection.product_limit}
-              title={mostViewedSection.title}
-            />
+            <MostViewedProductsSection section={mostViewedSection} />
             <ShopNowButton href="/search?sort=popularity" />
           </DeferredHomeSection>
         )}
@@ -86,10 +84,7 @@ export default function HomePage({
         {/* 6 ─ Latest Products */}
         {latestProductsSection.is_active && (
           <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
-            <LatestProductsSection
-              limit={latestProductsSection.product_limit}
-              title={latestProductsSection.title}
-            />
+            <LatestProductsSection section={latestProductsSection} />
             <ShopNowButton href="/search?sort=date" />
           </DeferredHomeSection>
         )}

@@ -19,6 +19,18 @@ export const productApi = {
     return response.data;
   },
 
+  getProductsByIds: async (ids: string[]) => {
+    if (ids.length === 0) return [];
+    const response = await http.get<PaginatedProductsResponse>('/products', {
+      params: { ids: ids.join(','), limit: Math.min(ids.length, 60) },
+    });
+    const productById = new Map(response.data.data.map((product) => [product.id, product]));
+    return ids.flatMap((id) => {
+      const product = productById.get(id);
+      return product ? [product] : [];
+    });
+  },
+
   getProductFeed: async (params?: ProductFeedQueryParams) => {
     const response = await http.get<ProductFeedResponse>('/products/feed', {
       params,

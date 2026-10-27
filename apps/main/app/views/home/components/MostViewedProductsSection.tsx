@@ -3,19 +3,18 @@
 import ProductCard from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import SectionDivider from '@/app/components/ui/SectionDivider';
-import { useProducts } from '@/app/hooks/useProduct';
+import { useHomepageSectionProducts } from '@/app/views/home/hooks/useHomepageSectionProducts';
+import type { HomepageProductSection } from '@repo/shared';
 import { Eye } from 'lucide-react';
 import { HomeSection } from './HomeSection';
 
 export default function MostViewedProductsSection({
-  limit,
-  title = 'MOST VIEWED',
+  section,
 }: {
-  limit: number;
-  title?: string;
+  section: HomepageProductSection;
 }) {
-  const { data, isLoading } = useProducts({
-    limit,
+  const { data, isLoading } = useHomepageSectionProducts(section, {
+    limit: section.product_limit,
     sort_by: 'view_count',
     sort: 'desc',
   });
@@ -23,7 +22,7 @@ export default function MostViewedProductsSection({
   return (
     <HomeSection>
       <SectionDivider
-        title={title}
+        title={section.title}
         icon={Eye}
         actionHref="/search?sort=popularity"
         actionLabel="View all"
@@ -33,7 +32,7 @@ export default function MostViewedProductsSection({
         <ProductGridSkeleton gridCols={5} className="mb-0!" />
       ) : (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ProductCard products={data?.data} />
+          <ProductCard products={data} />
         </div>
       )}
     </HomeSection>

@@ -28,6 +28,16 @@ export const useProducts = (params?: ProductQueryParams, options?: { enabled?: b
   });
 };
 
+export const useProductsByIds = (ids: string[], options?: { enabled?: boolean }) => {
+  return useQuery({
+    queryKey: ['products', 'by-ids', ids],
+    queryFn: () => productApi.getProductsByIds(ids),
+    enabled: ids.length > 0,
+    staleTime: 2 * 60 * 1000,
+    ...options,
+  });
+};
+
 export const useInfiniteProducts = (
   params: Omit<ProductFeedQueryParams, 'cursor'>,
   options?: { enabled?: boolean },

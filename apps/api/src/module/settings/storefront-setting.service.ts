@@ -15,8 +15,9 @@ import {
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AssetsService } from 'app/module/assets/assets.service';
 import { AssetAccessTypeDto } from 'app/module/assets/dto/upload-asset.dto';
-import { NotFoundError } from 'app/common/response';
+import { BadRequestError, NotFoundError } from 'app/common/response';
 import {
+  ReplaceHomepageProductSectionProductsDto,
   UpdateHomepageProductSectionDto,
   UpdateStorefrontHeroBannersDto,
   UpdateStorefrontSettingDto,
@@ -246,6 +247,77 @@ export class StorefrontSettingService {
       }
 
       return updated;
+    });
+
+    await this.revalidateStorefrontSettingCache();
+
+    const { selected_products, ...result } = updatedSection;
+    return {
+      ...result,
+      selected_product_ids: selected_products.map(
+        ({ product_id }) => product_id,
+      ),
+    };
+  }
+
+  async replaceHomepageProductSectionProducts(
+    sectionId: string,
+    dto: ReplaceHomepageProductSectionProductsDto,
+  ) {
+    const section = await this.prisma.homepageProductSection.findFirst({
+      where: {
+        id: sectionId,
+        storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
+        fallback_strategy: { not: 'NONE' },
+      },
+      select: { id: true },
+    });
+
+    if (!section) {
+      throw new NotFoundError('Homepage product section not found');
+    }
+
+    if (dto.product_ids.length > 0) {
+      const availableProductCount = await this.prisma.product.count({
+        where: {
+          id: { in: dto.product_ids },
+          is_deleted: false,
+        },
+      });
+
+      if (availableProductCount !== dto.product_ids.length) {
+        throw new BadRequestError('One or more selected products do not exist');
+      }
+    }
+
+    const updatedSection = await this.prisma.$transaction(async (tx) => {
+      await tx.homepageProductSectionProduct.deleteMany({
+        where: { section_id: section.id },
+      });
+
+      if (dto.product_ids.length > 0) {
+        await tx.homepageProductSectionProduct.createMany({
+          data: dto.product_ids.map((productId, position) => ({
+            section_id: section.id,
+            product_id: productId,
+            position,
+          })),
+        });
+      }
+
+      return tx.homepageProductSection.update({
+        where: { id: section.id },
+        data: {
+          selection_mode:
+            dto.product_ids.length > 0 ? 'MANUAL' : 'DEFAULT_ALGORITHM',
+        },
+        include: {
+          selected_products: {
+            orderBy: { position: 'asc' },
+            select: { product_id: true },
+          },
+        },
+      });
     });
 
     await this.revalidateStorefrontSettingCache();
