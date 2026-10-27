@@ -1,7 +1,6 @@
 'use client';
 
 import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
-import { ProductMultiSelect } from '@/app/features/products/components/ProductMultiSelect';
 import { CategorySelect } from '@/app/features/categories/components/CategorySelect';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
@@ -12,7 +11,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   ArrowDown,
   ArrowUp,
-  Database,
   Eye,
   EyeOff,
   FolderTree,
@@ -22,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { Field } from './StorefrontFormField';
+import { HomepageSectionProductPreview } from './HomepageSectionProductPreview';
 import { fieldError } from './storefront-setting-form.utils';
 
 interface HomepageProductSectionsSectionProps {
@@ -220,101 +219,98 @@ export function HomepageProductSectionsSection({
                   </div>
                 </div>
 
-                {section.selection_mode === 'MANUAL' ? (
+                <div className="space-y-4">
+                  {section.selection_mode === 'CATEGORY' && (
+                    <div className="space-y-4 rounded-xl border bg-background p-4">
+                      <div className="flex items-start gap-3">
+                        <span className="rounded-lg bg-primary/10 p-2 text-primary">
+                          <FolderTree className="h-4 w-4" />
+                        </span>
+                        <div>
+                          <p className="text-sm font-medium">Automatic category products</p>
+                          <p className="text-xs text-muted-foreground">
+                            The category fills spaces left after manually pinned products.
+                          </p>
+                        </div>
+                      </div>
+
+                      <Controller
+                        control={form.control}
+                        name={categoryPath}
+                        render={({ field }) => (
+                          <Field label="Category" error={fieldError(form, categoryPath)}>
+                            <CategorySelect
+                              value={field.value}
+                              onChange={field.onChange}
+                              placeholder="Select an active category"
+                              disabled={disabled}
+                              activeOnly
+                              aria-invalid={Boolean(fieldError(form, categoryPath))}
+                            />
+                          </Field>
+                        )}
+                      />
+
+                      <Controller
+                        control={form.control}
+                        name={categorySortPath}
+                        render={({ field }) => (
+                          <Field label="Product order">
+                            <Select value={field.value} onValueChange={field.onChange}>
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="LATEST">Newest first</SelectItem>
+                                <SelectItem value="MOST_VIEWED">Most viewed first</SelectItem>
+                                <SelectItem value="BEST_SELLERS">Best selling first</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </Field>
+                        )}
+                      />
+
+                      <Controller
+                        control={form.control}
+                        name={descendantsPath}
+                        render={({ field }) => (
+                          <label className="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3">
+                            <Checkbox
+                              checked={field.value}
+                              onCheckedChange={(value) => field.onChange(Boolean(value))}
+                            />
+                            <span>
+                              <span className="block text-sm font-medium">
+                                Include subcategories
+                              </span>
+                              <span className="block text-xs text-muted-foreground">
+                                Include products assigned to all descendant categories.
+                              </span>
+                            </span>
+                          </label>
+                        )}
+                      />
+                    </div>
+                  )}
+
                   <Controller
                     control={form.control}
                     name={productIdsPath}
                     render={({ field }) => (
-                      <ProductMultiSelect
-                        value={field.value}
-                        onChange={field.onChange}
+                      <HomepageSectionProductPreview
+                        selectionMode={section.selection_mode}
+                        fallbackStrategy={section.fallback_strategy}
+                        categoryId={section.category_id}
+                        categorySort={section.category_sort}
+                        includeDescendants={section.include_descendants}
+                        productLimit={section.product_limit}
+                        pinnedProductIds={field.value}
+                        onPinnedProductIdsChange={field.onChange}
                         disabled={disabled}
-                        maxSelections={60}
-                        reorderable
                       />
                     )}
                   />
-                ) : section.selection_mode === 'CATEGORY' ? (
-                  <div className="space-y-4 rounded-xl border bg-background p-4">
-                    <div className="flex items-start gap-3">
-                      <span className="rounded-lg bg-primary/10 p-2 text-primary">
-                        <FolderTree className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-medium">Automatic category products</p>
-                        <p className="text-xs text-muted-foreground">
-                          Products update automatically when the selected category changes.
-                        </p>
-                      </div>
-                    </div>
-
-                    <Controller
-                      control={form.control}
-                      name={categoryPath}
-                      render={({ field }) => (
-                        <Field label="Category" error={fieldError(form, categoryPath)}>
-                          <CategorySelect
-                            value={field.value}
-                            onChange={field.onChange}
-                            placeholder="Select an active category"
-                            disabled={disabled}
-                            activeOnly
-                            aria-invalid={Boolean(fieldError(form, categoryPath))}
-                          />
-                        </Field>
-                      )}
-                    />
-
-                    <Controller
-                      control={form.control}
-                      name={categorySortPath}
-                      render={({ field }) => (
-                        <Field label="Product order">
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="LATEST">Newest first</SelectItem>
-                              <SelectItem value="MOST_VIEWED">Most viewed first</SelectItem>
-                              <SelectItem value="BEST_SELLERS">Best selling first</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                      )}
-                    />
-
-                    <Controller
-                      control={form.control}
-                      name={descendantsPath}
-                      render={({ field }) => (
-                        <label className="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3">
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={(value) => field.onChange(Boolean(value))}
-                          />
-                          <span>
-                            <span className="block text-sm font-medium">Include subcategories</span>
-                            <span className="block text-xs text-muted-foreground">
-                              Include products assigned to all descendant categories.
-                            </span>
-                          </span>
-                        </label>
-                      )}
-                    />
-                  </div>
-                ) : (
-                  <div className="flex min-h-40 items-center justify-center rounded-xl border border-dashed bg-background p-6 text-center">
-                    <div className="max-w-sm space-y-2">
-                      <Database className="mx-auto h-6 w-6 text-muted-foreground" />
-                      <p className="text-sm font-medium">Default algorithm active</p>
-                      <p className="text-xs text-muted-foreground">
-                        {section.fallback_strategy !== 'NONE' &&
-                          `${ALGORITHM_LABELS[section.fallback_strategy]}. Change the source to override it.`}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                </div>
               </fieldset>
             );
           })}
