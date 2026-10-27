@@ -2,7 +2,7 @@
 
 import ShopNowButton from '@/app/components/ui/ShopNowButton';
 import { resolveHomepageSectionActionHref } from '@/app/views/home/utils/homepage-section-link.utils';
-import type { HomepageProductSection } from '@repo/shared';
+import type { HomepageProductSection, Product } from '@repo/shared';
 import BestSellersSection from './BestSellersSection';
 import CustomProductsSection from './CustomProductsSection';
 import DeferredHomeSection from './DeferredHomeSection';
@@ -18,8 +18,12 @@ const FALLBACK_HREFS = {
 
 export default function HomepageProductSectionSlot({
   section,
+  products,
+  isLoading,
 }: {
   section: HomepageProductSection;
+  products?: Product[];
+  isLoading: boolean;
 }) {
   const actionHref = resolveHomepageSectionActionHref(
     section,
@@ -27,13 +31,13 @@ export default function HomepageProductSectionSlot({
   );
   const content =
     section.fallback_strategy === 'MOST_VIEWED' ? (
-      <MostViewedProductsSection section={section} />
+      <MostViewedProductsSection section={section} products={products} isLoading={isLoading} />
     ) : section.fallback_strategy === 'LATEST_PRODUCTS' ? (
-      <LatestProductsSection section={section} />
+      <LatestProductsSection section={section} products={products} isLoading={isLoading} />
     ) : section.fallback_strategy === 'BEST_SELLERS' ? (
-      <BestSellersSection section={section} />
+      <BestSellersSection section={section} products={products} isLoading={isLoading} />
     ) : (
-      <CustomProductsSection section={section} />
+      <CustomProductsSection section={section} products={products} isLoading={isLoading} />
     );
 
   return (

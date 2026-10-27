@@ -260,6 +260,14 @@ export class ProductRepository {
     ]);
   }
 
+  findHomepageProducts(params: {
+    where: Prisma.ProductWhereInput;
+    take: number;
+    orderBy: Prisma.ProductOrderByWithRelationInput[];
+  }) {
+    return this.findListProducts({ ...params, skip: 0 });
+  }
+
   listFeed(params: {
     where: Prisma.ProductWhereInput;
     continuation?: Prisma.ProductWhereInput;

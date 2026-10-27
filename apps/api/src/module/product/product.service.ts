@@ -11,6 +11,7 @@ import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
+import { ListHomepageSectionProductsUseCase } from './use-cases/list-homepage-section-products.use-case';
 import { ListProductFeedUseCase } from './use-cases/list-product-feed.use-case';
 import { ListRelatedProductsUseCase } from './use-cases/list-related-products.use-case';
 import {
@@ -42,7 +43,18 @@ export class ProductService {
     private readonly getGlobalProductStatsUseCase: GetGlobalProductStatsUseCase,
     private readonly exportProductsUseCase: ExportProductsUseCase,
     private readonly recordProductViewUseCase: RecordProductViewUseCase,
+    private readonly listHomepageSectionProductsUseCase: ListHomepageSectionProductsUseCase,
   ) {}
+
+  findHomepageSectionProducts(
+    section: import('@repo/shared/core').HomepageProductSection,
+    currentUser?: ProductPricingUser | null,
+  ) {
+    return this.listHomepageSectionProductsUseCase.execute(
+      section,
+      currentUser,
+    );
+  }
 
   create(
     dto: CreateProductDto,

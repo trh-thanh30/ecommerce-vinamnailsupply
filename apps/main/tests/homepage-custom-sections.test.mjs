@@ -25,7 +25,8 @@ test('storefront renders active custom homepage sections', async () => {
   assert.match(homePage, /section\.fallback_strategy === 'NONE'/);
   assert.match(homePage, /section\.is_active/);
   assert.match(sectionSlot, /<CustomProductsSection section=\{section\}/);
-  assert.match(customSection, /useHomepageSectionProducts/);
+  assert.match(customSection, /products\?: Product\[\]/);
+  assert.match(customSection, /ProductCard products=\{products\}/);
   assert.match(customSection, /resolveHomepageSectionActionHref/);
   assert.match(customSection, /section\.title/);
 });

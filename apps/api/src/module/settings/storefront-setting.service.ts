@@ -1,5 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { asset_type, Prisma, type User } from '@prisma/client';
+import { asset_type, customer_tier, Prisma, type User } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,
@@ -11,12 +11,17 @@ import {
   type StorefrontCampaignBanner,
   type StorefrontFooterConfig,
   type StorefrontHeroBanner,
+  type StorefrontHomepageData,
+  type StorefrontSetting,
   type StorefrontMiniBanner,
 } from '@repo/shared/core';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { RedisService } from 'app/database/redis/redis.service';
 import { AssetsService } from 'app/module/assets/assets.service';
 import { AssetAccessTypeDto } from 'app/module/assets/dto/upload-asset.dto';
 import { BadRequestError, NotFoundError } from 'app/common/response';
+import { ProductService } from 'app/module/product/product.service';
+import type { ProductPricingUser } from 'app/module/product/use-cases/product-business-rules';
 import {
   CreateHomepageProductSectionDto,
   ReorderHomepageProductSectionsDto,
@@ -32,6 +37,8 @@ const STOREFRONT_BANNER_FOLDER = 'storefront-banners';
 const CAMPAIGN_BANNER_COUNT = 2;
 const MINI_BANNER_COUNT = 3;
 const MAX_HOMEPAGE_PRODUCT_SECTIONS = 12;
+const STOREFRONT_HOMEPAGE_CACHE_TTL_SECONDS = 120;
+const STOREFRONT_HOMEPAGE_CACHE_PREFIX = 'storefront:homepage:v1';
 
 export const DEFAULT_STOREFRONT_SETTING = {
   id: DEFAULT_STOREFRONT_SETTING_ID,
@@ -100,7 +107,66 @@ export class StorefrontSettingService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly assetsService: AssetsService,
+    private readonly productService: ProductService,
+    private readonly redisService: RedisService,
   ) {}
+
+  async getHomepage(
+    pricingUser?: ProductPricingUser | null,
+  ): Promise<StorefrontHomepageData> {
+    const cacheKey = this.getHomepageCacheKey(pricingUser?.customer_tier);
+
+    try {
+      const cached = await this.redisService.get(cacheKey);
+      if (cached) return JSON.parse(cached) as StorefrontHomepageData;
+    } catch (error) {
+      this.logger.warn(
+        `Unable to read storefront homepage cache: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+
+    // Prisma JSON/Decimal fields are serialized by Nest before crossing the HTTP
+    // boundary. Keep the public aggregate response aligned with the shared API
+    // contract while getSetting() retains its inferred persistence-layer type.
+    const setting = (await this.getSetting()) as unknown as StorefrontSetting;
+    const visibleSections = setting.homepage_product_sections
+      .filter(
+        (section) =>
+          section.is_active &&
+          (section.selection_mode !== 'CATEGORY' ||
+            (Boolean(section.category_id) &&
+              section.category?.is_active !== false &&
+              section.category?.is_deleted !== true)),
+      )
+      .sort((left, right) => left.position - right.position);
+    const productSections = await Promise.all(
+      visibleSections.map(async (section) => ({
+        section,
+        products: (await this.productService.findHomepageSectionProducts(
+          section,
+          pricingUser,
+        )) as unknown as StorefrontHomepageData['product_sections'][number]['products'],
+      })),
+    );
+    const result: StorefrontHomepageData = {
+      setting,
+      product_sections: productSections,
+    };
+
+    try {
+      await this.redisService.set(
+        cacheKey,
+        JSON.stringify(result),
+        STOREFRONT_HOMEPAGE_CACHE_TTL_SECONDS,
+      );
+    } catch (error) {
+      this.logger.warn(
+        `Unable to write storefront homepage cache: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+
+    return result;
+  }
 
   async getSetting() {
     const setting = await this.prisma.storefrontSetting.findUnique({
@@ -610,6 +676,8 @@ export class StorefrontSettingService {
   }
 
   private async revalidateStorefrontSettingCache(): Promise<void> {
+    await this.clearHomepageCache();
+
     const storefrontUrl = process.env.FRONTEND_URL?.replace(/\/$/, '');
     const secret = process.env.STOREFRONT_REVALIDATION_SECRET;
 
@@ -636,6 +704,27 @@ export class StorefrontSettingService {
     } catch (error) {
       this.logger.warn(
         `Unable to revalidate storefront settings cache: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
+
+  private getHomepageCacheKey(tier?: customer_tier) {
+    return `${STOREFRONT_HOMEPAGE_CACHE_PREFIX}:${tier ?? 'guest'}`;
+  }
+
+  private async clearHomepageCache() {
+    const keys = [
+      this.getHomepageCacheKey(),
+      ...Object.values(customer_tier).map((tier) =>
+        this.getHomepageCacheKey(tier),
+      ),
+    ];
+
+    try {
+      await Promise.all(keys.map((key) => this.redisService.del(key)));
+    } catch (error) {
+      this.logger.warn(
+        `Unable to clear storefront homepage cache: ${error instanceof Error ? error.message : String(error)}`,
       );
     }
   }

@@ -280,6 +280,16 @@ export interface StorefrontSetting {
   updated_at: Date | string;
 }
 
+export interface StorefrontHomepageProductSection {
+  section: HomepageProductSection;
+  products: import('./product').Product[];
+}
+
+export interface StorefrontHomepageData {
+  setting: StorefrontSetting;
+  product_sections: StorefrontHomepageProductSection[];
+}
+
 export interface StorefrontHeroBanner {
   id: string;
   desktop_image_url: string;

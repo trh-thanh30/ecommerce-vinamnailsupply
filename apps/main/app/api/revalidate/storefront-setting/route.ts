@@ -28,6 +28,7 @@ export async function POST(request: Request) {
   }
 
   revalidateTag('storefront-setting');
+  revalidateTag('storefront-homepage');
   revalidatePath('/');
 
   return NextResponse.json({ revalidated: true });

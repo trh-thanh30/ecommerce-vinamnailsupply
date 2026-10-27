@@ -1,5 +1,5 @@
 import { Reflector } from '@nestjs/core';
-import { user_role } from '@prisma/client';
+import { customer_tier, user_role } from '@prisma/client';
 import { Roles } from 'app/common/decorators/roles.decorator';
 import { SettingsController } from './settings.controller';
 import { StorefrontSettingService } from './storefront-setting.service';
@@ -69,7 +69,18 @@ describe('StorefrontSettingService homepage product sections', () => {
         id: '00000000-0000-4000-8000-000000000021',
       }),
     };
-    const storefrontSetting = { update: jest.fn().mockResolvedValue({}) };
+    const storefrontSetting = {
+      update: jest.fn().mockResolvedValue({}),
+      findUnique: jest.fn(),
+    };
+    const productService = {
+      findHomepageSectionProducts: jest.fn().mockResolvedValue([]),
+    };
+    const redisService = {
+      get: jest.fn().mockResolvedValue(null),
+      set: jest.fn().mockResolvedValue('OK'),
+      del: jest.fn().mockResolvedValue(1),
+    };
     const transactionClient = {
       homepageProductSection,
       homepageProductSectionProduct,
@@ -85,7 +96,12 @@ describe('StorefrontSettingService homepage product sections', () => {
         Array.isArray(input) ? Promise.all(input) : input(transactionClient),
       ),
     };
-    const service = new StorefrontSettingService(prisma as never, {} as never);
+    const service = new StorefrontSettingService(
+      prisma as never,
+      {} as never,
+      productService as never,
+      redisService as never,
+    );
 
     return {
       service,
@@ -94,6 +110,8 @@ describe('StorefrontSettingService homepage product sections', () => {
       product,
       category,
       storefrontSetting,
+      productService,
+      redisService,
       prisma,
     };
   }
@@ -247,6 +265,94 @@ describe('StorefrontSettingService homepage product sections', () => {
         method: 'POST',
         headers: { 'x-storefront-revalidation-secret': 'a'.repeat(32) },
       }),
+    );
+  });
+
+  it('serves a tier-specific homepage response from Redis', async () => {
+    const { service, redisService, productService, storefrontSetting } =
+      buildService();
+    const cached = {
+      setting: { id: 'default', homepage_product_sections: [] },
+      product_sections: [],
+    };
+    redisService.get.mockResolvedValue(JSON.stringify(cached));
+
+    await expect(
+      service.getHomepage({
+        role: user_role.USER,
+        customer_tier: customer_tier.WHOLESALE,
+      }),
+    ).resolves.toEqual(cached);
+
+    expect(redisService.get).toHaveBeenCalledWith(
+      'storefront:homepage:v1:WHOLESALE',
+    );
+    expect(storefrontSetting.findUnique).not.toHaveBeenCalled();
+    expect(productService.findHomepageSectionProducts).not.toHaveBeenCalled();
+  });
+
+  it('builds and caches active homepage sections in configured order', async () => {
+    const { service, redisService, productService } = buildService();
+    const sections = [
+      {
+        id: 'section-2',
+        position: 2,
+        is_active: true,
+        selection_mode: 'DEFAULT_ALGORITHM',
+      },
+      {
+        id: 'section-inactive',
+        position: 1,
+        is_active: false,
+        selection_mode: 'DEFAULT_ALGORITHM',
+      },
+      {
+        id: 'section-1',
+        position: 0,
+        is_active: true,
+        selection_mode: 'DEFAULT_ALGORITHM',
+      },
+    ];
+    jest.spyOn(service, 'getSetting').mockResolvedValue({
+      id: 'default',
+      homepage_product_sections: sections,
+    } as never);
+    productService.findHomepageSectionProducts
+      .mockResolvedValueOnce([{ id: 'product-1' }])
+      .mockResolvedValueOnce([{ id: 'product-2' }]);
+
+    const result = await service.getHomepage();
+
+    expect(
+      result.product_sections.map(({ section: current }) => current.id),
+    ).toEqual(['section-1', 'section-2']);
+    expect(productService.findHomepageSectionProducts).toHaveBeenCalledTimes(2);
+    expect(productService.findHomepageSectionProducts.mock.calls[0]?.[0]).toBe(
+      sections[2],
+    );
+    expect(productService.findHomepageSectionProducts.mock.calls[1]?.[0]).toBe(
+      sections[0],
+    );
+    expect(redisService.set).toHaveBeenCalledWith(
+      'storefront:homepage:v1:guest',
+      expect.any(String),
+      120,
+    );
+  });
+
+  it('clears guest and tier homepage caches after section changes', async () => {
+    const { service, redisService } = buildService();
+
+    await service.updateHomepageProductSection(
+      '00000000-0000-4000-8000-000000000001',
+      { title: 'Popular now' },
+    );
+
+    expect(redisService.del).toHaveBeenCalledWith(
+      'storefront:homepage:v1:guest',
+    );
+    expect(redisService.del).toHaveBeenCalledWith(
+      'storefront:homepage:v1:WHOLESALE',
     );
   });
 

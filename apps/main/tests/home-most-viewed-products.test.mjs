@@ -8,15 +8,35 @@ const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const readAppFile = (...segments) => readFile(path.join(appRoot, 'app', ...segments), 'utf8');
 
 test('homepage product sections link to their matching product sort', async () => {
-  const [homePage, sectionSlot, mostViewedSection, shopNowButton, searchView, sortSelect] =
-    await Promise.all([
-      readAppFile('views', 'home', 'HomePage.tsx'),
-      readAppFile('views', 'home', 'components', 'HomepageProductSectionSlot.tsx'),
-      readAppFile('views', 'home', 'components', 'MostViewedProductsSection.tsx'),
-      readAppFile('components', 'ui', 'ShopNowButton.tsx'),
-      readAppFile('views', 'search', 'SearchView.tsx'),
-      readAppFile('components', 'ui', 'SortSelect.tsx'),
-    ]);
+  const [
+    homePage,
+    sectionSlot,
+    homepageProducts,
+    mostViewedSection,
+    shopNowButton,
+    searchView,
+    sortSelect,
+  ] = await Promise.all([
+    readAppFile('views', 'home', 'HomePage.tsx'),
+    readAppFile('views', 'home', 'components', 'HomepageProductSectionSlot.tsx'),
+    readFile(
+      path.join(
+        appRoot,
+        '..',
+        'api',
+        'src',
+        'module',
+        'product',
+        'use-cases',
+        'list-homepage-section-products.use-case.ts',
+      ),
+      'utf8',
+    ),
+    readAppFile('views', 'home', 'components', 'MostViewedProductsSection.tsx'),
+    readAppFile('components', 'ui', 'ShopNowButton.tsx'),
+    readAppFile('views', 'search', 'SearchView.tsx'),
+    readAppFile('components', 'ui', 'SortSelect.tsx'),
+  ]);
 
   const alternatingSectionPositions = [
     homePage.indexOf('visibleProductSections[0]'),
@@ -32,8 +52,8 @@ test('homepage product sections link to their matching product sort', async () =
     [...alternatingSectionPositions].sort((a, b) => a - b),
   );
   assert.match(mostViewedSection, /title=\{section\.title\}/);
-  assert.match(mostViewedSection, /sort_by: 'view_count'/);
-  assert.match(mostViewedSection, /sort: 'desc'/);
+  assert.match(homepageProducts, /strategy === 'MOST_VIEWED'/);
+  assert.match(homepageProducts, /view_count: 'desc'/);
   assert.match(
     mostViewedSection,
     /resolveHomepageSectionActionHref\(section, '\/search\?sort=popularity'\)/,
