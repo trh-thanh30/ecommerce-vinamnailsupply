@@ -1,6 +1,7 @@
 import {
   http,
   type Asset,
+  type CreateHomepageProductSectionPayload,
   type InvoiceSetting,
   type StorefrontSetting,
   type HomepageProductSection,
@@ -64,6 +65,23 @@ export const settingsApi = {
     const { data } = await http.patch<{ data: HomepageProductSection }>(
       `/settings/storefront/homepage-sections/${id}`,
       payload,
+    );
+    return data.data;
+  },
+
+  createHomepageProductSection: async (
+    payload: CreateHomepageProductSectionPayload,
+  ): Promise<HomepageProductSection> => {
+    const { data } = await http.post<{ data: HomepageProductSection }>(
+      '/settings/storefront/homepage-sections',
+      payload,
+    );
+    return data.data;
+  },
+
+  deleteHomepageProductSection: async (id: string): Promise<{ id: string }> => {
+    const { data } = await http.delete<{ data: { id: string } }>(
+      `/settings/storefront/homepage-sections/${id}`,
     );
     return data.data;
   },

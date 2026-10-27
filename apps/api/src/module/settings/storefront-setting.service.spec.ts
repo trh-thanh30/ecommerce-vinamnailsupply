@@ -48,6 +48,9 @@ describe('StorefrontSettingService homepage product sections', () => {
     const homepageProductSection = {
       findFirst: jest.fn().mockResolvedValue(section),
       update: jest.fn().mockResolvedValue(updatedSection),
+      count: jest.fn().mockResolvedValue(3),
+      create: jest.fn().mockResolvedValue(updatedSection),
+      delete: jest.fn().mockResolvedValue(updatedSection),
     };
     const homepageProductSectionProduct = {
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -123,17 +126,97 @@ describe('StorefrontSettingService homepage product sections', () => {
     });
   });
 
-  it('does not allow custom sections through the system-section endpoint', async () => {
-    const { service, homepageProductSection } = buildService(null);
+  it('updates an existing custom section without synchronizing legacy limits', async () => {
+    const { service, homepageProductSection, storefrontSetting } = buildService(
+      {
+        id: '00000000-0000-4000-8000-000000000099',
+        fallback_strategy: 'NONE',
+      },
+    );
 
     await expect(
       service.updateHomepageProductSection(
         '00000000-0000-4000-8000-000000000099',
         { title: 'Custom section' },
       ),
-    ).rejects.toThrow('Homepage product section not found');
+    ).resolves.toEqual(expect.objectContaining({ title: 'POPULAR NOW' }));
 
-    expect(homepageProductSection.update).not.toHaveBeenCalled();
+    expect(homepageProductSection.update).toHaveBeenCalled();
+    expect(storefrontSetting.update).not.toHaveBeenCalled();
+  });
+
+  it('creates a custom manual section at the end of the homepage', async () => {
+    const { service, homepageProductSection } = buildService();
+    const productIds = [
+      '00000000-0000-4000-8000-000000000011',
+      '00000000-0000-4000-8000-000000000012',
+    ];
+    homepageProductSection.findFirst
+      .mockResolvedValueOnce({ position: 2 })
+      .mockResolvedValueOnce({ position: 2 });
+    homepageProductSection.create.mockResolvedValue({
+      id: '00000000-0000-4000-8000-000000000099',
+      fallback_strategy: 'NONE',
+      selection_mode: 'MANUAL',
+      selected_products: productIds.map((product_id) => ({ product_id })),
+    });
+
+    await expect(
+      service.createHomepageProductSection({
+        title: 'Featured colours',
+        selection_mode: 'MANUAL',
+        category_id: null,
+        category_sort: 'LATEST',
+        include_descendants: true,
+        product_limit: 20,
+        is_active: true,
+        selected_product_ids: productIds,
+      }),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        fallback_strategy: 'NONE',
+        selected_product_ids: productIds,
+      }),
+    );
+
+    expect(homepageProductSection.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          title: 'Featured colours',
+          fallback_strategy: 'NONE',
+          position: 3,
+          selected_products: {
+            create: productIds.map((product_id, position) => ({
+              product_id,
+              position,
+            })),
+          },
+        }),
+      }),
+    );
+  });
+
+  it('deletes custom sections but protects system sections', async () => {
+    const { service, homepageProductSection } = buildService({
+      id: '00000000-0000-4000-8000-000000000099',
+      fallback_strategy: 'NONE',
+    });
+
+    await expect(
+      service.deleteHomepageProductSection(
+        '00000000-0000-4000-8000-000000000099',
+      ),
+    ).resolves.toEqual({ id: '00000000-0000-4000-8000-000000000099' });
+    expect(homepageProductSection.delete).toHaveBeenCalledWith({
+      where: { id: '00000000-0000-4000-8000-000000000099' },
+    });
+
+    homepageProductSection.findFirst.mockResolvedValueOnce(null);
+    await expect(
+      service.deleteHomepageProductSection(
+        '00000000-0000-4000-8000-000000000001',
+      ),
+    ).rejects.toThrow('Custom homepage product section not found');
   });
 
   it('revalidates the storefront cache after a successful update', async () => {
@@ -222,7 +305,7 @@ describe('StorefrontSettingService homepage product sections', () => {
     expect(homepageProductSectionProduct.createMany).not.toHaveBeenCalled();
     expect(homepageProductSection.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: { selection_mode: 'DEFAULT_ALGORITHM' },
+        data: { selection_mode: 'DEFAULT_ALGORITHM', category_id: null },
       }),
     );
   });
@@ -337,5 +420,24 @@ describe('StorefrontSettingService homepage product sections', () => {
     );
 
     expect(roles).toEqual([user_role.ADMIN]);
+  });
+
+  it('restricts custom section creation and deletion to administrators', () => {
+    const reflector = new Reflector();
+
+    expect(
+      reflector.get(
+        Roles,
+
+        SettingsController.prototype.createHomepageProductSection,
+      ),
+    ).toEqual([user_role.ADMIN]);
+    expect(
+      reflector.get(
+        Roles,
+
+        SettingsController.prototype.deleteHomepageProductSection,
+      ),
+    ).toEqual([user_role.ADMIN]);
   });
 });

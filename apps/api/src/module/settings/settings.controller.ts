@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -17,6 +18,7 @@ import { Roles } from 'app/common/decorators/roles.decorator';
 import { User } from 'app/common/decorators/user.decorator';
 import { UpdateInvoiceSettingDto } from './dto/invoice-setting.dto';
 import {
+  CreateHomepageProductSectionDto,
   ReplaceHomepageProductSectionProductsDto,
   UpdateHomepageProductSectionSourceDto,
   UpdateHomepageProductSectionDto,
@@ -43,6 +45,12 @@ export class SettingsController {
   @Put('storefront')
   updateStorefrontSetting(@Body() dto: UpdateStorefrontSettingDto) {
     return this.storefrontSettingService.updateSetting(dto);
+  }
+
+  @Post('storefront/homepage-sections')
+  @Roles([user_role.ADMIN])
+  createHomepageProductSection(@Body() dto: CreateHomepageProductSectionDto) {
+    return this.storefrontSettingService.createHomepageProductSection(dto);
   }
 
   @Patch('storefront/homepage-sections/:id')
@@ -76,6 +84,12 @@ export class SettingsController {
       id,
       dto,
     );
+  }
+
+  @Delete('storefront/homepage-sections/:id')
+  @Roles([user_role.ADMIN])
+  deleteHomepageProductSection(@Param('id', ParseUUIDPipe) id: string) {
+    return this.storefrontSettingService.deleteHomepageProductSection(id);
   }
 
   @Put('storefront/banners')

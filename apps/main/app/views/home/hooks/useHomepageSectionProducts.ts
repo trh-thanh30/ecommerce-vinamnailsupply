@@ -11,7 +11,8 @@ export function useHomepageSectionProducts(
     section.selection_mode === 'MANUAL'
       ? section.selected_product_ids.slice(0, section.product_limit)
       : [];
-  const usesManualProducts = manualProductIds.length > 0;
+  const usesManualMode = section.selection_mode === 'MANUAL';
+  const hasManualProducts = manualProductIds.length > 0;
   const usesCategory = section.selection_mode === 'CATEGORY';
   const categoryIsAvailable = Boolean(
     section.category_id &&
@@ -24,9 +25,9 @@ export function useHomepageSectionProducts(
     BEST_SELLERS: 'sold_count',
   }[section.category_sort];
   const automaticProducts = useProducts(automaticQuery, {
-    enabled: !usesManualProducts && !usesCategory,
+    enabled: !usesManualMode && !usesCategory,
   });
-  const manualProducts = useProductsByIds(manualProductIds, { enabled: usesManualProducts });
+  const manualProducts = useProductsByIds(manualProductIds, { enabled: hasManualProducts });
   const categoryProducts = useProducts(
     {
       limit: section.product_limit,
@@ -38,10 +39,10 @@ export function useHomepageSectionProducts(
     { enabled: usesCategory && categoryIsAvailable },
   );
 
-  if (usesManualProducts) {
+  if (usesManualMode) {
     return {
-      data: manualProducts.data,
-      isLoading: manualProducts.isLoading,
+      data: hasManualProducts ? manualProducts.data : [],
+      isLoading: hasManualProducts && manualProducts.isLoading,
       source: 'MANUAL' as const,
     };
   }

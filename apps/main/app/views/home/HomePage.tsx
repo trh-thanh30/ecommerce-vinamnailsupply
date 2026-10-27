@@ -7,6 +7,7 @@ import ShopNowButton from '@/app/components/ui/ShopNowButton';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import AllCategoriesStrip from '@/app/views/home/components/AllCategoriesStrip';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
+import CustomProductsSection from '@/app/views/home/components/CustomProductsSection';
 import DeferredHomeSection from '@/app/views/home/components/DeferredHomeSection';
 import HeroBanner from '@/app/views/home/components/HeroBanner';
 import { HomeSection, HomeSectionGroup } from '@/app/views/home/components/HomeSection';
@@ -67,6 +68,10 @@ export default function HomePage({
     bestSellersSection,
     '/search?sort=best-selling',
   );
+  const customSections =
+    storefrontSetting?.homepage_product_sections
+      .filter((section) => section.fallback_strategy === 'NONE')
+      .sort((left, right) => left.position - right.position) ?? [];
 
   return (
     <main>
@@ -129,6 +134,20 @@ export default function HomePage({
             )}
             {bestSellersHref && <ShopNowButton href={bestSellersHref} />}
           </HomeSection>
+        )}
+
+        {customSections.map(
+          (section) =>
+            section.is_active &&
+            isHomepageSectionAvailable(section) && (
+              <DeferredHomeSection
+                key={section.id}
+                fallback={<div className="min-h-130" />}
+                className="space-y-8"
+              >
+                <CustomProductsSection section={section} />
+              </DeferredHomeSection>
+            ),
         )}
       </HomeSectionGroup>
     </main>

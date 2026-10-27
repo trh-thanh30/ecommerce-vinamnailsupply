@@ -1,10 +1,47 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
+  CreateHomepageProductSectionDto,
   ReplaceHomepageProductSectionProductsDto,
   UpdateHomepageProductSectionDto,
   UpdateHomepageProductSectionSourceDto,
 } from './storefront-setting.dto';
+
+describe('CreateHomepageProductSectionDto', () => {
+  it('accepts a custom manual section', async () => {
+    const dto = Object.assign(new CreateHomepageProductSectionDto(), {
+      title: 'Featured products',
+      selection_mode: 'MANUAL',
+      category_id: null,
+      category_sort: 'LATEST',
+      include_descendants: true,
+      product_limit: 20,
+      is_active: true,
+      selected_product_ids: ['00000000-0000-4000-8000-000000000011'],
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
+  it('rejects the protected default algorithm for custom sections', async () => {
+    const dto = Object.assign(new CreateHomepageProductSectionDto(), {
+      title: 'Featured products',
+      selection_mode: 'DEFAULT_ALGORITHM',
+      category_sort: 'LATEST',
+      include_descendants: true,
+      product_limit: 20,
+      is_active: true,
+      selected_product_ids: [],
+    });
+
+    const errors = await validate(dto);
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ property: 'selection_mode' }),
+      ]),
+    );
+  });
+});
 
 describe('UpdateHomepageProductSectionDto', () => {
   it('accepts the editable system-section fields', async () => {

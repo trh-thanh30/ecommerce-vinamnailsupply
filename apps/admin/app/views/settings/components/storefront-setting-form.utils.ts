@@ -21,15 +21,11 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
       ? setting.homepage_product_sections
       : DEFAULT_HOMEPAGE_PRODUCT_SECTIONS
   )
-    .filter((section) => section.fallback_strategy !== 'NONE')
     .sort((left, right) => left.position - right.position)
     .map((section) => ({
       id: section.id,
       title: section.title,
-      fallback_strategy: section.fallback_strategy as
-        | 'LATEST_PRODUCTS'
-        | 'MOST_VIEWED'
-        | 'BEST_SELLERS',
+      fallback_strategy: section.fallback_strategy,
       selection_mode: section.selection_mode,
       category_id: section.category_id,
       category_sort: section.category_sort,

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const readRepoFile = (...segments) => readFile(path.join(repoRoot, ...segments), 'utf8');
 
-test('homepage uses an ordered manual selection and falls back when it is empty', async () => {
+test('homepage uses an ordered manual selection and keeps an empty manual section empty', async () => {
   const [sectionHook, productApi, homePage, latestSection, mostViewedSection] = await Promise.all([
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'hooks', 'useHomepageSectionProducts.ts'),
     readRepoFile('apps', 'main', 'app', 'api', 'product.api.ts'),
@@ -25,8 +25,9 @@ test('homepage uses an ordered manual selection and falls back when it is empty'
   ]);
 
   assert.match(sectionHook, /selected_product_ids\.slice\(0, section\.product_limit\)/);
-  assert.match(sectionHook, /enabled: !usesManualProducts/);
-  assert.match(sectionHook, /enabled: usesManualProducts/);
+  assert.match(sectionHook, /enabled: !usesManualMode && !usesCategory/);
+  assert.match(sectionHook, /enabled: hasManualProducts/);
+  assert.match(sectionHook, /data: hasManualProducts \? manualProducts\.data : \[\]/);
   assert.match(productApi, /ids\.flatMap/);
   assert.match(homePage, /useHomepageSectionProducts\([\s\S]*bestSellersSection/);
   assert.match(latestSection, /useHomepageSectionProducts\(section/);

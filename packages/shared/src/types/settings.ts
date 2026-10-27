@@ -237,6 +237,17 @@ export type UpdateHomepageProductSectionPayload = Pick<
   'title' | 'product_limit' | 'is_active'
 >;
 
+export type CreateHomepageProductSectionPayload = Pick<
+  HomepageProductSection,
+  | 'title'
+  | 'category_id'
+  | 'category_sort'
+  | 'include_descendants'
+  | 'product_limit'
+  | 'is_active'
+  | 'selected_product_ids'
+> & { selection_mode: 'MANUAL' | 'CATEGORY' };
+
 export interface ReplaceHomepageProductSectionProductsPayload {
   product_ids: string[];
 }

@@ -1,6 +1,8 @@
 'use client';
 
 import {
+  useCreateHomepageProductSection,
+  useDeleteHomepageProductSection,
   useStorefrontSetting,
   useReplaceHomepageProductSectionProducts,
   useUpdateHomepageProductSection,
@@ -18,6 +20,8 @@ export function StorefrontSettingsView() {
   const { data: storefrontSetting, isLoading } = useStorefrontSetting();
   const updateStorefrontSetting = useUpdateStorefrontSetting();
   const updateHomepageProductSection = useUpdateHomepageProductSection();
+  const createHomepageProductSection = useCreateHomepageProductSection();
+  const deleteHomepageProductSection = useDeleteHomepageProductSection();
   const replaceHomepageProductSectionProducts = useReplaceHomepageProductSectionProducts();
   const updateHomepageProductSectionSource = useUpdateHomepageProductSectionSource();
   const toast = useToast();
@@ -25,26 +29,39 @@ export function StorefrontSettingsView() {
   const handleSubmit = async (data: StorefrontSettingFormValues) => {
     try {
       const { homepage_product_sections: sections, ...storefrontPayload } = data;
+      const newSections = sections.filter(
+        (section) =>
+          !storefrontSetting?.homepage_product_sections.some(
+            (candidate) => candidate.id === section.id,
+          ),
+      );
+      const deletedCustomSections =
+        storefrontSetting?.homepage_product_sections.filter(
+          (section) =>
+            section.fallback_strategy === 'NONE' &&
+            !sections.some((candidate) => candidate.id === section.id),
+        ) ?? [];
       const changedSections = sections.filter((section) => {
         const original = storefrontSetting?.homepage_product_sections.find(
           (candidate) => candidate.id === section.id,
         );
 
         return (
-          !original ||
-          original.title !== section.title ||
-          original.product_limit !== section.product_limit ||
-          original.is_active !== section.is_active
+          original &&
+          (original.title !== section.title ||
+            original.product_limit !== section.product_limit ||
+            original.is_active !== section.is_active)
         );
       });
       const sectionsWithChangedProducts = sections.filter((section) => {
         const original = storefrontSetting?.homepage_product_sections.find(
           (candidate) => candidate.id === section.id,
         );
+        if (!original) return false;
+
         return (
           section.selection_mode === 'MANUAL' &&
-          (!original ||
-            original.selection_mode !== 'MANUAL' ||
+          (original.selection_mode !== 'MANUAL' ||
             original.selected_product_ids.join(',') !== section.selected_product_ids.join(','))
         );
       });
@@ -53,8 +70,9 @@ export function StorefrontSettingsView() {
         const original = storefrontSetting?.homepage_product_sections.find(
           (candidate) => candidate.id === section.id,
         );
+        if (!original) return false;
+
         return (
-          !original ||
           original.selection_mode !== section.selection_mode ||
           (section.selection_mode === 'CATEGORY' &&
             (original.category_id !== section.category_id ||
@@ -63,9 +81,25 @@ export function StorefrontSettingsView() {
         );
       });
 
+      await updateStorefrontSetting.mutateAsync(
+        storefrontPayload satisfies UpdateStorefrontSettingPayload,
+      );
+      for (const section of newSections) {
+        await createHomepageProductSection.mutateAsync({
+          title: section.title,
+          selection_mode: section.selection_mode === 'CATEGORY' ? 'CATEGORY' : 'MANUAL',
+          category_id: section.category_id,
+          category_sort: section.category_sort,
+          include_descendants: section.include_descendants,
+          product_limit: section.product_limit,
+          is_active: section.is_active,
+          selected_product_ids: section.selected_product_ids,
+        });
+      }
+
       await Promise.all([
-        updateStorefrontSetting.mutateAsync(
-          storefrontPayload satisfies UpdateStorefrontSettingPayload,
+        ...deletedCustomSections.map((section) =>
+          deleteHomepageProductSection.mutateAsync(section.id),
         ),
         ...changedSections.map((section) =>
           updateHomepageProductSection.mutateAsync({
@@ -107,6 +141,8 @@ export function StorefrontSettingsView() {
   };
   const isPending =
     updateStorefrontSetting.isPending ||
+    createHomepageProductSection.isPending ||
+    deleteHomepageProductSection.isPending ||
     updateHomepageProductSection.isPending ||
     replaceHomepageProductSectionProducts.isPending ||
     updateHomepageProductSectionSource.isPending;

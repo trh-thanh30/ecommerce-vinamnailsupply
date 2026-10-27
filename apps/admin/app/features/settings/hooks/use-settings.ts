@@ -1,4 +1,5 @@
 import type { UpdateInvoiceSettingPayload } from '@repo/shared';
+import type { CreateHomepageProductSectionPayload } from '@repo/shared';
 import type { UpdateHomepageProductSectionPayload } from '@repo/shared';
 import type { ReplaceHomepageProductSectionProductsPayload } from '@repo/shared';
 import type { UpdateHomepageProductSectionSourcePayload } from '@repo/shared';
@@ -29,6 +30,29 @@ export function useUpdateHomepageProductSection() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload: UpdateHomepageProductSectionPayload }) =>
       settingsApi.updateHomepageProductSection(id, payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+    },
+  });
+}
+
+export function useCreateHomepageProductSection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: CreateHomepageProductSectionPayload) =>
+      settingsApi.createHomepageProductSection(payload),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+    },
+  });
+}
+
+export function useDeleteHomepageProductSection() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: settingsApi.deleteHomepageProductSection,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
     },

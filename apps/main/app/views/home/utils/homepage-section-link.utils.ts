@@ -9,7 +9,7 @@ export function isHomepageSectionAvailable(section: HomepageProductSection): boo
 
 export function resolveHomepageSectionActionHref(
   section: HomepageProductSection,
-  fallbackHref: string,
+  fallbackHref?: string,
 ): string | undefined {
   if (section.selection_mode !== 'CATEGORY') return fallbackHref;
   if (!isHomepageSectionAvailable(section) || !section.category) return undefined;

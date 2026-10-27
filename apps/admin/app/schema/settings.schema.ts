@@ -119,7 +119,7 @@ export const storefrontSettingSchema = z.object({
         .object({
           id: z.string().uuid(),
           title: z.string().trim().min(1, 'Section name is required').max(80, 'Too long'),
-          fallback_strategy: z.enum(['LATEST_PRODUCTS', 'MOST_VIEWED', 'BEST_SELLERS']),
+          fallback_strategy: z.enum(['LATEST_PRODUCTS', 'MOST_VIEWED', 'BEST_SELLERS', 'NONE']),
           selection_mode: z.enum(['DEFAULT_ALGORITHM', 'MANUAL', 'CATEGORY']),
           category_id: z.string().uuid().nullable(),
           category_sort: z.enum(['LATEST', 'MOST_VIEWED', 'BEST_SELLERS']),
@@ -129,6 +129,17 @@ export const storefrontSettingSchema = z.object({
           selected_product_ids: z.array(z.string().uuid()).max(60),
         })
         .superRefine((section, context) => {
+          if (
+            section.fallback_strategy === 'NONE' &&
+            section.selection_mode === 'DEFAULT_ALGORITHM'
+          ) {
+            context.addIssue({
+              code: 'custom',
+              path: ['selection_mode'],
+              message: 'Custom sections require manual or category products',
+            });
+          }
+
           if (section.selection_mode === 'CATEGORY' && !section.category_id) {
             context.addIssue({
               code: 'custom',
@@ -138,7 +149,8 @@ export const storefrontSettingSchema = z.object({
           }
         }),
     )
-    .length(3, 'All three system sections are required'),
+    .min(3, 'All three system sections are required')
+    .max(12, 'A maximum of 12 homepage sections is allowed'),
   header_category_ids: z.array(z.string()),
   hero_banners: z.array(
     z.object({

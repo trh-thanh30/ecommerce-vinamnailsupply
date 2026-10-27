@@ -252,6 +252,52 @@ export class UpdateHomepageProductSectionDto {
   is_active?: boolean;
 }
 
+export class CreateHomepageProductSectionDto {
+  @ApiProperty({ minLength: 1, maxLength: 80 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  title: string;
+
+  @ApiProperty({ enum: ['MANUAL', 'CATEGORY'] })
+  @IsIn(['MANUAL', 'CATEGORY'])
+  selection_mode: 'MANUAL' | 'CATEGORY';
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf(
+    (dto: CreateHomepageProductSectionDto) => dto.selection_mode === 'CATEGORY',
+  )
+  @IsDefined()
+  @IsUUID('4')
+  category_id?: string | null;
+
+  @ApiProperty({ enum: homepage_product_section_category_sort })
+  @IsEnum(homepage_product_section_category_sort)
+  category_sort: homepage_product_section_category_sort;
+
+  @ApiProperty()
+  @IsBoolean()
+  include_descendants: boolean;
+
+  @ApiProperty({ minimum: 1, maximum: 60 })
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  product_limit: number;
+
+  @ApiProperty()
+  @IsBoolean()
+  is_active: boolean;
+
+  @ApiProperty({ type: [String], maxItems: 60 })
+  @IsArray()
+  @ArrayMaxSize(60)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  selected_product_ids: string[];
+}
+
 export class ReplaceHomepageProductSectionProductsDto {
   @ApiProperty({ type: [String], maxItems: 60 })
   @IsArray()

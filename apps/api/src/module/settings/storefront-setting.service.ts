@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { asset_type, Prisma, type User } from '@prisma/client';
+import { randomUUID } from 'node:crypto';
 import {
   DEFAULT_STOREFRONT_CAMPAIGN_BANNERS,
   DEFAULT_STOREFRONT_FOOTER_CONFIG,
@@ -17,6 +18,7 @@ import { AssetsService } from 'app/module/assets/assets.service';
 import { AssetAccessTypeDto } from 'app/module/assets/dto/upload-asset.dto';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import {
+  CreateHomepageProductSectionDto,
   ReplaceHomepageProductSectionProductsDto,
   UpdateHomepageProductSectionSourceDto,
   UpdateHomepageProductSectionDto,
@@ -28,6 +30,7 @@ export const DEFAULT_STOREFRONT_SETTING_ID = 'default';
 const STOREFRONT_BANNER_FOLDER = 'storefront-banners';
 const CAMPAIGN_BANNER_COUNT = 2;
 const MINI_BANNER_COUNT = 3;
+const MAX_HOMEPAGE_PRODUCT_SECTIONS = 12;
 
 export const DEFAULT_STOREFRONT_SETTING = {
   id: DEFAULT_STOREFRONT_SETTING_ID,
@@ -225,7 +228,6 @@ export class StorefrontSettingService {
       where: {
         id: sectionId,
         storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
-        fallback_strategy: { not: 'NONE' },
       },
       select: {
         id: true,
@@ -281,6 +283,94 @@ export class StorefrontSettingService {
     };
   }
 
+  async createHomepageProductSection(dto: CreateHomepageProductSectionDto) {
+    const sectionCount = await this.prisma.homepageProductSection.count({
+      where: { storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID },
+    });
+
+    if (sectionCount >= MAX_HOMEPAGE_PRODUCT_SECTIONS) {
+      throw new BadRequestError(
+        `A maximum of ${MAX_HOMEPAGE_PRODUCT_SECTIONS} homepage sections is allowed`,
+      );
+    }
+
+    if (dto.selection_mode === 'CATEGORY') {
+      await this.ensureHomepageCategoryIsAvailable(dto.category_id);
+    } else {
+      await this.ensureHomepageProductsAreAvailable(dto.selected_product_ids);
+    }
+
+    const lastSection = await this.prisma.homepageProductSection.findFirst({
+      where: { storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID },
+      orderBy: { position: 'desc' },
+      select: { position: true },
+    });
+    const id = randomUUID();
+    const selectedProductIds =
+      dto.selection_mode === 'MANUAL' ? dto.selected_product_ids : [];
+
+    const createdSection = await this.prisma.homepageProductSection.create({
+      data: {
+        id,
+        storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
+        key: `custom-${id}`,
+        title: dto.title.trim(),
+        selection_mode: dto.selection_mode,
+        fallback_strategy: 'NONE',
+        category_id: dto.selection_mode === 'CATEGORY' ? dto.category_id : null,
+        category_sort: dto.category_sort,
+        include_descendants: dto.include_descendants,
+        product_limit: dto.product_limit,
+        is_active: dto.is_active,
+        position: (lastSection?.position ?? -1) + 1,
+        selected_products: {
+          create: selectedProductIds.map((productId, position) => ({
+            product_id: productId,
+            position,
+          })),
+        },
+      },
+      include: {
+        selected_products: {
+          orderBy: { position: 'asc' },
+          select: { product_id: true },
+        },
+      },
+    });
+
+    await this.revalidateStorefrontSettingCache();
+
+    const { selected_products, ...result } = createdSection;
+    return {
+      ...result,
+      selected_product_ids: selected_products.map(
+        ({ product_id }) => product_id,
+      ),
+    };
+  }
+
+  async deleteHomepageProductSection(sectionId: string) {
+    const section = await this.prisma.homepageProductSection.findFirst({
+      where: {
+        id: sectionId,
+        storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
+        fallback_strategy: 'NONE',
+      },
+      select: { id: true },
+    });
+
+    if (!section) {
+      throw new NotFoundError('Custom homepage product section not found');
+    }
+
+    await this.prisma.homepageProductSection.delete({
+      where: { id: section.id },
+    });
+    await this.revalidateStorefrontSettingCache();
+
+    return { id: section.id };
+  }
+
   async replaceHomepageProductSectionProducts(
     sectionId: string,
     dto: ReplaceHomepageProductSectionProductsDto,
@@ -289,27 +379,15 @@ export class StorefrontSettingService {
       where: {
         id: sectionId,
         storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
-        fallback_strategy: { not: 'NONE' },
       },
-      select: { id: true },
+      select: { id: true, fallback_strategy: true },
     });
 
     if (!section) {
       throw new NotFoundError('Homepage product section not found');
     }
 
-    if (dto.product_ids.length > 0) {
-      const availableProductCount = await this.prisma.product.count({
-        where: {
-          id: { in: dto.product_ids },
-          is_deleted: false,
-        },
-      });
-
-      if (availableProductCount !== dto.product_ids.length) {
-        throw new BadRequestError('One or more selected products do not exist');
-      }
-    }
+    await this.ensureHomepageProductsAreAvailable(dto.product_ids);
 
     const updatedSection = await this.prisma.$transaction(async (tx) => {
       await tx.homepageProductSectionProduct.deleteMany({
@@ -330,7 +408,10 @@ export class StorefrontSettingService {
         where: { id: section.id },
         data: {
           selection_mode:
-            dto.product_ids.length > 0 ? 'MANUAL' : 'DEFAULT_ALGORITHM',
+            dto.product_ids.length > 0 || section.fallback_strategy === 'NONE'
+              ? 'MANUAL'
+              : 'DEFAULT_ALGORITHM',
+          category_id: null,
         },
         include: {
           selected_products: {
@@ -360,28 +441,25 @@ export class StorefrontSettingService {
       where: {
         id: sectionId,
         storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
-        fallback_strategy: { not: 'NONE' },
       },
-      select: { id: true },
+      select: { id: true, fallback_strategy: true },
     });
 
     if (!section) {
       throw new NotFoundError('Homepage product section not found');
     }
 
-    if (dto.selection_mode === 'CATEGORY') {
-      const category = await this.prisma.category.findFirst({
-        where: {
-          id: dto.category_id,
-          is_active: true,
-          is_deleted: false,
-        },
-        select: { id: true },
-      });
+    if (
+      section.fallback_strategy === 'NONE' &&
+      dto.selection_mode === 'DEFAULT_ALGORITHM'
+    ) {
+      throw new BadRequestError(
+        'Custom homepage sections must use manual or category products',
+      );
+    }
 
-      if (!category) {
-        throw new BadRequestError('Selected category is unavailable');
-      }
+    if (dto.selection_mode === 'CATEGORY') {
+      await this.ensureHomepageCategoryIsAvailable(dto.category_id);
     }
 
     const updatedSection = await this.prisma.homepageProductSection.update({
@@ -415,6 +493,40 @@ export class StorefrontSettingService {
         ({ product_id }) => product_id,
       ),
     };
+  }
+
+  private async ensureHomepageCategoryIsAvailable(categoryId?: string | null) {
+    if (!categoryId) {
+      throw new BadRequestError('Select a category');
+    }
+
+    const category = await this.prisma.category.findFirst({
+      where: {
+        id: categoryId,
+        is_active: true,
+        is_deleted: false,
+      },
+      select: { id: true },
+    });
+
+    if (!category) {
+      throw new BadRequestError('Selected category is unavailable');
+    }
+  }
+
+  private async ensureHomepageProductsAreAvailable(productIds: string[]) {
+    if (productIds.length === 0) return;
+
+    const availableProductCount = await this.prisma.product.count({
+      where: {
+        id: { in: productIds },
+        is_deleted: false,
+      },
+    });
+
+    if (availableProductCount !== productIds.length) {
+      throw new BadRequestError('One or more selected products do not exist');
+    }
   }
 
   private async syncLegacyHomepageProductLimits(
