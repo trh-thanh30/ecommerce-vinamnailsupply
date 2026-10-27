@@ -19,6 +19,7 @@ import {
   type OrderStatus,
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@repo/ui/tooltip';
 import { cn } from '@repo/ui/lib/utils';
 import { Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
@@ -144,16 +145,52 @@ export function OrderListView() {
       ),
     },
     {
-      header: 'Items',
+      header: 'Products',
       accessorKey: 'items',
-      className: 'text-center',
-      cell: (order) => (
-        <div className="flex items-center justify-center w-full">
-          <Badge variant="secondary" className="min-w-6 justify-center">
-            {order.items?.length || 0}
-          </Badge>
-        </div>
-      ),
+      cell: (order) => {
+        const items = order.items ?? [];
+        if (!items.length) return <span className="text-muted-foreground">—</span>;
+        const hiddenItems = items.slice(2);
+
+        return (
+          <TooltipProvider delayDuration={250}>
+            <div className="flex w-64 flex-col items-start gap-1.5">
+              {items.slice(0, 2).map((item) => (
+                <Tooltip key={item.id}>
+                  <TooltipTrigger asChild>
+                    <Badge variant="info" className="max-w-full cursor-help" tabIndex={0}>
+                      <span className="truncate">{item.name}</span>
+                    </Badge>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-80 break-words">{item.name}</TooltipContent>
+                </Tooltip>
+              ))}
+              {hiddenItems.length > 0 ? (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={`${hiddenItems.length} more products`}
+                      className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
+                    >
+                      <Badge variant="secondary">+{hiddenItems.length}</Badge>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent className="max-w-80">
+                    <ul className="space-y-1">
+                      {hiddenItems.map((item) => (
+                        <li key={item.id} className="break-words">
+                          {item.name}
+                        </li>
+                      ))}
+                    </ul>
+                  </TooltipContent>
+                </Tooltip>
+              ) : null}
+            </div>
+          </TooltipProvider>
+        );
+      },
     },
     {
       header: 'Total',
