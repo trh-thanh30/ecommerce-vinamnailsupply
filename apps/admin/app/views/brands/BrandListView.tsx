@@ -147,12 +147,12 @@ export function BrandListView() {
               // eslint-disable-next-line @next/next/no-img-element
               <img src={brand.logo_url} alt={brand.name} className="h-10 w-10 object-cover" />
             ) : (
-              <ImageIcon className="h-5 w-5 text-muted-foreground" />
+              <ImageIcon className="h-5 w-5 text-foreground/70" />
             )}
           </div>
           <Link
             href={`/brands/${brand.id}`}
-            className="font-medium whitespace-nowrap hover:underline text-primary"
+            className="font-medium whitespace-nowrap hover:underline text-foreground"
           >
             {brand.name}
           </Link>
@@ -163,9 +163,7 @@ export function BrandListView() {
       header: 'Slug',
       accessorKey: 'slug',
       sortable: true,
-      cell: (brand) => (
-        <span className="text-muted-foreground font-mono text-xs">{brand.slug}</span>
-      ),
+      cell: (brand) => <span className="text-foreground/70 font-mono text-xs">{brand.slug}</span>,
     },
     {
       header: 'Status',

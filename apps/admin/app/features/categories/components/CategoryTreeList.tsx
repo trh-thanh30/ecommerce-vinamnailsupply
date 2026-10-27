@@ -57,7 +57,7 @@ function CategoryTreeItem({ category, level }: CategoryTreeItemProps) {
     <>
       <div
         className={cn(
-          'grid grid-cols-12 gap-4 px-4 py-3 items-center hover:bg-muted/30 transition-colors',
+          'grid grid-cols-12 gap-4 px-4 py-3 items-center font-normal text-foreground/70 hover:bg-muted/30 transition-colors',
           level > 0 && 'bg-background/20',
         )}
       >
@@ -82,10 +82,7 @@ function CategoryTreeItem({ category, level }: CategoryTreeItemProps) {
             />
             <Link
               href={`/categories/${category.id}`}
-              className={cn(
-                'hover:underline truncate text-sm',
-                level === 0 ? 'font-semibold' : 'font-medium',
-              )}
+              className="hover:underline truncate text-sm font-medium text-foreground"
             >
               {category.name}
             </Link>

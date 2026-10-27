@@ -1,6 +1,6 @@
 'use client';
 
-import { NativeTable } from '@/app/components/data-table/Table';
+import { NativeTable, TableCell } from '@/app/components/data-table/Table';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -419,7 +419,7 @@ export function ProductListView() {
         const hasChildren = product.variants && product.variants.length > 0;
         return hasChildren ? (
           <div className="flex items-center justify-center">
-            <ChevronRight className="h-4 w-4 text-muted-foreground group-data-[state=expanded]:rotate-90 transition-transform" />
+            <ChevronRight className="h-4 w-4 text-foreground/70 group-data-[state=expanded]:rotate-90 transition-transform" />
           </div>
         ) : null;
       },
@@ -447,7 +447,7 @@ export function ProductListView() {
             </div>
             <Link
               href={`/products/details/${product.slug}`}
-              className="font-medium whitespace-nowrap hover:underline text-primary"
+              className="font-medium whitespace-nowrap hover:underline text-foreground"
             >
               {product.name}
             </Link>
@@ -460,7 +460,7 @@ export function ProductListView() {
       accessorKey: 'sku',
       sortable: true,
       cell: (product) => (
-        <span className="text-muted-foreground font-semibold text-xs">{product.sku ?? '—'}</span>
+        <span className="text-foreground/70 font-normal text-xs">{product.sku ?? '—'}</span>
       ),
     },
     {
@@ -468,7 +468,7 @@ export function ProductListView() {
       accessorKey: 'category.name',
       sortable: false,
       cell: (product) => (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-foreground/70">
           {product?.category_name ?? <span className="text-xs">No category in the product</span>}
         </span>
       ),
@@ -478,7 +478,7 @@ export function ProductListView() {
       accessorKey: 'brand.name',
       sortable: false,
       cell: (product) => (
-        <span className="text-xs text-muted-foreground">
+        <span className="text-xs text-foreground/70">
           {product?.brand_name ?? <span className="text-xs">No brand in the product</span>}
         </span>
       ),
@@ -489,11 +489,11 @@ export function ProductListView() {
       sortable: false,
       cell: (product) =>
         product?.tags?.length ? (
-          <span className="text-xs text-muted-foreground">
+          <span className="text-xs text-foreground/70">
             {product.tags.map((tag) => tag.name).join(', ')}
           </span>
         ) : (
-          <span className="text-xs text-muted-foreground">No tags</span>
+          <span className="text-xs text-foreground/70">No tags</span>
         ),
     },
     {
@@ -505,7 +505,7 @@ export function ProductListView() {
 
         return (
           <div className="flex flex-col">
-            <span className="font-semibold">{productPrice.label}</span>
+            <span className="font-semibold text-foreground">{productPrice.label}</span>
             <span className="text-[10px] font-medium text-muted-foreground">
               {productPrice.caption}
             </span>
@@ -524,7 +524,7 @@ export function ProductListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (product) => (
-        <span className="text-muted-foreground font-normal text-xs">
+        <span className="text-foreground/70 font-normal text-xs">
           {formatDate(product.created_at, { showTime: true })}
         </span>
       ),
@@ -590,23 +590,25 @@ export function ProductListView() {
                 <tbody>
                   {variants.map((variant) => (
                     <tr key={variant.id} className="border-b last:border-0 hover:bg-muted/30">
-                      <td className="p-4 py-2 align-middle font-medium">{variant.name}</td>
-                      <td className="p-4 py-2 align-middle text-muted-foreground text-xs font-mono">
+                      <TableCell className="p-4 py-2 align-middle font-medium text-foreground">
+                        {variant.name}
+                      </TableCell>
+                      <TableCell className="p-4 py-2 align-middle text-foreground/70 text-xs font-mono">
                         {variant.sku}
-                      </td>
-                      <td className="p-4 py-2 align-middle font-semibold">
+                      </TableCell>
+                      <TableCell className="p-4 py-2 align-middle font-semibold text-foreground">
                         ${Number(variant.price).toFixed(2)}
-                      </td>
-                      <td className="p-4 py-2 align-middle">
+                      </TableCell>
+                      <TableCell className="p-4 py-2 align-middle">
                         <span
-                          className={`font-semibold ${variant.quantity <= variant.min_quantity ? 'text-destructive' : 'text-gray-900-600'}`}
+                          className={`font-normal ${variant.quantity <= variant.min_quantity ? 'text-destructive' : 'text-foreground/70'}`}
                         >
                           {variant.quantity || 0}
                         </span>
-                      </td>
-                      <td className="p-4 py-2 align-middle">
+                      </TableCell>
+                      <TableCell className="p-4 py-2 align-middle">
                         <ProductStatusBadge status={variant.is_active ? 'ACTIVE' : 'INACTIVE'} />
-                      </td>
+                      </TableCell>
                     </tr>
                   ))}
                 </tbody>

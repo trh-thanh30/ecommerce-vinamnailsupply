@@ -174,23 +174,23 @@ export function VatCategoryListView() {
       accessorKey: 'name',
       cell: (item) => (
         <div className="min-w-0">
-          <Link href={`/vat/${item.id}`} className="font-medium text-primary hover:underline">
+          <Link href={`/vat/${item.id}`} className="font-medium text-foreground hover:underline">
             {item.name}
           </Link>
-          <p className="mt-1 font-mono text-xs text-muted-foreground">{item.code}</p>
+          <p className="mt-1 font-mono text-xs text-foreground/70">{item.code}</p>
         </div>
       ),
     },
     {
       header: 'Rate',
       accessorKey: 'rate',
-      cell: (item) => <span className="font-semibold">{Number(item.rate).toFixed(2)}%</span>,
+      cell: (item) => <span className="font-normal">{Number(item.rate).toFixed(2)}%</span>,
     },
     {
       header: 'Products',
       accessorKey: '_count.products',
       cell: (item) => (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-normal text-foreground/70">
           {getProductCount(item).toLocaleString()}
         </span>
       ),
@@ -211,7 +211,7 @@ export function VatCategoryListView() {
       header: 'Updated',
       accessorKey: 'updated_at',
       cell: (item) => (
-        <span className="text-xs font-normal text-muted-foreground">
+        <span className="text-xs font-normal text-foreground/70">
           {item.updated_at ? formatDate(String(item.updated_at), { showTime: true }) : '—'}
         </span>
       ),

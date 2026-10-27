@@ -188,7 +188,7 @@ test('recent orders use shared status badges and lighter table typography', () =
   assert.ok(table.includes('<RecentOrderStatus status={order.status} />'));
   assert.ok(!orders.includes('data-variant={config.variant}'));
   assert.ok(!/tracking-\[0.16em\]|font-mono text-sm font-bold/.test(table));
-  assert.ok(table.includes('font-medium tabular-nums'));
+  assert.ok(table.includes('font-normal tabular-nums'));
   assert.ok(orders.includes('useRecentOrders(5)'));
 });
 

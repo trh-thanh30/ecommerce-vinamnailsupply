@@ -72,7 +72,7 @@ const refundedItemColumns: Column<OrderRefundItem>[] = [
           )}
         </div>
         <span
-          className="block max-w-72 truncate text-sm font-medium"
+          className="block max-w-72 truncate text-sm font-medium text-foreground"
           title={item.order_item?.name ?? item.order_item_id}
         >
           {item.order_item?.name ?? item.order_item_id}
@@ -92,7 +92,7 @@ const refundedItemColumns: Column<OrderRefundItem>[] = [
     accessorKey: 'quantity',
     className: 'text-center',
     cell: (item) => (
-      <span className="text-sm font-medium tabular-nums">
+      <span className="text-sm font-medium tabular-nums text-foreground">
         {item.quantity}
         {item.order_item ? ` of ${item.order_item.quantity}` : ''}
       </span>
@@ -103,7 +103,7 @@ const refundedItemColumns: Column<OrderRefundItem>[] = [
     accessorKey: 'refund_amount',
     className: 'text-right',
     cell: (item) => (
-      <span className="text-sm font-semibold tabular-nums">
+      <span className="text-sm font-semibold tabular-nums text-foreground">
         {formatCurrency(item.refund_amount)}
       </span>
     ),
@@ -130,7 +130,7 @@ const refundedItemColumns: Column<OrderRefundItem>[] = [
     header: 'Inventory',
     accessorKey: 'return_to_inventory',
     cell: (item) => (
-      <span className="text-xs font-medium">
+      <span className="text-xs font-medium text-foreground">
         {item.return_to_inventory ? `Restock x${item.restock_quantity}` : 'No restock'}
       </span>
     ),

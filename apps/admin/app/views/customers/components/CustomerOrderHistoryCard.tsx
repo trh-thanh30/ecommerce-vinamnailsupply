@@ -57,7 +57,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
       header: 'Order Code',
       accessorKey: 'order_code',
       cell: (order) => (
-        <span className="font-mono text-xs font-semibold uppercase">
+        <span className="text-xs font-medium uppercase text-foreground">
           #{resolveOrderDisplayNumber(order)}
         </span>
       ),
@@ -67,7 +67,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
       accessorKey: 'invoice_number',
       cell: (order) => (
         <span
-          className="inline-block max-w-40 truncate align-bottom font-mono text-xs font-semibold uppercase"
+          className="inline-block max-w-40 truncate align-bottom text-xs font-medium uppercase text-foreground"
           title={resolveInvoiceNumber(order.invoice_number)}
         >
           {resolveInvoiceNumber(order.invoice_number)}
@@ -87,10 +87,10 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
 
         return (
           <div className="max-w-sm">
-            <p className="line-clamp-2 text-sm font-medium">
+            <p className="line-clamp-2 text-sm font-medium text-foreground">
               {itemNames.length ? itemNames.join(', ') : 'No items'}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">{order.items?.length || 0} item(s)</p>
+            <p className="mt-1 text-xs text-foreground/70">{order.items?.length || 0} item(s)</p>
           </div>
         );
       },
@@ -98,6 +98,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
     {
       header: 'Total',
       accessorKey: 'total_amount',
+      className: 'text-foreground',
       cell: (order) => Number(order.total_amount).toLocaleString(),
     },
     {

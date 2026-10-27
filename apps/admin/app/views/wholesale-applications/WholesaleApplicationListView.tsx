@@ -321,8 +321,10 @@ export function WholesaleApplicationListView() {
       sortable: true,
       cell: (application) => (
         <div className="max-w-72 space-y-1">
-          <p className="truncate text-sm font-semibold">{application.business_name}</p>
-          <p className="truncate text-xs text-muted-foreground">{application.message || 'N/A'}</p>
+          <p className="truncate text-sm font-medium text-foreground">
+            {application.business_name}
+          </p>
+          <p className="truncate text-xs text-foreground/70">{application.message || 'N/A'}</p>
         </div>
       ),
     },
@@ -331,10 +333,10 @@ export function WholesaleApplicationListView() {
       accessorKey: 'full_name',
       cell: (application) => (
         <div className="max-w-56 space-y-1">
-          <p className="truncate text-sm font-semibold">{application.full_name}</p>
-          <p className="truncate text-xs text-muted-foreground">{application.email}</p>
-          <p className="truncate text-xs text-muted-foreground">{application.postcode}</p>
-          <p className="truncate text-xs text-muted-foreground">{application.address}</p>
+          <p className="truncate text-sm font-medium text-foreground">{application.full_name}</p>
+          <p className="truncate text-xs text-foreground/70">{application.email}</p>
+          <p className="truncate text-xs text-foreground/70">{application.postcode}</p>
+          <p className="truncate text-xs text-foreground/70">{application.address}</p>
         </div>
       ),
     },
@@ -348,9 +350,9 @@ export function WholesaleApplicationListView() {
       accessorKey: 'customer',
       cell: (application) =>
         application.customer ? (
-          <p className="text-sm font-semibold">{application.customer.username}</p>
+          <p className="text-sm font-medium text-foreground">{application.customer.username}</p>
         ) : (
-          <span className="text-sm text-muted-foreground">Guest submission</span>
+          <span className="text-sm text-foreground/70">Guest submission</span>
         ),
     },
     {
@@ -362,7 +364,7 @@ export function WholesaleApplicationListView() {
             {application.customer.user?.is_verified ? 'Verified' : 'Unverified'}
           </Badge>
         ) : (
-          <span className="text-sm text-muted-foreground">Guest submission</span>
+          <span className="text-sm text-foreground/70">Guest submission</span>
         ),
     },
     {
@@ -374,7 +376,7 @@ export function WholesaleApplicationListView() {
             {application.customer.customer_tier}
           </Badge>
         ) : (
-          <span className="text-sm text-muted-foreground">Guest submission</span>
+          <span className="text-sm text-foreground/70">Guest submission</span>
         ),
     },
     {
@@ -384,7 +386,7 @@ export function WholesaleApplicationListView() {
       cell: (application) => (
         <div className="space-y-1 text-xs">
           <p className="font-normal">{formatDate(application.created_at, { showTime: false })}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-foreground/70">
             {formatDate(application.created_at, { showTime: true }).split(' ')[1]}
           </p>
         </div>
@@ -401,9 +403,9 @@ export function WholesaleApplicationListView() {
       className: 'text-right',
       cell: (application) =>
         application.status !== 'PENDING' ? (
-          <span className="text-xs text-muted-foreground">Reviewed</span>
+          <span className="text-xs text-foreground/70">Reviewed</span>
         ) : !canReview ? (
-          <span className="text-xs text-muted-foreground">Admin only</span>
+          <span className="text-xs text-foreground/70">Admin only</span>
         ) : (
           <DesktopTableActions
             label="Wholesale application actions"

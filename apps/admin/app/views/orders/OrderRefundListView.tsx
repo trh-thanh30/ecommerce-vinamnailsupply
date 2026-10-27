@@ -82,7 +82,7 @@ export function OrderRefundListView() {
       cell: (refund) => (
         <Link
           href={`/order-refunds/${refund.order_refund_code}`}
-          className="font-mono text-sm font-semibold text-primary hover:underline"
+          className="text-sm font-medium text-foreground hover:underline"
         >
           #{refund.order_refund_code}
         </Link>
@@ -94,7 +94,7 @@ export function OrderRefundListView() {
       cell: (refund) => (
         <Link
           href={`/orders/${refund.order?.order_code}`}
-          className="font-mono text-sm font-semibold text-primary hover:underline"
+          className="text-sm font-medium text-foreground hover:underline"
         >
           #{refund.order ? resolveOrderDisplayNumber(refund.order) : refund.order_id}
         </Link>
@@ -105,7 +105,7 @@ export function OrderRefundListView() {
       accessorKey: 'order.invoice_number',
       cell: (refund) => (
         <span
-          className="inline-block max-w-40 truncate align-bottom font-mono text-sm font-semibold uppercase"
+          className="inline-block max-w-40 truncate align-bottom text-sm font-medium uppercase text-foreground"
           title={resolveInvoiceNumber(refund.order?.invoice_number)}
         >
           {resolveInvoiceNumber(refund.order?.invoice_number)}
@@ -123,7 +123,7 @@ export function OrderRefundListView() {
       accessorKey: 'refund_amount',
       sortable: true,
       cell: (refund) => (
-        <span className="font-medium text-emerald-700">
+        <span className="font-normal text-emerald-700">
           £{Number(refund.refund_amount).toFixed(2)}
         </span>
       ),
@@ -138,7 +138,7 @@ export function OrderRefundListView() {
       header: 'Reason',
       accessorKey: 'reason',
       cell: (refund) => (
-        <span className="line-clamp-2 max-w-72 text-sm text-muted-foreground">{refund.reason}</span>
+        <span className="line-clamp-2 max-w-72 text-sm text-foreground/70">{refund.reason}</span>
       ),
     },
     {

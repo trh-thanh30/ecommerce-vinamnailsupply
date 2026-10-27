@@ -239,7 +239,7 @@ export function ReviewReportListView() {
       cell: (report) => (
         <div className="max-w-96 space-y-1">
           <ReasonBadge reason={report.reason} />
-          <p className="line-clamp-2 text-sm font-medium">
+          <p className="line-clamp-2 text-sm font-normal">
             {report.description || 'No description'}
           </p>
         </div>
@@ -250,10 +250,10 @@ export function ReviewReportListView() {
       accessorKey: 'review',
       cell: (report) => (
         <div className="max-w-72 space-y-1">
-          <p className="truncate text-sm font-semibold">
+          <p className="truncate text-sm font-medium text-foreground">
             {report.review?.title || 'Untitled review'}
           </p>
-          <p className="line-clamp-1 text-xs text-muted-foreground">
+          <p className="line-clamp-1 text-xs text-foreground/70">
             {report.review?.content || 'N/A'}
           </p>
         </div>
@@ -266,12 +266,12 @@ export function ReviewReportListView() {
         report.review?.product?.slug ? (
           <Link
             href={`/products/details/${report.review.product.slug}`}
-            className="block max-w-56 truncate text-sm font-semibold text-primary hover:underline"
+            className="block max-w-56 truncate text-sm font-medium text-foreground hover:underline"
           >
             {report.review.product.name}
           </Link>
         ) : (
-          <span className="text-sm text-muted-foreground">N/A</span>
+          <span className="text-sm text-foreground/70">N/A</span>
         ),
     },
     {
@@ -279,12 +279,10 @@ export function ReviewReportListView() {
       accessorKey: 'reporter',
       cell: (report) => (
         <div className="max-w-52 space-y-1">
-          <p className="truncate text-sm font-semibold">
+          <p className="truncate text-sm font-medium text-foreground">
             {report.reporter?.full_name || report.reporter?.username || 'N/A'}
           </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {report.reporter?.email || 'N/A'}
-          </p>
+          <p className="truncate text-xs text-foreground/70">{report.reporter?.email || 'N/A'}</p>
         </div>
       ),
     },
@@ -294,7 +292,7 @@ export function ReviewReportListView() {
       cell: (report) => (
         <div className="space-y-1 text-xs">
           <p className="font-normal">{formatDate(report.created_at, { showTime: false })}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-foreground/70">
             {formatDate(report.created_at, { showTime: true }).split(' ')[1]}
           </p>
         </div>
@@ -315,7 +313,7 @@ export function ReviewReportListView() {
       className: 'text-right',
       cell: (report) =>
         report.status !== 'PENDING' ? (
-          <span className="text-xs text-muted-foreground">No actions</span>
+          <span className="text-xs text-foreground/70">No actions</span>
         ) : (
           <DesktopTableActions
             label="Report actions"

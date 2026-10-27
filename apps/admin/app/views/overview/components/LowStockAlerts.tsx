@@ -1,13 +1,13 @@
 'use client';
 
-import { Table } from '@/app/components/data-table/Table';
+import { Table, TableCell } from '@/app/components/data-table/Table';
 import Link from 'next/link';
 import { AlertCircle, AlertTriangle, ArrowRight } from 'lucide-react';
 import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { useLowStock } from '../../../features/dashboard/hooks/use-dashboard';
 
 export function LowStockAlerts() {
@@ -121,15 +121,15 @@ export function LowStockAlerts() {
                       >
                         <TableCell className="pl-6 py-4">
                           <div className="flex flex-col">
-                            <span className="text-sm font-semibold">{product.name}</span>
-                            <span className="mt-1 text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                            <span className="text-sm font-medium text-foreground">
+                              {product.name}
+                            </span>
+                            <span className="mt-1 text-[10px] font-mono uppercase tracking-[0.16em] text-foreground/70">
                               {product.sku ?? 'NO-SKU'}
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell className="py-4 text-sm font-semibold">
-                          {product.stock}
-                        </TableCell>
+                        <TableCell className="py-4 text-sm font-normal">{product.stock}</TableCell>
                         <TableCell className="pr-6 py-4 text-right">
                           <Badge
                             variant={isOut ? 'error' : 'warning'}

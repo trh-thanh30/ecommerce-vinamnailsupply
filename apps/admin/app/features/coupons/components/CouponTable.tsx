@@ -62,9 +62,9 @@ export function CouponTable() {
             <div className="h-8 w-8 rounded bg-muted flex items-center justify-center shrink-0">
               <Tag className="h-4 w-4 text-foreground" />
             </div>
-            <div className="flex flex-col">
-              <span className="font-semibold text-primary font-mono">{coupon.code}</span>
-              <span className="text-xs text-muted-foreground">{coupon.name}</span>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-foreground">{coupon.code}</span>
+              <span className="text-xs text-foreground/70">{coupon.name}</span>
             </div>
           </div>
         ),
@@ -121,7 +121,7 @@ export function CouponTable() {
         accessorKey: 'usage_count',
         cell: (coupon) => (
           <div className="flex flex-col">
-            <span className="text-sm font-medium">
+            <span className="text-sm font-normal">
               {coupon.usage_count} / {coupon.usage_limit ?? '∞'}
             </span>
             <div className="w-16 h-1 bg-muted rounded-full mt-1 overflow-hidden">
@@ -148,7 +148,7 @@ export function CouponTable() {
       {
         header: 'Date Range',
         cell: (coupon) => (
-          <div className="flex flex-col text-xs text-muted-foreground">
+          <div className="flex flex-col text-xs text-foreground/70">
             <span>S: {coupon.start_at ? formatDate(coupon.start_at) : 'N/A'}</span>
             <span>E: {coupon.end_at ? formatDate(coupon.end_at) : 'N/A'}</span>
           </div>

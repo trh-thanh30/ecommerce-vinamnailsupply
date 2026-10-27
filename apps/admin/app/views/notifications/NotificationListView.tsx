@@ -112,8 +112,8 @@ export function NotificationListView() {
       accessorKey: 'title',
       cell: (notification) => (
         <div className="max-w-80 space-y-1">
-          <p className="truncate text-sm font-semibold">{notification.title}</p>
-          <p className="line-clamp-2 text-xs text-muted-foreground">
+          <p className="truncate text-sm font-medium text-foreground">{notification.title}</p>
+          <p className="line-clamp-2 text-xs text-foreground/70">
             {getNotificationContentText(notification.content)}
           </p>
         </div>
@@ -123,7 +123,7 @@ export function NotificationListView() {
       header: 'Type',
       accessorKey: 'type',
       cell: (notification) => (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-normal text-foreground/70">
           {getNotificationTypeLabel(notification.type)}
         </span>
       ),
@@ -144,7 +144,7 @@ export function NotificationListView() {
       cell: (notification) => (
         <div className="space-y-1">
           <DeliveryBadge status={notification.delivery_status} />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-foreground/70">
             {notification._count?.recipients ?? 0} recipients
           </p>
         </div>
@@ -156,7 +156,7 @@ export function NotificationListView() {
       cell: (notification) => (
         <div className="space-y-1 text-xs">
           <p className="font-normal">{formatDate(notification.created_at, { showTime: false })}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-foreground/70">
             {formatDate(notification.created_at, { showTime: true }).split(' ')[1]}
           </p>
         </div>

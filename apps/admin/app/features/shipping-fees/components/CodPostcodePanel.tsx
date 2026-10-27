@@ -234,7 +234,7 @@ export function CodPostcodePanel() {
           </form>
 
           <div className="min-w-0 overflow-hidden rounded-xl border border-border/70">
-            <div className="hidden grid-cols-[90px_minmax(0,1fr)_80px_88px] gap-3 border-b bg-muted/40 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid">
+            <div className="hidden grid-cols-[90px_minmax(0,1fr)_80px_88px] gap-3 border-b bg-muted/40 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground md:grid">
               <span>Pattern</span>
               <span>Location</span>
               <span>Status</span>
@@ -256,13 +256,13 @@ export function CodPostcodePanel() {
               postcodes.map((postcode) => (
                 <div
                   key={postcode.id}
-                  className="grid min-w-0 items-center gap-3 border-b px-3 py-3 last:border-b-0 md:grid-cols-[90px_minmax(0,1fr)_80px_88px] md:px-4"
+                  className="grid min-w-0 items-center gap-3 border-b px-3 py-3 last:border-b-0 md:grid-cols-[90px_minmax(0,1fr)_80px_88px] md:px-4 md:font-normal md:text-foreground/70"
                 >
                   <div className="flex min-w-0 flex-col items-start gap-1 md:contents">
-                    <span className="font-mono text-sm font-semibold">
+                    <span className="font-mono text-sm font-semibold md:font-sans md:font-medium md:text-foreground">
                       {postcode.postcode_pattern}
                     </span>
-                    <span className="min-w-0 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                    <span className="min-w-0 text-xs leading-5 text-muted-foreground md:text-foreground/70 [overflow-wrap:anywhere]">
                       {postcode.display_name || 'Manually added'}
                     </span>
                     <span

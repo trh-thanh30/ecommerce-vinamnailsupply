@@ -220,8 +220,10 @@ export function ReviewListView() {
           <div className="flex items-center gap-2">
             <RatingStars rating={review.rating} />
           </div>
-          <p className="truncate text-sm font-semibold">{review.title || 'Untitled review'}</p>
-          <p className="line-clamp-2 text-xs text-muted-foreground">{review.content || 'N/A'}</p>
+          <p className="truncate text-sm font-medium text-foreground">
+            {review.title || 'Untitled review'}
+          </p>
+          <p className="line-clamp-2 text-xs text-foreground/70">{review.content || 'N/A'}</p>
         </div>
       ),
     },
@@ -233,16 +235,16 @@ export function ReviewListView() {
           {review.product?.slug ? (
             <Link
               href={`/products/details/${review.product.slug}`}
-              className="block truncate text-sm font-semibold text-primary hover:underline"
+              className="block truncate text-sm font-medium text-foreground hover:underline"
             >
               {review.product.name}
             </Link>
           ) : (
-            <p className="truncate text-sm font-semibold">{review.product?.name ?? 'N/A'}</p>
+            <p className="truncate text-sm font-medium text-foreground">
+              {review.product?.name ?? 'N/A'}
+            </p>
           )}
-          <p className="truncate text-xs text-muted-foreground">
-            {review.product?.sku ?? 'No SKU'}
-          </p>
+          <p className="truncate text-xs text-foreground/70">{review.product?.sku ?? 'No SKU'}</p>
         </div>
       ),
     },
@@ -251,10 +253,10 @@ export function ReviewListView() {
       accessorKey: 'customer',
       cell: (review) => (
         <div className="max-w-52 space-y-1">
-          <p className="truncate text-sm font-semibold">{review.customer?.username ?? 'N/A'}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {review.customer?.email ?? 'N/A'}
+          <p className="truncate text-sm font-medium text-foreground">
+            {review.customer?.username ?? 'N/A'}
           </p>
+          <p className="truncate text-xs text-foreground/70">{review.customer?.email ?? 'N/A'}</p>
         </div>
       ),
     },
@@ -270,7 +272,7 @@ export function ReviewListView() {
       cell: (review) => (
         <div className="space-y-1 text-xs">
           <p className="font-normal">{formatDate(review.created_at, { showTime: false })}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-foreground/70">
             {formatDate(review.created_at, { showTime: true }).split(' ')[1]}
           </p>
         </div>

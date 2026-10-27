@@ -461,7 +461,9 @@ export function PreviewTable({
       {
         header: 'Product',
         className: 'min-w-[220px] font-medium',
-        cell: (item) => item.product.name || 'Unnamed',
+        cell: (item) => (
+          <span className="font-medium text-foreground">{item.product.name || 'Unnamed'}</span>
+        ),
       },
       {
         header: 'SKU',

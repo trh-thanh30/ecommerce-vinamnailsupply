@@ -1,14 +1,13 @@
 'use client';
 
 import { Badge } from '@/app/components/Badge';
-
-import { Table } from '@/app/components/data-table/Table';
+import { Table, TableCell } from '@/app/components/data-table/Table';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { useRecentOrders } from '../../../features/dashboard/hooks/use-dashboard';
 import { formatCurrency, formatDate } from '@repo/shared';
 import { statusConfig } from '../../../features/orders/components/OrderStatusBadge';
@@ -149,12 +148,12 @@ export function RecentOrders() {
                       <TableRow key={order.id} className="transition-colors hover:bg-muted/20">
                         <TableCell className="pl-6 py-4 align-top">
                           <Link href={`/orders/${order.id}`} className="block">
-                            <div className="flex flex-col">
-                              <span className="font-mono text-xs font-medium text-foreground">
+                            <div className="flex flex-col gap-1">
+                              <span className="text-xs font-medium text-foreground">
                                 {order.id}
                               </span>
                               <time
-                                className="mt-1 text-[11px] leading-4 text-muted-foreground"
+                                className="mt-1 text-[11px] leading-4 text-foreground/70"
                                 dateTime={order.date}
                                 title={formatDate(order.date, { showTime: true })}
                               >
@@ -164,18 +163,18 @@ export function RecentOrders() {
                           </Link>
                         </TableCell>
                         <TableCell className="py-4">
-                          <div className="flex flex-col">
-                            <span className="text-sm font-semibold">{order.customer}</span>
-                            <span className="mt-1 text-xs text-muted-foreground">
-                              {order.email}
+                          <div className="flex flex-col gap-1">
+                            <span className="text-sm font-medium text-foreground">
+                              {order.customer}
                             </span>
+                            <span className="mt-1 text-xs text-foreground/70">{order.email}</span>
                           </div>
                         </TableCell>
                         <TableCell className="py-4">
                           <RecentOrderStatus status={order.status} />
                         </TableCell>
                         <TableCell className="pr-6 py-4 text-right">
-                          <span className="text-sm font-medium tabular-nums">
+                          <span className="text-sm font-normal tabular-nums">
                             {formatCurrency(order.amount)}
                           </span>
                         </TableCell>

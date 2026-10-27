@@ -1,5 +1,5 @@
 'use client';
-import { NativeTable } from '@/app/components/data-table/Table';
+import { NativeTable, TableCell } from '@/app/components/data-table/Table';
 import { Badge } from '@/app/components/Badge';
 
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
@@ -155,7 +155,7 @@ export function CategoryListView() {
           const hasChildren = category.children && category.children.length > 0;
           return hasChildren ? (
             <div className="flex items-center justify-center">
-              <ChevronRight className="h-4 w-4 text-muted-foreground group-data-[state=expanded]:rotate-90 transition-transform" />
+              <ChevronRight className="h-4 w-4 text-foreground/70 group-data-[state=expanded]:rotate-90 transition-transform" />
             </div>
           ) : null;
         },
@@ -171,7 +171,7 @@ export function CategoryListView() {
             </div>
             <Link
               href={`/categories/${category.id}`}
-              className="hover:underline font-medium text-primary"
+              className="hover:underline font-medium text-foreground"
             >
               {category.name}
             </Link>
@@ -183,14 +183,14 @@ export function CategoryListView() {
         accessorKey: 'slug',
         sortable: true,
         cell: (category) => (
-          <span className="text-muted-foreground font-mono text-xs">{category.slug}</span>
+          <span className="text-foreground/70 font-mono text-xs">{category.slug}</span>
         ),
       },
       {
         header: 'Products',
         accessorKey: '_count.products',
         sortable: false,
-        cell: (category) => <span className="font-medium">{category._count?.products ?? 0}</span>,
+        cell: (category) => <span className="font-normal">{category._count?.products ?? 0}</span>,
       },
       {
         header: 'Status',
@@ -207,7 +207,7 @@ export function CategoryListView() {
         accessorKey: 'created_at',
         sortable: true,
         cell: (category) => (
-          <span className="text-xs text-muted-foreground">{formatDate(category.created_at)}</span>
+          <span className="text-xs text-foreground/70">{formatDate(category.created_at)}</span>
         ),
       },
       {
@@ -295,11 +295,14 @@ export function CategoryListView() {
                     {children.map((child) => (
                       <tr key={child.id} className="border-b last:border-0 hover:bg-muted/30">
                         {columns.slice(1).map((col, idx) => (
-                          <td key={idx} className={cn('p-4 py-3 align-middle', col.className)}>
+                          <TableCell
+                            key={idx}
+                            className={cn('p-4 py-3 align-middle', col.className)}
+                          >
                             {col.cell
                               ? col.cell(child)
                               : (child[col.accessorKey as keyof Category] as React.ReactNode)}
-                          </td>
+                          </TableCell>
                         ))}
                       </tr>
                     ))}

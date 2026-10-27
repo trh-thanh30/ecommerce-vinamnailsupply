@@ -198,7 +198,9 @@ export function CategoryImportView() {
       {
         header: 'Name',
         className: 'min-w-[220px] font-medium',
-        cell: (item) => item.category.name || '-',
+        cell: (item) => (
+          <span className="font-medium text-foreground">{item.category.name || '-'}</span>
+        ),
       },
       {
         header: 'Parent path',

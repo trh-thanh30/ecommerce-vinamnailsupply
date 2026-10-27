@@ -1180,7 +1180,7 @@ function ConfigList({
   return (
     <div ref={rootRef} className="space-y-3">
       <div className="space-y-3 lg:space-y-0 lg:rounded-md lg:border">
-        <div className="hidden gap-3 border-b bg-background px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_72px_96px] lg:items-center">
+        <div className="hidden gap-3 border-b bg-background px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_72px_96px] lg:items-center">
           {headers.map((header, index) => (
             <div key={header} className={index === 4 ? 'text-right' : undefined}>
               {header}
@@ -1266,9 +1266,9 @@ function ConfigRow({
   isMutating: boolean;
 }) {
   return (
-    <div className="grid gap-3 rounded-lg border bg-background p-4 shadow-sm lg:rounded-none lg:border-0 lg:border-b lg:px-3 lg:py-3 lg:shadow-none lg:last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_72px_96px] lg:items-center">
+    <div className="grid gap-3 rounded-lg border bg-background p-4 shadow-sm lg:rounded-none lg:border-0 lg:border-b lg:px-3 lg:py-3 lg:font-normal lg:text-foreground/70 lg:shadow-none lg:last:border-b-0 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_72px_96px] lg:items-center">
       <div className="flex min-w-0 items-start justify-between gap-3 lg:block">
-        <div className="min-w-0 break-words font-medium">{title}</div>
+        <div className="min-w-0 break-words font-medium lg:text-foreground">{title}</div>
         <div
           className={
             isActive
@@ -1283,7 +1283,9 @@ function ConfigRow({
         <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:hidden">
           {descriptionLabel}
         </div>
-        <div className="break-words text-sm text-muted-foreground">{description}</div>
+        <div className="break-words text-sm text-muted-foreground lg:text-foreground/70">
+          {description}
+        </div>
       </div>
       <div className="min-w-0 space-y-1">
         <div className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground lg:hidden">

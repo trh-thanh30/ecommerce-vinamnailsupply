@@ -101,7 +101,7 @@ export function OrderListView() {
       cell: (order) => (
         <Link
           href={`/orders/${order.order_code}`}
-          className="font-semibold text-primary hover:underline font-mono text-sm tracking-wider uppercase whitespace-nowrap"
+          className="font-medium text-foreground hover:underline text-sm uppercase whitespace-nowrap"
         >
           #{resolveOrderDisplayNumber(order)}
         </Link>
@@ -112,7 +112,7 @@ export function OrderListView() {
       accessorKey: 'invoice_number',
       cell: (order) => (
         <span
-          className="inline-block max-w-40 truncate align-bottom font-mono text-sm font-semibold uppercase"
+          className="inline-block max-w-40 truncate align-bottom text-sm font-medium uppercase text-foreground"
           title={resolveInvoiceNumber(order.invoice_number)}
         >
           {resolveInvoiceNumber(order.invoice_number)}
@@ -124,7 +124,7 @@ export function OrderListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (order) => (
-        <span className="whitespace-nowrap text-sm font-semibold">
+        <span className="whitespace-nowrap text-sm font-normal">
           {formatDate(order.created_at, { showTime: false })}
         </span>
       ),
@@ -133,13 +133,11 @@ export function OrderListView() {
       header: 'Customer',
       accessorKey: 'receiver_name',
       cell: (order) => (
-        <div className="flex flex-col max-w-50">
-          <span className="font-semibold text-sm truncate capitalize leading-tight">
+        <div className="flex flex-col gap-1 max-w-50">
+          <span className="font-medium text-sm truncate capitalize leading-tight text-foreground">
             {order.receiver_name}
           </span>
-          <span className="text-[10px] text-muted-foreground font-mono leading-tight">
-            {order.receiver_phone}
-          </span>
+          <span className="text-xs text-foreground/70 leading-4">{order.receiver_phone}</span>
         </div>
       ),
     },
@@ -148,7 +146,7 @@ export function OrderListView() {
       accessorKey: 'items',
       cell: (order) => {
         const items = order.items ?? [];
-        if (!items.length) return <span className="text-muted-foreground">—</span>;
+        if (!items.length) return <span className="text-foreground/70">—</span>;
         const hiddenItems = items.slice(2);
 
         return (
@@ -158,7 +156,7 @@ export function OrderListView() {
                 <Tooltip key={item.id}>
                   <TooltipTrigger asChild>
                     <Badge variant="info" className="max-w-full cursor-help" tabIndex={0}>
-                      <span className="truncate">{item.name}</span>
+                      <span className="truncate font-normal">{item.name}</span>
                     </Badge>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-80 break-words">{item.name}</TooltipContent>
@@ -172,7 +170,9 @@ export function OrderListView() {
                       aria-label={`${hiddenItems.length} more products`}
                       className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2"
                     >
-                      <Badge variant="secondary">+{hiddenItems.length}</Badge>
+                      <Badge variant="secondary">
+                        <span className="font-normal">+{hiddenItems.length}</span>
+                      </Badge>
                     </button>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-80">

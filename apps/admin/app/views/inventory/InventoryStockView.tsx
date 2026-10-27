@@ -573,22 +573,22 @@ export function InventoryStockView() {
               {product?.id ? (
                 <Link
                   href={`/products/details/${product.slug}`}
-                  className="font-semibold whitespace-nowrap hover:underline text-primary text-sm truncate"
+                  className="font-medium whitespace-nowrap hover:underline text-foreground text-sm truncate"
                 >
                   {item.variant_name || item.product_name || '—'}
                 </Link>
               ) : (
-                <span className="font-semibold text-sm truncate">
+                <span className="font-medium text-sm truncate text-foreground">
                   {item.variant_name || item.product_name || '—'}
                 </span>
               )}
               {item.variant_name && item.product_name && (
-                <span className="text-[10px] text-muted-foreground truncate italic">
+                <span className="text-[10px] text-foreground/70 truncate italic">
                   - {item.product_name}
                 </span>
               )}
               {product?.sku && (
-                <span className="text-xs text-muted-foreground font-mono">{product.sku}</span>
+                <span className="text-xs text-foreground/70 font-mono">{product.sku}</span>
               )}
             </div>
           </div>
@@ -612,7 +612,7 @@ export function InventoryStockView() {
             </Badge>
           ) : null}
           {!item.product?.category?.name && !item.product?.brand?.name && (
-            <span className="text-xs text-muted-foreground">—</span>
+            <span className="text-xs text-foreground/70">—</span>
           )}
         </div>
       ),
@@ -624,7 +624,7 @@ export function InventoryStockView() {
       sortable: true,
       cell: (item) => (
         <div className="flex flex-col items-center gap-0.5">
-          <span className="font-medium text-base">{item.quantity}</span>
+          <span className="font-normal text-base">{item.quantity}</span>
           {item.reserved > 0 && (
             <span className="text-xs text-amber-600 flex items-center gap-0.5">
               <ArrowUpCircle className="h-3 w-3" />
@@ -643,7 +643,7 @@ export function InventoryStockView() {
         const available = item.quantity - item.reserved;
         return (
           <span
-            className={`text-base font-medium ${available <= 0 ? 'text-red-600' : available <= item.min_quantity ? 'text-amber-600' : 'text-gray-900-600'}`}
+            className={`text-base font-normal ${available <= 0 ? 'text-red-600' : available <= item.min_quantity ? 'text-amber-600' : 'text-foreground/70'}`}
           >
             {available}
           </span>
@@ -656,7 +656,7 @@ export function InventoryStockView() {
       className: 'text-center',
       sortable: true,
       cell: (item) => (
-        <span className="text-muted-foreground font-medium text-base">{item.min_quantity}</span>
+        <span className="text-foreground/70 font-normal text-base">{item.min_quantity}</span>
       ),
     },
     {
@@ -670,7 +670,7 @@ export function InventoryStockView() {
       accessorKey: 'updated_at',
       sortable: true,
       cell: (item) => (
-        <span className="text-muted-foreground text-xs">
+        <span className="text-foreground/70 text-xs">
           {formatDate(item.updated_at, { showTime: true })}
         </span>
       ),

@@ -1,6 +1,6 @@
 'use client';
 
-import { Table } from '@/app/components/data-table/Table';
+import { Table, TableCell } from '@/app/components/data-table/Table';
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -9,7 +9,7 @@ import { formatCurrency } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import { useTopProducts } from '../../../features/dashboard/hooks/use-dashboard';
 
@@ -165,18 +165,20 @@ export function TopSellingProducts() {
                     >
                       <TableCell className="pl-6 py-4">
                         <Link href="/products" className="flex items-center gap-3">
-                          <span className="w-5 shrink-0 text-xs font-medium tabular-nums text-muted-foreground">
+                          <span className="w-5 shrink-0 text-xs font-normal tabular-nums text-foreground/70">
                             #{index + 1}
                           </span>
                           <ProductThumb image={product.image} name={product.name} />
-                          <span className="truncate text-sm font-semibold">{product.name}</span>
+                          <span className="truncate text-sm font-medium text-foreground">
+                            {product.name}
+                          </span>
                         </Link>
                       </TableCell>
-                      <TableCell className="py-4 text-center text-sm font-medium tabular-nums">
+                      <TableCell className="py-4 text-center text-sm font-normal tabular-nums">
                         {product.sales.toLocaleString('en-GB')}
                       </TableCell>
                       <TableCell className="pr-6 py-4 text-right">
-                        <span className="text-sm font-medium tabular-nums">
+                        <span className="text-sm font-normal tabular-nums">
                           {formatCurrency(product.revenue)}
                         </span>
                       </TableCell>

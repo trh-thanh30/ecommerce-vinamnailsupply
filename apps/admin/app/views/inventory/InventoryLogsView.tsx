@@ -65,9 +65,9 @@ export function InventoryLogsView() {
 
         return (
           <div className="flex flex-col py-1">
-            <span className="font-semibold text-sm text-foreground">{displayName}</span>
+            <span className="font-medium text-sm text-foreground">{displayName}</span>
             {isVariant && inv?.product_name && (
-              <span className="text-[10px] text-muted-foreground italic mt-0.5">
+              <span className="text-[10px] text-foreground/70 italic mt-0.5">
                 Product: {inv.product_name}
               </span>
             )}
@@ -80,7 +80,7 @@ export function InventoryLogsView() {
       accessorKey: 'created_at',
       sortable: false,
       cell: (log) => (
-        <div className="flex items-center gap-2 text-muted-foreground text-xs font-medium">
+        <div className="flex items-center gap-2 text-foreground/70 text-xs font-normal">
           <Calendar className="h-3.5 w-3.5 text-muted-foreground/75" />
           <span>{formatDate(log.created_at, { showTime: true })}</span>
         </div>
@@ -100,7 +100,7 @@ export function InventoryLogsView() {
       cell: (log) => (
         <span
           className={cn(
-            'font-medium text-base',
+            'font-normal text-base',
             log.quantity > 0 ? 'text-emerald-600' : 'text-destructive',
           )}
         >
@@ -114,10 +114,10 @@ export function InventoryLogsView() {
       className: 'text-center',
       sortable: false,
       cell: (log) => (
-        <div className="flex items-center justify-center gap-2 text-base font-medium">
-          <span className="text-muted-foreground font-mono">{log.before_qty}</span>
+        <div className="flex items-center justify-center gap-2 text-base font-normal">
+          <span className="text-foreground/70 font-mono">{log.before_qty}</span>
           <span className="text-muted-foreground/50">→</span>
-          <span className="font-mono text-foreground">{log.after_qty}</span>
+          <span className="font-mono text-foreground/70">{log.after_qty}</span>
         </div>
       ),
     },
@@ -126,7 +126,7 @@ export function InventoryLogsView() {
       accessorKey: 'note',
       sortable: false,
       cell: (log) => (
-        <span className="text-xs text-foreground/80 max-w-50 truncate block" title={log.note || ''}>
+        <span className="text-xs text-foreground/70 max-w-50 truncate block" title={log.note || ''}>
           {log.note || '—'}
         </span>
       ),

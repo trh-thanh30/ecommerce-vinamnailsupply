@@ -1,4 +1,4 @@
-import { Table as BaseTable } from '@repo/ui/table';
+import { Table as BaseTable, TableCell as BaseTableCell } from '@repo/ui/table';
 import { cn } from '@repo/ui/lib/utils';
 import type { ComponentProps, ComponentPropsWithoutRef } from 'react';
 
@@ -12,4 +12,8 @@ export function Table({ className, ...props }: ComponentProps<typeof BaseTable>)
 
 export function NativeTable({ className, ...props }: ComponentPropsWithoutRef<'table'>) {
   return <table {...props} className={cn(className, desktopTableClasses)} />;
+}
+
+export function TableCell({ className, ...props }: ComponentProps<typeof BaseTableCell>) {
+  return <BaseTableCell {...props} className={cn('font-normal text-foreground/70', className)} />;
 }

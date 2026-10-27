@@ -230,16 +230,16 @@ export function LoyaltyPointsSettingsView() {
         header: 'Customer',
         cell: (customer) => (
           <div className="min-w-0">
-            <p className="truncate font-medium">
+            <p className="truncate font-medium text-foreground">
               {customer.user?.full_name || customer.username || customer.email}
             </p>
-            <p className="truncate text-xs text-muted-foreground">{customer.email}</p>
+            <p className="truncate text-xs text-foreground/70">{customer.email}</p>
           </div>
         ),
       },
       {
         header: 'Phone',
-        className: 'text-muted-foreground',
+        className: 'text-foreground/70',
         cell: (customer) => customer.phone || '-',
       },
       {

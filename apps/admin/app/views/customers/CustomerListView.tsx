@@ -171,9 +171,11 @@ export function CustomerListView() {
               />
               <AvatarFallback>{fallbackId}</AvatarFallback>
             </Avatar>
-            <div className="flex flex-col">
-              <span className="font-medium">{customer.user?.full_name || customer.username}</span>
-              <span className="text-xs text-muted-foreground">{customer.email}</span>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-foreground">
+                {customer.user?.full_name || customer.username}
+              </span>
+              <span className="text-xs text-foreground/70">{customer.email}</span>
             </div>
           </div>
         );
@@ -182,6 +184,7 @@ export function CustomerListView() {
     {
       header: 'Username',
       accessorKey: 'username',
+      cell: (customer) => <span className="font-medium text-foreground">{customer.username}</span>,
       sortable: true,
     },
     {
@@ -207,7 +210,7 @@ export function CustomerListView() {
       header: 'Tier',
       accessorKey: 'customer_tier',
       cell: (customer) => (
-        <span className="text-xs font-medium uppercase tracking-wide">
+        <span className="text-xs font-normal uppercase tracking-wide">
           {customer.customer_tier || 'MEMBER'}
         </span>
       ),
@@ -217,7 +220,7 @@ export function CustomerListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (customer) => (
-        <span className="text-muted-foreground">
+        <span className="text-foreground/70">
           {formatDate(customer.created_at, { showTime: true })}
         </span>
       ),

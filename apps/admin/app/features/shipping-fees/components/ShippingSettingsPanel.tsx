@@ -1,6 +1,6 @@
 'use client';
 
-import { Table } from '@/app/components/data-table/Table';
+import { Table, TableCell } from '@/app/components/data-table/Table';
 import {
   useDeleteShippingSetting,
   useSetDefaultShippingSetting,
@@ -12,7 +12,7 @@ import { DesktopTableActions } from '@/app/components/data-table/DesktopTableAct
 import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { Edit, Plus, Star, Trash2, Truck } from 'lucide-react';
 import Link from 'next/link';
 
@@ -239,7 +239,7 @@ function ShippingSettingHistoryTable() {
               ) : (
                 settings.map((setting) => (
                   <TableRow key={setting.id}>
-                    <TableCell className="font-medium">{setting.name}</TableCell>
+                    <TableCell className=" font-medium text-foreground">{setting.name}</TableCell>
                     <TableCell>
                       <Badge variant={setting.free_shipping_enabled ? 'success' : 'secondary'}>
                         {setting.free_shipping_enabled ? 'Enabled' : 'Disabled'}

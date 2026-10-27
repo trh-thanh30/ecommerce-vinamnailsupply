@@ -1,4 +1,4 @@
-import { Table } from '@/app/components/data-table/Table';
+import { Table, TableCell } from '@/app/components/data-table/Table';
 import { cn } from '@repo/ui/lib/utils';
 import {
   Pagination,
@@ -11,7 +11,7 @@ import {
 } from '@repo/ui/pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
-import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import * as React from 'react';
 

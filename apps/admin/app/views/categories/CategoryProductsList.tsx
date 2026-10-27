@@ -139,12 +139,12 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
           <div className="min-w-0 max-w-[14rem] lg:max-w-[18rem]">
             <Link
               href={`/products/details/${product.slug}`}
-              className="block max-w-full truncate font-medium text-primary hover:underline"
+              className="block max-w-full truncate font-medium text-foreground hover:underline"
               title={product.name}
             >
               {product.name}
             </Link>
-            <span className="block truncate text-xs font-semibold text-muted-foreground">
+            <span className="block truncate text-xs font-normal text-foreground/70">
               {product.sku ?? 'NO-SKU'}
             </span>
           </div>
@@ -155,7 +155,7 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       header: 'Brand',
       accessorKey: 'brand_name',
       cell: (product) => (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-normal text-foreground/70">
           {product.brand_name || 'No brand'}
         </span>
       ),
@@ -164,13 +164,13 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       header: 'Price',
       accessorKey: 'base_price',
       sortable: true,
-      cell: (product) => <span className="font-semibold">{getProductPrice(product)}</span>,
+      cell: (product) => <span className="font-normal">{getProductPrice(product)}</span>,
     },
     {
       header: 'Category',
       accessorKey: 'category_name',
       cell: (product) => (
-        <span className="block max-w-[12rem] truncate text-xs font-semibold text-muted-foreground">
+        <span className="block max-w-[12rem] truncate text-xs font-normal text-foreground/70">
           {product.category_name || 'No category'}
         </span>
       ),
@@ -200,7 +200,7 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       accessorKey: 'created_at',
       sortable: true,
       cell: (product) => (
-        <span className="text-xs font-normal text-muted-foreground">
+        <span className="text-xs font-normal text-foreground/70">
           {formatDate(product.created_at, { showTime: true })}
         </span>
       ),

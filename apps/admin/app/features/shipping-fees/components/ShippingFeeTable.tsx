@@ -101,7 +101,7 @@ export function ShippingFeeTable() {
     () => [
       {
         header: 'Zone',
-        cell: (rate) => <span className="font-medium">{rate.zone?.name}</span>,
+        cell: (rate) => <span className="font-medium text-foreground">{rate.zone?.name}</span>,
       },
       {
         header: 'Carrier',
@@ -125,7 +125,7 @@ export function ShippingFeeTable() {
       },
       {
         header: 'Price',
-        cell: (rate) => <span className="font-semibold">{money(rate.price)}</span>,
+        cell: (rate) => <span className="font-normal">{money(rate.price)}</span>,
       },
       {
         header: 'Status',
