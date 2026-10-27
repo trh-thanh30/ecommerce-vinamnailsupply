@@ -1,6 +1,23 @@
 import { type Order, type PaymentSummaryMethod, type PaymentSummaryStatus } from '@repo/shared';
 import { cn } from '@repo/ui/lib/utils';
-import { Banknote, CreditCard, HelpCircle } from 'lucide-react';
+import {
+  Banknote,
+  CircleAlert,
+  CircleCheck,
+  CircleDashed,
+  CircleX,
+  Clock3,
+  Copy,
+  CreditCard,
+  HelpCircle,
+  Landmark,
+  Layers,
+  RotateCcw,
+  Undo2,
+  Wallet,
+  type LucideIcon,
+} from 'lucide-react';
+import { Badge } from '@/app/components/Badge';
 
 export const getLatestPayment = (order: Order) =>
   order.payments?.find((payment) => payment.status !== 'DUPLICATE');
@@ -25,8 +42,6 @@ export const getPaymentMethodLabel = (method?: PaymentSummaryMethod) => {
       return 'Not set';
   }
 };
-
-import { Badge } from '@/app/components/Badge';
 
 export const getPaymentStatusLabel = (status?: PaymentSummaryStatus | null) => {
   switch (status) {
@@ -56,10 +71,16 @@ export function PaymentStatusBadge({
   status?: PaymentSummaryStatus | null;
   className?: string;
 }) {
-  const variantMap: Record<
-    string,
-    'success' | 'warning' | 'error' | 'secondary' | 'outline' | 'default'
-  > = {
+  const statusIcons: Record<PaymentSummaryStatus, LucideIcon> = {
+    PAID: CircleCheck,
+    PENDING: Clock3,
+    FAILED: CircleX,
+    DUPLICATE: Copy,
+    PARTIALLY_REFUNDED: Undo2,
+    REFUNDED: RotateCcw,
+    PARTIALLY_PAID: CircleDashed,
+  };
+  const variants: Record<PaymentSummaryStatus, 'success' | 'warning' | 'error' | 'secondary'> = {
     PAID: 'success',
     PENDING: 'warning',
     FAILED: 'error',
@@ -68,11 +89,14 @@ export function PaymentStatusBadge({
     REFUNDED: 'secondary',
     PARTIALLY_PAID: 'warning',
   };
-
-  const variant = (status && variantMap[status]) || 'outline';
+  const Icon = (status && statusIcons[status]) || CircleAlert;
 
   return (
-    <Badge variant={variant} className={cn('w-fit self-start whitespace-nowrap', className)}>
+    <Badge
+      variant={(status && variants[status]) || 'outline'}
+      className={cn('w-fit self-start gap-1 whitespace-nowrap', className)}
+    >
+      <Icon aria-hidden="true" className="h-3 w-3 shrink-0" />
       {getPaymentStatusLabel(status)}
     </Badge>
   );
@@ -85,46 +109,27 @@ export function PaymentMethodBadge({
   method?: PaymentSummaryMethod;
   className?: string;
 }) {
-  if (method === 'STRIPE' || method === 'CARD') {
-    return (
-      <Badge variant="pending" className={cn('gap-1 whitespace-nowrap', className)}>
-        <CreditCard className="h-3 w-3 shrink-0" />
-        Card
-      </Badge>
-    );
-  }
+  const methodIcons: Record<NonNullable<PaymentSummaryMethod>, LucideIcon> = {
+    STRIPE: CreditCard,
+    CARD: CreditCard,
+    CASH: Banknote,
+    CASH_ON_DELIVERY: Banknote,
+    BANK_TRANSFER: Landmark,
+    PAYPAL: Wallet,
+    MIXED: Layers,
+  };
 
-  if (method === 'CASH_ON_DELIVERY' || method === 'CASH') {
-    return (
-      <Badge variant="warning" className={cn('gap-1 whitespace-nowrap', className)}>
-        <Banknote className="h-3 w-3 shrink-0" />
-        {method === 'CASH' ? 'Cash' : 'Cash on Delivery'}
-      </Badge>
-    );
-  }
-
-  if (method === 'BANK_TRANSFER') {
-    return (
-      <Badge variant="success" className={cn('gap-1 whitespace-nowrap', className)}>
-        <Banknote className="h-3 w-3 shrink-0" />
-        Bank Transfer
-      </Badge>
-    );
-  }
-
-  if (method === 'MIXED') {
-    return (
-      <Badge variant="accent" className={cn('gap-1 whitespace-nowrap', className)}>
-        <CreditCard className="h-3 w-3 shrink-0" />
-        Mixed
-      </Badge>
-    );
-  }
+  const Icon = (method && methodIcons[method]) || HelpCircle;
 
   return (
-    <Badge variant="secondary" className={cn('gap-1 whitespace-nowrap', className)}>
-      <HelpCircle className="h-3 w-3 shrink-0" />
-      Not set
-    </Badge>
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 whitespace-nowrap text-sm font-normal text-foreground/70',
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+      {getPaymentMethodLabel(method)}
+    </span>
   );
 }

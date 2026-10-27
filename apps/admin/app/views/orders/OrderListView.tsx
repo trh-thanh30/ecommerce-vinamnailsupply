@@ -25,9 +25,8 @@ import { Plus, RefreshCw } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useMemo } from 'react';
 import { OrderStats } from '../../features/orders/components/OrderStats';
-import { OrderStatusBadge, statusConfig } from '../../features/orders/components/OrderStatusBadge';
+import { OrderStatusBadge } from '../../features/orders/components/OrderStatusBadge';
 import {
-  getPaymentMethodLabel,
   PaymentMethodBadge,
   PaymentStatusBadge,
 } from '../../features/orders/components/PaymentMeta';
@@ -234,7 +233,6 @@ export function OrderListView() {
 
   const renderMobileCard = (order: Order) => {
     const paymentSummary = summarizePayments(order.payments ?? [], order.total_amount);
-    const orderStatus = statusConfig[order.status] ?? { label: order.status, variant: 'secondary' };
 
     return (
       <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
@@ -294,7 +292,7 @@ export function OrderListView() {
             <div className="min-w-0 space-y-1">
               <dt className="text-xs text-muted-foreground">Payment method</dt>
               <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
-                {getPaymentMethodLabel(paymentSummary.method)}
+                <PaymentMethodBadge method={paymentSummary.method} />
               </dd>
             </div>
           </div>
@@ -314,7 +312,7 @@ export function OrderListView() {
         <div className="flex items-center gap-2 border-t border-border/70 px-3 py-3">
           <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             <p className="inline-flex items-center gap-1.5 font-normal">
-              <Badge variant={orderStatus.variant}>{orderStatus.label}</Badge>
+              <OrderStatusBadge status={order.status} />
             </p>
           </div>
           <div className="shrink-0">

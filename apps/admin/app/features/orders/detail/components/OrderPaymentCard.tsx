@@ -1,8 +1,8 @@
 'use client';
-import { Badge } from '@/app/components/Badge';
 
 import {
   getPaymentMethodLabel,
+  PaymentMethodBadge,
   PaymentStatusBadge,
 } from '@/app/features/orders/components/PaymentMeta';
 import { usePaymentLinkCooldown } from '@/app/features/orders/detail/hooks/usePaymentLinkCooldown';
@@ -69,7 +69,7 @@ export function OrderPaymentCard({
               status={paymentSummary.status}
               className="h-7 self-center px-3 py-0"
             />
-            <Badge variant="secondary">{getPaymentMethodLabel(paymentSummary.method)}</Badge>
+            <PaymentMethodBadge method={paymentSummary.method} />
           </div>
         </div>
       </CardHeader>
