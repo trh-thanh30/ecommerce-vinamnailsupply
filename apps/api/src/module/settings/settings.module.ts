@@ -8,6 +8,11 @@ import { InvoiceSettingService } from './invoice-setting.service';
 import { SettingsController } from './settings.controller';
 import { StorefrontSettingService } from './storefront-setting.service';
 import { StorefrontHomepageController } from './storefront-homepage.controller';
+import { HomepageProductSectionService } from './homepage-product-section.service';
+import { StorefrontBannerService } from './storefront-banner.service';
+import { StorefrontCacheService } from './storefront-cache.service';
+import { StorefrontHomepageService } from './storefront-homepage.service';
+import { StorefrontSettingReaderService } from './storefront-setting-reader.service';
 
 @Module({
   imports: [
@@ -18,7 +23,15 @@ import { StorefrontHomepageController } from './storefront-homepage.controller';
     ProductModule,
   ],
   controllers: [SettingsController, StorefrontHomepageController],
-  providers: [InvoiceSettingService, StorefrontSettingService],
+  providers: [
+    InvoiceSettingService,
+    StorefrontSettingReaderService,
+    StorefrontCacheService,
+    StorefrontHomepageService,
+    HomepageProductSectionService,
+    StorefrontBannerService,
+    StorefrontSettingService,
+  ],
   exports: [InvoiceSettingService, StorefrontSettingService],
 })
 export class SettingsModule {}

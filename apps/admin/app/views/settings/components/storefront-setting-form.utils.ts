@@ -32,7 +32,7 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
       include_descendants: section.include_descendants,
       product_limit: section.product_limit,
       is_active: section.is_active,
-      selected_product_ids: section.selected_product_ids,
+      pinned_product_ids: section.pinned_product_ids,
     }));
 
   return {

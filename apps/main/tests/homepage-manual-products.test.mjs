@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const readRepoFile = (...segments) => readFile(path.join(repoRoot, ...segments), 'utf8');
 
-test('homepage uses an ordered manual selection and keeps an empty manual section empty', async () => {
+test('homepage resolves ordered pins and keeps an empty manual section empty', async () => {
   const [homepageProducts, homePage, slot] = await Promise.all([
     readRepoFile(
       'apps',
@@ -16,7 +16,7 @@ test('homepage uses an ordered manual selection and keeps an empty manual sectio
       'module',
       'product',
       'use-cases',
-      'list-homepage-section-products.use-case.ts',
+      'resolve-homepage-product-section.use-case.ts',
     ),
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'HomePage.tsx'),
     readRepoFile(
@@ -30,9 +30,10 @@ test('homepage uses an ordered manual selection and keeps an empty manual sectio
     ),
   ]);
 
-  assert.match(homepageProducts, /selected_product_ids\.slice/);
-  assert.match(homepageProducts, /selection_mode === 'MANUAL' && productIds\.length === 0/);
-  assert.match(homepageProducts, /return productIds\.flatMap/);
+  assert.match(homepageProducts, /section\.pinned_product_ids\.slice/);
+  assert.match(homepageProducts, /section\.selection_mode === 'MANUAL'/);
+  assert.match(homepageProducts, /configuredPinnedIds\.flatMap/);
+  assert.match(homepageProducts, /origin: 'PINNED'/);
   assert.match(homePage, /productsBySectionId/);
   assert.match(slot, /products=\{products\}/);
 });

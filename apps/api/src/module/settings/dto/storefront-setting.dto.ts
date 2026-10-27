@@ -19,7 +19,11 @@ import {
   ValidateNested,
   ValidateIf,
 } from 'class-validator';
-import { homepage_product_section_category_sort } from '@prisma/client';
+import {
+  homepage_product_section_category_sort,
+  homepage_product_section_fallback,
+  homepage_product_section_selection_mode,
+} from '@prisma/client';
 import { Transform, Type } from 'class-transformer';
 
 class StorefrontFooterLinkDto {
@@ -295,16 +299,56 @@ export class CreateHomepageProductSectionDto {
   @ArrayMaxSize(60)
   @ArrayUnique()
   @IsUUID('4', { each: true })
-  selected_product_ids: string[];
+  pinned_product_ids: string[];
 }
 
-export class ReplaceHomepageProductSectionProductsDto {
+export class ReplaceHomepageProductSectionPinsDto {
   @ApiProperty({ type: [String], maxItems: 60 })
   @IsArray()
   @ArrayMaxSize(60)
   @ArrayUnique()
   @IsUUID('4', { each: true })
-  product_ids: string[];
+  pinned_product_ids: string[];
+}
+
+export class PreviewHomepageProductSectionDto {
+  @ApiProperty({ enum: homepage_product_section_selection_mode })
+  @IsEnum(homepage_product_section_selection_mode)
+  selection_mode: homepage_product_section_selection_mode;
+
+  @ApiProperty({ enum: homepage_product_section_fallback })
+  @IsEnum(homepage_product_section_fallback)
+  fallback_strategy: homepage_product_section_fallback;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @ValidateIf(
+    (dto: PreviewHomepageProductSectionDto) =>
+      dto.selection_mode === 'CATEGORY',
+  )
+  @IsDefined()
+  @IsUUID('4')
+  category_id?: string | null;
+
+  @ApiProperty({ enum: homepage_product_section_category_sort })
+  @IsEnum(homepage_product_section_category_sort)
+  category_sort: homepage_product_section_category_sort;
+
+  @ApiProperty()
+  @IsBoolean()
+  include_descendants: boolean;
+
+  @ApiProperty({ minimum: 1, maximum: 60 })
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  product_limit: number;
+
+  @ApiProperty({ type: [String], maxItems: 60 })
+  @IsArray()
+  @ArrayMaxSize(60)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  pinned_product_ids: string[];
 }
 
 export class ReorderHomepageProductSectionsDto {
@@ -318,9 +362,9 @@ export class ReorderHomepageProductSectionsDto {
 }
 
 export class UpdateHomepageProductSectionSourceDto {
-  @ApiProperty({ enum: ['DEFAULT_ALGORITHM', 'CATEGORY'] })
-  @IsIn(['DEFAULT_ALGORITHM', 'CATEGORY'])
-  selection_mode: 'DEFAULT_ALGORITHM' | 'CATEGORY';
+  @ApiProperty({ enum: ['DEFAULT_ALGORITHM', 'MANUAL', 'CATEGORY'] })
+  @IsIn(['DEFAULT_ALGORITHM', 'MANUAL', 'CATEGORY'])
+  selection_mode: 'DEFAULT_ALGORITHM' | 'MANUAL' | 'CATEGORY';
 
   @ApiPropertyOptional({ format: 'uuid' })
   @ValidateIf(

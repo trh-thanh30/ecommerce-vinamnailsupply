@@ -219,7 +219,7 @@ export interface HomepageProductSection {
   product_limit: number;
   is_active: boolean;
   position: number;
-  selected_product_ids: string[];
+  pinned_product_ids: string[];
   category?: {
     id: string;
     name: string;
@@ -245,19 +245,62 @@ export type CreateHomepageProductSectionPayload = Pick<
   | 'include_descendants'
   | 'product_limit'
   | 'is_active'
-  | 'selected_product_ids'
+  | 'pinned_product_ids'
 > & { selection_mode: 'MANUAL' | 'CATEGORY' };
 
-export interface ReplaceHomepageProductSectionProductsPayload {
-  product_ids: string[];
+export interface ReplaceHomepageProductSectionPinsPayload {
+  pinned_product_ids: string[];
 }
+
+export type HomepageProductSectionProductOrigin = 'PINNED' | 'ALGORITHM' | 'CATEGORY';
+
+export type HomepageProductSectionResolutionInput = Pick<
+  HomepageProductSection,
+  | 'selection_mode'
+  | 'fallback_strategy'
+  | 'category_id'
+  | 'category_sort'
+  | 'include_descendants'
+  | 'product_limit'
+  | 'pinned_product_ids'
+  | 'category'
+>;
+
+export interface HomepageProductSectionResolvedItem {
+  product: import('./product').Product;
+  origin: HomepageProductSectionProductOrigin;
+}
+
+export interface HomepageProductSectionResolution {
+  source: {
+    mode: HomepageProductSectionSelectionMode;
+    fallback_strategy: HomepageProductSectionFallback;
+    category_id: string | null;
+    category_name: string | null;
+    category_sort: HomepageProductSectionCategorySort;
+    include_descendants: boolean;
+  };
+  counts: {
+    pinned: number;
+    automatic: number;
+    total: number;
+    limit: number;
+  };
+  unavailable_pinned_product_ids: string[];
+  items: HomepageProductSectionResolvedItem[];
+}
+
+export type PreviewHomepageProductSectionPayload = Omit<
+  HomepageProductSectionResolutionInput,
+  'category'
+>;
 
 export interface ReorderHomepageProductSectionsPayload {
   section_ids: string[];
 }
 
 export type UpdateHomepageProductSectionSourcePayload =
-  | { selection_mode: 'DEFAULT_ALGORITHM' }
+  | { selection_mode: 'DEFAULT_ALGORITHM' | 'MANUAL' }
   | {
       selection_mode: 'CATEGORY';
       category_id: string;
@@ -439,7 +482,7 @@ export const DEFAULT_HOMEPAGE_PRODUCT_SECTIONS: HomepageProductSection[] = [
     product_limit: DEFAULT_STOREFRONT_SETTING_VALUES.home_most_viewed_limit,
     is_active: true,
     position: 0,
-    selected_product_ids: [],
+    pinned_product_ids: [],
     created_at: '',
     updated_at: '',
   },
@@ -455,7 +498,7 @@ export const DEFAULT_HOMEPAGE_PRODUCT_SECTIONS: HomepageProductSection[] = [
     product_limit: DEFAULT_STOREFRONT_SETTING_VALUES.home_latest_products_limit,
     is_active: true,
     position: 1,
-    selected_product_ids: [],
+    pinned_product_ids: [],
     created_at: '',
     updated_at: '',
   },
@@ -471,7 +514,7 @@ export const DEFAULT_HOMEPAGE_PRODUCT_SECTIONS: HomepageProductSection[] = [
     product_limit: DEFAULT_STOREFRONT_SETTING_VALUES.home_best_sellers_limit,
     is_active: true,
     position: 2,
-    selected_product_ids: [],
+    pinned_product_ids: [],
     created_at: '',
     updated_at: '',
   },

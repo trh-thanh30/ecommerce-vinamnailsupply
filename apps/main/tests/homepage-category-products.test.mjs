@@ -16,7 +16,7 @@ test('homepage loads, sorts, and links automatic category products', async () =>
       'module',
       'product',
       'use-cases',
-      'list-homepage-section-products.use-case.ts',
+      'resolve-homepage-product-section.use-case.ts',
     ),
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'utils', 'homepage-section-link.utils.ts'),
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'HomePage.tsx'),

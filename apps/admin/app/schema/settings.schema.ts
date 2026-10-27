@@ -126,7 +126,7 @@ export const storefrontSettingSchema = z.object({
           include_descendants: z.boolean(),
           product_limit: z.coerce.number().int().min(1).max(60),
           is_active: z.boolean(),
-          selected_product_ids: z.array(z.string().uuid()).max(60),
+          pinned_product_ids: z.array(z.string().uuid()).max(60),
         })
         .superRefine((section, context) => {
           if (
@@ -145,6 +145,14 @@ export const storefrontSettingSchema = z.object({
               code: 'custom',
               path: ['category_id'],
               message: 'Select a category',
+            });
+          }
+
+          if (section.pinned_product_ids.length > section.product_limit) {
+            context.addIssue({
+              code: 'custom',
+              path: ['pinned_product_ids'],
+              message: 'Pinned products cannot exceed the product limit',
             });
           }
         }),

@@ -28,7 +28,7 @@ test('homepage product sections link to their matching product sort', async () =
         'module',
         'product',
         'use-cases',
-        'list-homepage-section-products.use-case.ts',
+        'resolve-homepage-product-section.use-case.ts',
       ),
       'utf8',
     ),

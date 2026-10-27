@@ -2,8 +2,9 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import {
   CreateHomepageProductSectionDto,
+  PreviewHomepageProductSectionDto,
   ReorderHomepageProductSectionsDto,
-  ReplaceHomepageProductSectionProductsDto,
+  ReplaceHomepageProductSectionPinsDto,
   UpdateHomepageProductSectionDto,
   UpdateHomepageProductSectionSourceDto,
 } from './storefront-setting.dto';
@@ -18,7 +19,7 @@ describe('CreateHomepageProductSectionDto', () => {
       include_descendants: true,
       product_limit: 20,
       is_active: true,
-      selected_product_ids: ['00000000-0000-4000-8000-000000000011'],
+      pinned_product_ids: ['00000000-0000-4000-8000-000000000011'],
     });
 
     await expect(validate(dto)).resolves.toHaveLength(0);
@@ -32,7 +33,7 @@ describe('CreateHomepageProductSectionDto', () => {
       include_descendants: true,
       product_limit: 20,
       is_active: true,
-      selected_product_ids: [],
+      pinned_product_ids: [],
     });
 
     const errors = await validate(dto);
@@ -132,10 +133,10 @@ describe('UpdateHomepageProductSectionDto', () => {
   });
 });
 
-describe('ReplaceHomepageProductSectionProductsDto', () => {
+describe('ReplaceHomepageProductSectionPinsDto', () => {
   it('accepts an ordered list of unique product IDs', async () => {
-    const dto = Object.assign(new ReplaceHomepageProductSectionProductsDto(), {
-      product_ids: [
+    const dto = Object.assign(new ReplaceHomepageProductSectionPinsDto(), {
+      pinned_product_ids: [
         '00000000-0000-4000-8000-000000000011',
         '00000000-0000-4000-8000-000000000012',
       ],
@@ -146,20 +147,28 @@ describe('ReplaceHomepageProductSectionProductsDto', () => {
 
   it('rejects duplicate product IDs', async () => {
     const productId = '00000000-0000-4000-8000-000000000011';
-    const dto = Object.assign(new ReplaceHomepageProductSectionProductsDto(), {
-      product_ids: [productId, productId],
+    const dto = Object.assign(new ReplaceHomepageProductSectionPinsDto(), {
+      pinned_product_ids: [productId, productId],
     });
 
     const errors = await validate(dto);
     expect(errors).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ property: 'product_ids' }),
+        expect.objectContaining({ property: 'pinned_product_ids' }),
       ]),
     );
   });
 });
 
 describe('UpdateHomepageProductSectionSourceDto', () => {
+  it('accepts manual mode for hybrid sections', async () => {
+    const dto = Object.assign(new UpdateHomepageProductSectionSourceDto(), {
+      selection_mode: 'MANUAL',
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+
   it('accepts a complete category source', async () => {
     const dto = Object.assign(new UpdateHomepageProductSectionSourceDto(), {
       selection_mode: 'CATEGORY',
@@ -189,6 +198,21 @@ describe('UpdateHomepageProductSectionSourceDto', () => {
   it('accepts the default algorithm without category fields', async () => {
     const dto = Object.assign(new UpdateHomepageProductSectionSourceDto(), {
       selection_mode: 'DEFAULT_ALGORITHM',
+    });
+
+    await expect(validate(dto)).resolves.toHaveLength(0);
+  });
+});
+
+describe('PreviewHomepageProductSectionDto', () => {
+  it('accepts an unsaved hybrid algorithm preview', async () => {
+    const dto = Object.assign(new PreviewHomepageProductSectionDto(), {
+      selection_mode: 'DEFAULT_ALGORITHM',
+      fallback_strategy: 'BEST_SELLERS',
+      category_sort: 'LATEST',
+      include_descendants: true,
+      product_limit: 12,
+      pinned_product_ids: ['00000000-0000-4000-8000-000000000011'],
     });
 
     await expect(validate(dto)).resolves.toHaveLength(0);

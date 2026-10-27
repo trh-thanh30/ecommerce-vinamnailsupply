@@ -8,16 +8,27 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const readRepoFile = (...segments) => readFile(path.join(repoRoot, ...segments), 'utf8');
 
 test('homepage uses one cached aggregate API instead of per-section product requests', async () => {
-  const [apiService, controller, clientApi, serverApi, hook, homePage, revalidation] =
-    await Promise.all([
-      readRepoFile('apps', 'api', 'src', 'module', 'settings', 'storefront-setting.service.ts'),
-      readRepoFile('apps', 'api', 'src', 'module', 'settings', 'storefront-homepage.controller.ts'),
-      readRepoFile('apps', 'main', 'app', 'api', 'settings.api.ts'),
-      readRepoFile('apps', 'main', 'app', 'lib', 'storefront-homepage.server.ts'),
-      readRepoFile('apps', 'main', 'app', 'hooks', 'useStorefrontHomepage.ts'),
-      readRepoFile('apps', 'main', 'app', 'views', 'home', 'HomePage.tsx'),
-      readRepoFile('apps', 'main', 'app', 'api', 'revalidate', 'storefront-setting', 'route.ts'),
-    ]);
+  const [
+    apiHomepage,
+    apiCache,
+    apiConstants,
+    controller,
+    clientApi,
+    serverApi,
+    hook,
+    homePage,
+    revalidation,
+  ] = await Promise.all([
+    readRepoFile('apps', 'api', 'src', 'module', 'settings', 'storefront-homepage.service.ts'),
+    readRepoFile('apps', 'api', 'src', 'module', 'settings', 'storefront-cache.service.ts'),
+    readRepoFile('apps', 'api', 'src', 'module', 'settings', 'storefront-setting.constants.ts'),
+    readRepoFile('apps', 'api', 'src', 'module', 'settings', 'storefront-homepage.controller.ts'),
+    readRepoFile('apps', 'main', 'app', 'api', 'settings.api.ts'),
+    readRepoFile('apps', 'main', 'app', 'lib', 'storefront-homepage.server.ts'),
+    readRepoFile('apps', 'main', 'app', 'hooks', 'useStorefrontHomepage.ts'),
+    readRepoFile('apps', 'main', 'app', 'views', 'home', 'HomePage.tsx'),
+    readRepoFile('apps', 'main', 'app', 'api', 'revalidate', 'storefront-setting', 'route.ts'),
+  ]);
 
   assert.match(controller, /@Get\('homepage'\)/);
   assert.match(clientApi, /getStorefrontHomepage/);
@@ -28,7 +39,8 @@ test('homepage uses one cached aggregate API instead of per-section product requ
   assert.match(hook, /tokenStore\.hasRefreshToken\(\)/);
   assert.match(homePage, /useStorefrontHomepage/);
   assert.match(homePage, /homepageData\?\.product_sections/);
-  assert.match(apiService, /STOREFRONT_HOMEPAGE_CACHE_TTL_SECONDS = 120/);
-  assert.match(apiService, /Promise\.all\(/);
+  assert.match(apiConstants, /STOREFRONT_HOMEPAGE_CACHE_TTL_SECONDS = 120/);
+  assert.match(apiCache, /STOREFRONT_HOMEPAGE_CACHE_TTL_SECONDS/);
+  assert.match(apiHomepage, /Promise\.all\(/);
   assert.match(revalidation, /revalidateTag\('storefront-homepage'\)/);
 });

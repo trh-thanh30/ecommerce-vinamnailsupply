@@ -1,9 +1,10 @@
 import type { UpdateInvoiceSettingPayload } from '@repo/shared';
 import type { CreateHomepageProductSectionPayload } from '@repo/shared';
 import type { UpdateHomepageProductSectionPayload } from '@repo/shared';
-import type { ReplaceHomepageProductSectionProductsPayload } from '@repo/shared';
+import type { ReplaceHomepageProductSectionPinsPayload } from '@repo/shared';
 import type { ReorderHomepageProductSectionsPayload } from '@repo/shared';
 import type { UpdateHomepageProductSectionSourcePayload } from '@repo/shared';
+import type { PreviewHomepageProductSectionPayload } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { settingsApi, settingsKeys } from '../api/settings.api';
 
@@ -49,6 +50,13 @@ export function useCreateHomepageProductSection() {
   });
 }
 
+export function usePreviewHomepageProductSection() {
+  return useMutation({
+    mutationFn: (payload: PreviewHomepageProductSectionPayload) =>
+      settingsApi.previewHomepageProductSection(payload),
+  });
+}
+
 export function useDeleteHomepageProductSection() {
   const queryClient = useQueryClient();
 
@@ -72,7 +80,7 @@ export function useReorderHomepageProductSections() {
   });
 }
 
-export function useReplaceHomepageProductSectionProducts() {
+export function useReplaceHomepageProductSectionPins() {
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -81,8 +89,8 @@ export function useReplaceHomepageProductSectionProducts() {
       payload,
     }: {
       id: string;
-      payload: ReplaceHomepageProductSectionProductsPayload;
-    }) => settingsApi.replaceHomepageProductSectionProducts(id, payload),
+      payload: ReplaceHomepageProductSectionPinsPayload;
+    }) => settingsApi.replaceHomepageProductSectionPins(id, payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
     },

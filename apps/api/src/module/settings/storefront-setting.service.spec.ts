@@ -2,6 +2,11 @@ import { Reflector } from '@nestjs/core';
 import { customer_tier, user_role } from '@prisma/client';
 import { Roles } from 'app/common/decorators/roles.decorator';
 import { SettingsController } from './settings.controller';
+import { HomepageProductSectionService } from './homepage-product-section.service';
+import { StorefrontBannerService } from './storefront-banner.service';
+import { StorefrontCacheService } from './storefront-cache.service';
+import { StorefrontHomepageService } from './storefront-homepage.service';
+import { StorefrontSettingReaderService } from './storefront-setting-reader.service';
 import { StorefrontSettingService } from './storefront-setting.service';
 
 jest.mock('app/module/assets/assets.service', () => ({
@@ -28,9 +33,16 @@ describe('StorefrontSettingService homepage product sections', () => {
   });
 
   function buildService(
-    section: { id: string; fallback_strategy: string } | null = {
+    section: {
+      id: string;
+      fallback_strategy: string;
+      product_limit?: number;
+      _count?: { pinned_products: number };
+    } | null = {
       id: '00000000-0000-4000-8000-000000000001',
       fallback_strategy: 'MOST_VIEWED',
+      product_limit: 24,
+      _count: { pinned_products: 1 },
     },
   ) {
     delete process.env.FRONTEND_URL;
@@ -43,7 +55,7 @@ describe('StorefrontSettingService homepage product sections', () => {
       fallback_strategy: 'MOST_VIEWED',
       product_limit: 24,
       is_active: false,
-      selected_products: [{ product_id: 'product-1' }],
+      pinned_products: [{ product_id: 'product-1' }],
     };
     const homepageProductSection = {
       findFirst: jest.fn().mockResolvedValue(section),
@@ -59,7 +71,7 @@ describe('StorefrontSettingService homepage product sections', () => {
       create: jest.fn().mockResolvedValue(updatedSection),
       delete: jest.fn().mockResolvedValue(updatedSection),
     };
-    const homepageProductSectionProduct = {
+    const homepageProductSectionPinnedProduct = {
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
       createMany: jest.fn().mockResolvedValue({ count: 2 }),
     };
@@ -75,6 +87,7 @@ describe('StorefrontSettingService homepage product sections', () => {
     };
     const productService = {
       findHomepageSectionProducts: jest.fn().mockResolvedValue([]),
+      resolveHomepageProductSection: jest.fn(),
     };
     const redisService = {
       get: jest.fn().mockResolvedValue(null),
@@ -83,12 +96,12 @@ describe('StorefrontSettingService homepage product sections', () => {
     };
     const transactionClient = {
       homepageProductSection,
-      homepageProductSectionProduct,
+      homepageProductSectionPinnedProduct,
       storefrontSetting,
     };
     const prisma = {
       homepageProductSection,
-      homepageProductSectionProduct,
+      homepageProductSectionPinnedProduct,
       product,
       category,
       storefrontSetting,
@@ -96,22 +109,45 @@ describe('StorefrontSettingService homepage product sections', () => {
         Array.isArray(input) ? Promise.all(input) : input(transactionClient),
       ),
     };
+    const assetsService = {
+      uploadFile: jest.fn(),
+      deleteAssetByUrl: jest.fn().mockResolvedValue(undefined),
+    };
+    const cache = new StorefrontCacheService(redisService as never);
+    const reader = new StorefrontSettingReaderService(prisma as never);
+    const homepage = new StorefrontHomepageService(
+      reader,
+      productService as never,
+      cache,
+    );
+    const sections = new HomepageProductSectionService(
+      prisma as never,
+      productService as never,
+      cache,
+    );
+    const banners = new StorefrontBannerService(
+      prisma as never,
+      assetsService as never,
+      reader,
+    );
     const service = new StorefrontSettingService(
       prisma as never,
-      {} as never,
-      productService as never,
-      redisService as never,
+      reader,
+      homepage,
+      sections,
+      banners,
     );
 
     return {
       service,
       homepageProductSection,
-      homepageProductSectionProduct,
+      homepageProductSectionPinnedProduct,
       product,
       category,
       storefrontSetting,
       productService,
       redisService,
+      reader,
       prisma,
     };
   }
@@ -134,7 +170,7 @@ describe('StorefrontSettingService homepage product sections', () => {
         title: 'POPULAR NOW',
         product_limit: 24,
         is_active: false,
-        selected_product_ids: ['product-1'],
+        pinned_product_ids: ['product-1'],
       }),
     );
 
@@ -185,7 +221,7 @@ describe('StorefrontSettingService homepage product sections', () => {
       id: '00000000-0000-4000-8000-000000000099',
       fallback_strategy: 'NONE',
       selection_mode: 'MANUAL',
-      selected_products: productIds.map((product_id) => ({ product_id })),
+      pinned_products: productIds.map((product_id) => ({ product_id })),
     });
 
     await expect(
@@ -197,12 +233,12 @@ describe('StorefrontSettingService homepage product sections', () => {
         include_descendants: true,
         product_limit: 20,
         is_active: true,
-        selected_product_ids: productIds,
+        pinned_product_ids: productIds,
       }),
     ).resolves.toEqual(
       expect.objectContaining({
         fallback_strategy: 'NONE',
-        selected_product_ids: productIds,
+        pinned_product_ids: productIds,
       }),
     );
 
@@ -212,7 +248,7 @@ describe('StorefrontSettingService homepage product sections', () => {
           title: 'Featured colours',
           fallback_strategy: 'NONE',
           position: 3,
-          selected_products: {
+          pinned_products: {
             create: productIds.map((product_id, position) => ({
               product_id,
               position,
@@ -292,7 +328,7 @@ describe('StorefrontSettingService homepage product sections', () => {
   });
 
   it('builds and caches active homepage sections in configured order', async () => {
-    const { service, redisService, productService } = buildService();
+    const { service, redisService, productService, reader } = buildService();
     const sections = [
       {
         id: 'section-2',
@@ -313,7 +349,7 @@ describe('StorefrontSettingService homepage product sections', () => {
         selection_mode: 'DEFAULT_ALGORITHM',
       },
     ];
-    jest.spyOn(service, 'getSetting').mockResolvedValue({
+    jest.spyOn(reader, 'getSetting').mockResolvedValue({
       id: 'default',
       homepage_product_sections: sections,
     } as never);
@@ -366,9 +402,12 @@ describe('StorefrontSettingService homepage product sections', () => {
     expect(roles).toEqual([user_role.ADMIN]);
   });
 
-  it('replaces manual products in their requested order', async () => {
-    const { service, homepageProductSection, homepageProductSectionProduct } =
-      buildService();
+  it('replaces pinned products in their requested order without changing the source', async () => {
+    const {
+      service,
+      homepageProductSection,
+      homepageProductSectionPinnedProduct,
+    } = buildService();
     const productIds = [
       '00000000-0000-4000-8000-000000000011',
       '00000000-0000-4000-8000-000000000012',
@@ -376,51 +415,60 @@ describe('StorefrontSettingService homepage product sections', () => {
     homepageProductSection.update.mockResolvedValue({
       id: '00000000-0000-4000-8000-000000000001',
       selection_mode: 'MANUAL',
-      selected_products: productIds.map((product_id) => ({ product_id })),
+      pinned_products: productIds.map((product_id) => ({ product_id })),
     });
 
     await expect(
-      service.replaceHomepageProductSectionProducts(
+      service.replaceHomepageProductSectionPins(
         '00000000-0000-4000-8000-000000000001',
-        { product_ids: productIds },
+        { pinned_product_ids: productIds },
       ),
     ).resolves.toEqual(
       expect.objectContaining({
         selection_mode: 'MANUAL',
-        selected_product_ids: productIds,
+        pinned_product_ids: productIds,
       }),
     );
 
-    expect(homepageProductSectionProduct.deleteMany).toHaveBeenCalledWith({
-      where: { section_id: '00000000-0000-4000-8000-000000000001' },
-    });
-    expect(homepageProductSectionProduct.createMany).toHaveBeenCalledWith({
-      data: productIds.map((product_id, position) => ({
-        section_id: '00000000-0000-4000-8000-000000000001',
-        product_id,
-        position,
-      })),
-    });
+    expect(homepageProductSectionPinnedProduct.deleteMany).toHaveBeenCalledWith(
+      {
+        where: { section_id: '00000000-0000-4000-8000-000000000001' },
+      },
+    );
+    expect(homepageProductSectionPinnedProduct.createMany).toHaveBeenCalledWith(
+      {
+        data: productIds.map((product_id, position) => ({
+          section_id: '00000000-0000-4000-8000-000000000001',
+          product_id,
+          position,
+        })),
+      },
+    );
   });
 
-  it('returns to the default algorithm when manual products are cleared', async () => {
-    const { service, homepageProductSection, homepageProductSectionProduct } =
-      buildService();
+  it('clears pins without changing the section source', async () => {
+    const {
+      service,
+      homepageProductSection,
+      homepageProductSectionPinnedProduct,
+    } = buildService();
     homepageProductSection.update.mockResolvedValue({
       id: '00000000-0000-4000-8000-000000000001',
       selection_mode: 'DEFAULT_ALGORITHM',
-      selected_products: [],
+      pinned_products: [],
     });
 
-    await service.replaceHomepageProductSectionProducts(
+    await service.replaceHomepageProductSectionPins(
       '00000000-0000-4000-8000-000000000001',
-      { product_ids: [] },
+      { pinned_product_ids: [] },
     );
 
-    expect(homepageProductSectionProduct.createMany).not.toHaveBeenCalled();
+    expect(
+      homepageProductSectionPinnedProduct.createMany,
+    ).not.toHaveBeenCalled();
     expect(homepageProductSection.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: { selection_mode: 'DEFAULT_ALGORITHM', category_id: null },
+        data: { updated_at: expect.any(Date) },
       }),
     );
   });
@@ -430,9 +478,11 @@ describe('StorefrontSettingService homepage product sections', () => {
     product.count.mockResolvedValue(0);
 
     await expect(
-      service.replaceHomepageProductSectionProducts(
+      service.replaceHomepageProductSectionPins(
         '00000000-0000-4000-8000-000000000001',
-        { product_ids: ['00000000-0000-4000-8000-000000000011'] },
+        {
+          pinned_product_ids: ['00000000-0000-4000-8000-000000000011'],
+        },
       ),
     ).rejects.toThrow('One or more selected products do not exist');
 
@@ -443,10 +493,46 @@ describe('StorefrontSettingService homepage product sections', () => {
     const roles = new Reflector().get(
       Roles,
 
-      SettingsController.prototype.replaceHomepageProductSectionProducts,
+      SettingsController.prototype.replaceHomepageProductSectionPins,
     );
 
     expect(roles).toEqual([user_role.ADMIN]);
+  });
+
+  it('previews an unsaved hybrid section through the shared resolver', async () => {
+    const { service, productService, product } = buildService();
+    product.count.mockResolvedValue(1);
+    const resolution = {
+      source: { mode: 'DEFAULT_ALGORITHM' },
+      counts: { pinned: 1, automatic: 2, total: 3, limit: 3 },
+      unavailable_pinned_product_ids: [],
+      items: [],
+    };
+    productService.resolveHomepageProductSection.mockResolvedValue(resolution);
+
+    await expect(
+      service.previewHomepageProductSection(
+        {
+          selection_mode: 'DEFAULT_ALGORITHM',
+          fallback_strategy: 'MOST_VIEWED',
+          category_id: null,
+          category_sort: 'LATEST',
+          include_descendants: true,
+          product_limit: 3,
+          pinned_product_ids: ['00000000-0000-4000-8000-000000000011'],
+        },
+        { role: user_role.ADMIN },
+      ),
+    ).resolves.toBe(resolution);
+
+    expect(productService.resolveHomepageProductSection).toHaveBeenCalledWith(
+      expect.objectContaining({
+        selection_mode: 'DEFAULT_ALGORITHM',
+        fallback_strategy: 'MOST_VIEWED',
+        pinned_product_ids: ['00000000-0000-4000-8000-000000000011'],
+      }),
+      { role: user_role.ADMIN },
+    );
   });
 
   it('configures an active category as the automatic source', async () => {
@@ -457,7 +543,7 @@ describe('StorefrontSettingService homepage product sections', () => {
       category_id: '00000000-0000-4000-8000-000000000021',
       category_sort: 'BEST_SELLERS',
       include_descendants: false,
-      selected_products: [],
+      pinned_products: [],
     });
 
     await service.updateHomepageProductSectionSource(
@@ -476,7 +562,14 @@ describe('StorefrontSettingService homepage product sections', () => {
         is_active: true,
         is_deleted: false,
       },
-      select: { id: true },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        is_active: true,
+        is_deleted: true,
+        parent: { select: { slug: true } },
+      },
     });
     expect(homepageProductSection.update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -597,6 +690,7 @@ describe('StorefrontSettingService homepage product sections', () => {
   it('restricts section ordering to administrators', () => {
     const roles = new Reflector().get(
       Roles,
+
       SettingsController.prototype.reorderHomepageProductSections,
     );
 

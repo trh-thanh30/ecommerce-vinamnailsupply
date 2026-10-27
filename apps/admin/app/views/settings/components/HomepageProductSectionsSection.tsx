@@ -56,7 +56,7 @@ export function HomepageProductSectionsSection({
       include_descendants: true,
       product_limit: 20,
       is_active: true,
-      selected_product_ids: [],
+      pinned_product_ids: [],
     });
   };
 
@@ -87,8 +87,7 @@ export function HomepageProductSectionsSection({
             const titlePath = `homepage_product_sections.${index}.title` as const;
             const limitPath = `homepage_product_sections.${index}.product_limit` as const;
             const activePath = `homepage_product_sections.${index}.is_active` as const;
-            const productIdsPath =
-              `homepage_product_sections.${index}.selected_product_ids` as const;
+            const productIdsPath = `homepage_product_sections.${index}.pinned_product_ids` as const;
             const modePath = `homepage_product_sections.${index}.selection_mode` as const;
             const categoryPath = `homepage_product_sections.${index}.category_id` as const;
             const categorySortPath = `homepage_product_sections.${index}.category_sort` as const;

@@ -19,8 +19,9 @@ import { User } from 'app/common/decorators/user.decorator';
 import { UpdateInvoiceSettingDto } from './dto/invoice-setting.dto';
 import {
   CreateHomepageProductSectionDto,
+  PreviewHomepageProductSectionDto,
   ReorderHomepageProductSectionsDto,
-  ReplaceHomepageProductSectionProductsDto,
+  ReplaceHomepageProductSectionPinsDto,
   UpdateHomepageProductSectionSourceDto,
   UpdateHomepageProductSectionDto,
   UpdateStorefrontHeroBannersDto,
@@ -54,6 +55,17 @@ export class SettingsController {
     return this.storefrontSettingService.createHomepageProductSection(dto);
   }
 
+  @Post('storefront/homepage-sections/preview')
+  @Roles([user_role.ADMIN])
+  previewHomepageProductSection(
+    @Body() dto: PreviewHomepageProductSectionDto,
+    @User() user: UserEntity,
+  ) {
+    return this.storefrontSettingService.previewHomepageProductSection(dto, {
+      role: user.role,
+    });
+  }
+
   @Put('storefront/homepage-sections/order')
   @Roles([user_role.ADMIN])
   reorderHomepageProductSections(
@@ -71,13 +83,13 @@ export class SettingsController {
     return this.storefrontSettingService.updateHomepageProductSection(id, dto);
   }
 
-  @Put('storefront/homepage-sections/:id/products')
+  @Put('storefront/homepage-sections/:id/pinned-products')
   @Roles([user_role.ADMIN])
-  replaceHomepageProductSectionProducts(
+  replaceHomepageProductSectionPins(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ReplaceHomepageProductSectionProductsDto,
+    @Body() dto: ReplaceHomepageProductSectionPinsDto,
   ) {
-    return this.storefrontSettingService.replaceHomepageProductSectionProducts(
+    return this.storefrontSettingService.replaceHomepageProductSectionPins(
       id,
       dto,
     );

@@ -14,6 +14,8 @@ test('all three homepage product sections preserve their existing algorithms and
     migration,
     apiDto,
     apiService,
+    apiReader,
+    apiUtils,
     adminSchema,
     adminSection,
     homePage,
@@ -32,6 +34,15 @@ test('all three homepage product sections preserve their existing algorithms and
     ),
     readRepoFile('apps', 'api', 'src', 'module', 'settings', 'dto', 'storefront-setting.dto.ts'),
     readRepoFile('apps', 'api', 'src', 'module', 'settings', 'storefront-setting.service.ts'),
+    readRepoFile(
+      'apps',
+      'api',
+      'src',
+      'module',
+      'settings',
+      'storefront-setting-reader.service.ts',
+    ),
+    readRepoFile('apps', 'api', 'src', 'module', 'settings', 'storefront-setting.utils.ts'),
     readRepoFile('apps', 'admin', 'app', 'schema', 'settings.schema.ts'),
     readRepoFile(
       'apps',
@@ -59,11 +70,11 @@ test('all three homepage product sections preserve their existing algorithms and
       'module',
       'product',
       'use-cases',
-      'list-homepage-section-products.use-case.ts',
+      'resolve-homepage-product-section.use-case.ts',
     ),
   ]);
 
-  for (const source of [sharedSettings, prismaSchema, apiDto, apiService]) {
+  for (const source of [sharedSettings, prismaSchema, apiDto, apiUtils]) {
     assert.match(source, /home_most_viewed_limit/);
   }
 
@@ -72,7 +83,7 @@ test('all three homepage product sections preserve their existing algorithms and
   assert.doesNotMatch(adminSection, /home_most_viewed_limit/);
 
   assert.match(prismaSchema, /model HomepageProductSection \{/);
-  assert.match(prismaSchema, /model HomepageProductSectionProduct \{/);
+  assert.match(prismaSchema, /model HomepageProductSectionPinnedProduct \{/);
   assert.match(prismaSchema, /enum homepage_product_section_selection_mode \{/);
   assert.match(prismaSchema, /DEFAULT_ALGORITHM/);
   assert.match(prismaSchema, /MANUAL/);
@@ -80,7 +91,8 @@ test('all three homepage product sections preserve their existing algorithms and
   assert.match(prismaSchema, /category_id\s+String\?/);
   assert.match(prismaSchema, /include_descendants\s+Boolean/);
   assert.match(sharedSettings, /DEFAULT_HOMEPAGE_PRODUCT_SECTIONS/);
-  assert.match(apiService, /homepage_product_sections: setting\.homepage_product_sections\.map/);
+  assert.match(apiService, /normalizeStorefrontPayload/);
+  assert.match(apiReader, /homepage_product_sections: setting\.homepage_product_sections\.map/);
 
   for (const kind of ['MOST_VIEWED', 'LATEST_PRODUCTS', 'BEST_SELLERS']) {
     assert.match(migration, new RegExp(`'${kind}'`));
@@ -100,7 +112,7 @@ test('all three homepage product sections preserve their existing algorithms and
   assert.match(homepageSectionUtils, /setting\?\.homepage_product_sections\?\.find/);
   assert.match(homepageSectionUtils, /DEFAULT_HOMEPAGE_PRODUCT_SECTIONS\.find/);
   assert.match(homepageSectionUtils, /product_limit: legacyLimit/);
-  assert.match(homepageProducts, /take: section\.product_limit/);
+  assert.match(homepageProducts, /take: remaining/);
   assert.match(homepageProducts, /created_at: 'desc'/);
   assert.match(homepageProducts, /view_count: 'desc'/);
   assert.match(homepageProducts, /sold_count: 'desc'/);

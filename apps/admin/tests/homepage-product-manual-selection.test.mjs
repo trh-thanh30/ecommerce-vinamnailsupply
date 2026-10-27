@@ -48,9 +48,9 @@ test('admin can browse infinitely, search, order, and clear manual homepage prod
   assert.match(picker, /product\.status/);
   assert.match(picker, /move\(index, -1\)/);
   assert.match(picker, /move\(index, 1\)/);
-  assert.match(editor, /selected_product_ids/);
+  assert.match(editor, /pinned_product_ids/);
   assert.match(editor, /reorderable/);
-  assert.match(settingsView, /replaceHomepageProductSectionProducts/);
-  assert.match(settingsApi, /homepage-sections\/\$\{id\}\/products/);
-  assert.match(schema, /selected_product_ids: z\.array\(z\.string\(\)\.uuid\(\)\)\.max\(60\)/);
+  assert.match(settingsView, /replaceHomepageProductSectionPins/);
+  assert.match(settingsApi, /homepage-sections\/\$\{id\}\/pinned-products/);
+  assert.match(schema, /pinned_product_ids: z\.array\(z\.string\(\)\.uuid\(\)\)\.max\(60\)/);
 });

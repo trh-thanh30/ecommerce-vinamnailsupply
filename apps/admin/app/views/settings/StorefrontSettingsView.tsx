@@ -5,7 +5,7 @@ import {
   useDeleteHomepageProductSection,
   useReorderHomepageProductSections,
   useStorefrontSetting,
-  useReplaceHomepageProductSectionProducts,
+  useReplaceHomepageProductSectionPins,
   useUpdateHomepageProductSection,
   useUpdateHomepageProductSectionSource,
   useUpdateStorefrontSetting,
@@ -24,7 +24,7 @@ export function StorefrontSettingsView() {
   const createHomepageProductSection = useCreateHomepageProductSection();
   const deleteHomepageProductSection = useDeleteHomepageProductSection();
   const reorderHomepageProductSections = useReorderHomepageProductSections();
-  const replaceHomepageProductSectionProducts = useReplaceHomepageProductSectionProducts();
+  const replaceHomepageProductSectionPins = useReplaceHomepageProductSectionPins();
   const updateHomepageProductSectionSource = useUpdateHomepageProductSectionSource();
   const toast = useToast();
 
@@ -76,14 +76,9 @@ export function StorefrontSettingsView() {
         );
         if (!original) return false;
 
-        return (
-          section.selection_mode === 'MANUAL' &&
-          (original.selection_mode !== 'MANUAL' ||
-            original.selected_product_ids.join(',') !== section.selected_product_ids.join(','))
-        );
+        return original.pinned_product_ids.join(',') !== section.pinned_product_ids.join(',');
       });
       const sectionsWithChangedSource = sections.filter((section) => {
-        if (section.selection_mode === 'MANUAL') return false;
         const original = storefrontSetting?.homepage_product_sections.find(
           (candidate) => candidate.id === section.id,
         );
@@ -111,7 +106,7 @@ export function StorefrontSettingsView() {
           include_descendants: section.include_descendants,
           product_limit: section.product_limit,
           is_active: section.is_active,
-          selected_product_ids: section.selected_product_ids,
+          pinned_product_ids: section.pinned_product_ids,
         });
         createdSectionIds.set(section.id, createdSection.id);
       }
@@ -131,9 +126,9 @@ export function StorefrontSettingsView() {
           }),
         ),
         ...sectionsWithChangedProducts.map((section) =>
-          replaceHomepageProductSectionProducts.mutateAsync({
+          replaceHomepageProductSectionPins.mutateAsync({
             id: section.id,
-            payload: { product_ids: section.selected_product_ids },
+            payload: { pinned_product_ids: section.pinned_product_ids },
           }),
         ),
         ...sectionsWithChangedSource.map((section) =>
@@ -147,7 +142,7 @@ export function StorefrontSettingsView() {
                     category_sort: section.category_sort,
                     include_descendants: section.include_descendants,
                   }
-                : { selection_mode: 'DEFAULT_ALGORITHM' },
+                : { selection_mode: section.selection_mode },
           }),
         ),
       ]);
@@ -169,7 +164,7 @@ export function StorefrontSettingsView() {
     deleteHomepageProductSection.isPending ||
     reorderHomepageProductSections.isPending ||
     updateHomepageProductSection.isPending ||
-    replaceHomepageProductSectionProducts.isPending ||
+    replaceHomepageProductSectionPins.isPending ||
     updateHomepageProductSectionSource.isPending;
 
   return (

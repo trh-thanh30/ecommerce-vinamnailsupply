@@ -5,7 +5,9 @@ import {
   type InvoiceSetting,
   type StorefrontSetting,
   type HomepageProductSection,
-  type ReplaceHomepageProductSectionProductsPayload,
+  type HomepageProductSectionResolution,
+  type PreviewHomepageProductSectionPayload,
+  type ReplaceHomepageProductSectionPinsPayload,
   type ReorderHomepageProductSectionsPayload,
   type UpdateHomepageProductSectionSourcePayload,
   type UpdateHomepageProductSectionPayload,
@@ -80,6 +82,16 @@ export const settingsApi = {
     return data.data;
   },
 
+  previewHomepageProductSection: async (
+    payload: PreviewHomepageProductSectionPayload,
+  ): Promise<HomepageProductSectionResolution> => {
+    const { data } = await http.post<{ data: HomepageProductSectionResolution }>(
+      '/settings/storefront/homepage-sections/preview',
+      payload,
+    );
+    return data.data;
+  },
+
   deleteHomepageProductSection: async (id: string): Promise<{ id: string }> => {
     const { data } = await http.delete<{ data: { id: string } }>(
       `/settings/storefront/homepage-sections/${id}`,
@@ -96,12 +108,12 @@ export const settingsApi = {
     return data.data;
   },
 
-  replaceHomepageProductSectionProducts: async (
+  replaceHomepageProductSectionPins: async (
     id: string,
-    payload: ReplaceHomepageProductSectionProductsPayload,
+    payload: ReplaceHomepageProductSectionPinsPayload,
   ): Promise<HomepageProductSection> => {
     const { data } = await http.put<{ data: HomepageProductSection }>(
-      `/settings/storefront/homepage-sections/${id}/products`,
+      `/settings/storefront/homepage-sections/${id}/pinned-products`,
       payload,
     );
     return data.data;

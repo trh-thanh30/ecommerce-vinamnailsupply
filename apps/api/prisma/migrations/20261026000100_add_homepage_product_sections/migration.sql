@@ -36,13 +36,13 @@ CREATE TABLE "homepage_product_section" (
     CONSTRAINT "homepage_product_section_pkey" PRIMARY KEY ("id")
 );
 
-CREATE TABLE "homepage_product_section_product" (
+CREATE TABLE "homepage_product_section_pinned_product" (
     "section_id" UUID NOT NULL,
     "product_id" UUID NOT NULL,
     "position" INTEGER NOT NULL DEFAULT 0,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
-    CONSTRAINT "homepage_product_section_product_pkey" PRIMARY KEY ("section_id", "product_id")
+    CONSTRAINT "homepage_product_section_pinned_product_pkey" PRIMARY KEY ("section_id", "product_id")
 );
 
 CREATE UNIQUE INDEX "homepage_product_section_storefront_setting_id_key_key"
@@ -54,11 +54,11 @@ ON "homepage_product_section"("storefront_setting_id", "position");
 CREATE INDEX "homepage_product_section_category_id_idx"
 ON "homepage_product_section"("category_id");
 
-CREATE INDEX "homepage_product_section_product_section_id_position_idx"
-ON "homepage_product_section_product"("section_id", "position");
+CREATE INDEX "homepage_product_section_pinned_product_section_id_position_idx"
+ON "homepage_product_section_pinned_product"("section_id", "position");
 
-CREATE INDEX "homepage_product_section_product_product_id_idx"
-ON "homepage_product_section_product"("product_id");
+CREATE INDEX "homepage_product_section_pinned_product_product_id_idx"
+ON "homepage_product_section_pinned_product"("product_id");
 
 ALTER TABLE "homepage_product_section"
 ADD CONSTRAINT "homepage_product_section_storefront_setting_id_fkey"
@@ -70,13 +70,13 @@ ADD CONSTRAINT "homepage_product_section_category_id_fkey"
 FOREIGN KEY ("category_id") REFERENCES "category"("id")
 ON DELETE SET NULL ON UPDATE CASCADE;
 
-ALTER TABLE "homepage_product_section_product"
-ADD CONSTRAINT "homepage_product_section_product_section_id_fkey"
+ALTER TABLE "homepage_product_section_pinned_product"
+ADD CONSTRAINT "homepage_product_section_pinned_product_section_id_fkey"
 FOREIGN KEY ("section_id") REFERENCES "homepage_product_section"("id")
 ON DELETE CASCADE ON UPDATE CASCADE;
 
-ALTER TABLE "homepage_product_section_product"
-ADD CONSTRAINT "homepage_product_section_product_product_id_fkey"
+ALTER TABLE "homepage_product_section_pinned_product"
+ADD CONSTRAINT "homepage_product_section_pinned_product_product_id_fkey"
 FOREIGN KEY ("product_id") REFERENCES "product"("id")
 ON DELETE CASCADE ON UPDATE CASCADE;
 
