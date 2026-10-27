@@ -1,7 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import 'reflect-metadata';
-import './instrument';
 import { loadEnv } from './load-env';
 
 // Load environment variables and log which file was used

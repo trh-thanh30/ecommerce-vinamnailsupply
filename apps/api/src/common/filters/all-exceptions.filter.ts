@@ -23,7 +23,6 @@ import {
   BaseServerError,
   InternalServerError,
 } from 'common/response/server-errors';
-import { SentryExceptionCaptured } from '@sentry/nestjs';
 import { Request, Response } from 'express';
 import { HttpLogInterceptor } from '../interceptors/http-logger.interceptor';
 
@@ -41,7 +40,6 @@ export class AllExceptionsFilter
     super(httpLogger);
   }
 
-  @SentryExceptionCaptured()
   catch(exception: unknown, host: ArgumentsHost): void {
     const ctx = host.switchToHttp();
     const response = ctx.getResponse<Response>();

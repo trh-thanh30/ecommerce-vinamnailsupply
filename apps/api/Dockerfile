@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Optimized Dockerfile for NestJS Monorepo
 
-FROM node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 AS base
+FROM node:22.23.4-alpine3.24@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable && corepack prepare pnpm@9.0.0 --activate
@@ -11,7 +11,7 @@ RUN apk add --no-cache libc6-compat openssl libstdc++ ca-certificates
 # Runtime stages only need Node.js. Upgrade fixable Alpine packages and remove
 # package managers bundled in the upstream image so their build-time dependency
 # trees are not shipped or exposed in production.
-FROM node:22-alpine@sha256:16e22a550f3863206a3f701448c45f7912c6896a62de43add43bb9c86130c3e2 AS runtime-base
+FROM node:22.23.4-alpine3.24@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS runtime-base
 RUN apk upgrade --no-cache \
     && apk add --no-cache libc6-compat openssl libstdc++ ca-certificates \
     && rm -rf /usr/local/lib/node_modules/npm \

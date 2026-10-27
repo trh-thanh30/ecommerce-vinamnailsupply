@@ -22,7 +22,6 @@ export const envSchema = z
     INVOICE_TEMPLATE: z.enum(INVOICE_TEMPLATE_KEYS).default('default'),
     PDF_RENDERER_URL: z.string().url().optional(),
     PUPPETEER_EXECUTABLE_PATH: z.string().optional(),
-    SENTRY_DSN: z.string().optional(),
 
     // Database
     DB_HOST: z.string().default('localhost'),
