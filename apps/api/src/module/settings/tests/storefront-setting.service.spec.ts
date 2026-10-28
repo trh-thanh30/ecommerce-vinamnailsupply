@@ -15,29 +15,8 @@ jest.mock('app/module/assets/assets.service', () => ({
 }));
 
 describe('StorefrontSettingService homepage product sections', () => {
-  const originalStorefrontUrl = process.env.FRONTEND_URL;
-  const originalInternalStorefrontUrl = process.env.STOREFRONT_INTERNAL_URL;
-  const originalRevalidationSecret = process.env.STOREFRONT_REVALIDATION_SECRET;
-
   afterEach(() => {
     jest.restoreAllMocks();
-    if (originalStorefrontUrl === undefined) {
-      delete process.env.FRONTEND_URL;
-    } else {
-      process.env.FRONTEND_URL = originalStorefrontUrl;
-    }
-
-    if (originalInternalStorefrontUrl === undefined) {
-      delete process.env.STOREFRONT_INTERNAL_URL;
-    } else {
-      process.env.STOREFRONT_INTERNAL_URL = originalInternalStorefrontUrl;
-    }
-
-    if (originalRevalidationSecret === undefined) {
-      delete process.env.STOREFRONT_REVALIDATION_SECRET;
-    } else {
-      process.env.STOREFRONT_REVALIDATION_SECRET = originalRevalidationSecret;
-    }
   });
 
   function buildService(
@@ -52,11 +31,11 @@ describe('StorefrontSettingService homepage product sections', () => {
       product_limit: 24,
       _count: { pinned_products: 1 },
     },
+    storefrontCacheConfig: {
+      internalUrl?: string;
+      revalidationSecret?: string;
+    } = {},
   ) {
-    delete process.env.FRONTEND_URL;
-    delete process.env.STOREFRONT_INTERNAL_URL;
-    delete process.env.STOREFRONT_REVALIDATION_SECRET;
-
     const updatedSection = {
       id: section?.id,
       key: 'most-viewed',
@@ -122,7 +101,10 @@ describe('StorefrontSettingService homepage product sections', () => {
       uploadFile: jest.fn(),
       deleteAssetByUrl: jest.fn().mockResolvedValue(undefined),
     };
-    const cache = new StorefrontCacheService(redisService as never);
+    const cache = new StorefrontCacheService(
+      redisService as never,
+      storefrontCacheConfig,
+    );
     const reader = new StorefrontSettingReaderService(prisma as never);
     const homepage = new StorefrontHomepageService(
       reader,
@@ -302,9 +284,10 @@ describe('StorefrontSettingService homepage product sections', () => {
     const fetchMock = jest
       .spyOn(global, 'fetch')
       .mockResolvedValue({ ok: true } as Response);
-    const { service } = buildService();
-    process.env.FRONTEND_URL = 'https://storefront.example.com/';
-    process.env.STOREFRONT_REVALIDATION_SECRET = 'a'.repeat(32);
+    const { service } = buildService(undefined, {
+      internalUrl: 'https://storefront.example.com/',
+      revalidationSecret: 'a'.repeat(32),
+    });
 
     await service.updateHomepageProductSection(
       '00000000-0000-4000-8000-000000000001',
@@ -324,10 +307,10 @@ describe('StorefrontSettingService homepage product sections', () => {
     const fetchMock = jest
       .spyOn(global, 'fetch')
       .mockResolvedValue({ ok: true } as Response);
-    const { service } = buildService();
-    process.env.FRONTEND_URL = 'https://public.example.com';
-    process.env.STOREFRONT_INTERNAL_URL = 'http://storefront:3000/';
-    process.env.STOREFRONT_REVALIDATION_SECRET = 'a'.repeat(32);
+    const { service } = buildService(undefined, {
+      internalUrl: 'http://storefront:3000/',
+      revalidationSecret: 'a'.repeat(32),
+    });
 
     await service.updateHomepageProductSection(
       '00000000-0000-4000-8000-000000000001',

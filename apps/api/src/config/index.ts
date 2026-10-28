@@ -14,5 +14,6 @@ export { default as jwtConfig } from './jwt.config';
 export { default as rateLimitConfig } from './rate-limit.config';
 export { default as redisConfig } from './redis.config';
 export { default as storageConfig } from './storage.config';
+export { default as storefrontConfig } from './storefront.config';
 export { default as stripeConfig } from './stripe.config';
 export { default as telegramConfig } from './telegram.config';

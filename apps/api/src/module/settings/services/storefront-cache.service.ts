@@ -1,6 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import type { ConfigType } from '@nestjs/config';
 import { customer_tier } from '@prisma/client';
 import type { StorefrontHomepageData } from '@repo/shared/core';
+import { storefrontConfig } from 'app/config';
 import { RedisService } from 'app/database/redis/redis.service';
 import {
   STOREFRONT_HOMEPAGE_CACHE_PREFIX,
@@ -11,7 +13,11 @@ import {
 export class StorefrontCacheService {
   private readonly logger = new Logger(StorefrontCacheService.name);
 
-  constructor(private readonly redisService: RedisService) {}
+  constructor(
+    private readonly redisService: RedisService,
+    @Inject(storefrontConfig.KEY)
+    private readonly config: ConfigType<typeof storefrontConfig>,
+  ) {}
 
   async getHomepage(
     tier?: customer_tier,
@@ -47,10 +53,8 @@ export class StorefrontCacheService {
   async invalidate(): Promise<void> {
     await this.clearHomepage();
 
-    const storefrontUrl = (
-      process.env.STOREFRONT_INTERNAL_URL ?? process.env.FRONTEND_URL
-    )?.replace(/\/$/, '');
-    const secret = process.env.STOREFRONT_REVALIDATION_SECRET;
+    const storefrontUrl = this.config.internalUrl?.replace(/\/$/, '');
+    const secret = this.config.revalidationSecret;
     if (!storefrontUrl || !secret) {
       this.logger.warn(
         'Storefront cache revalidation skipped because STOREFRONT_INTERNAL_URL/FRONTEND_URL or its secret is not configured',
