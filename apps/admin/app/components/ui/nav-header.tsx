@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import {
   Bell,
   BellRing,
+  CheckCheck,
   Loader2,
   LogOut,
   RefreshCw,
@@ -203,25 +204,34 @@ export default function NavHeader() {
   const isNotificationLoading = isNotificationsLoading || isNotificationsFetching;
 
   const notificationActions = (
-    <div className="flex w-full flex-wrap items-center justify-end gap-3">
+    <div className="flex shrink-0 items-center gap-1">
       <Button
         variant="ghost"
-        size="sm"
-        className="h-8 gap-2 px-2 text-sm font-medium hover:cursor-pointer"
+        size="icon-sm"
+        className="gap-2 text-sm font-medium hover:cursor-pointer sm:w-auto sm:px-2"
+        title="Reload notifications"
         onClick={handleReloadNotifications}
         disabled={isNotificationsFetching}
       >
         <RefreshCw className={cn('h-4 w-4', isNotificationsFetching && 'animate-spin')} />
-        Reload
+        <span className="sr-only sm:not-sr-only">Reload</span>
       </Button>
       <Button
         variant="ghost"
-        size="sm"
-        className="h-8 px-2 text-sm font-medium hover:cursor-pointer"
+        size="icon-sm"
+        className="gap-2 text-sm font-medium hover:cursor-pointer sm:w-auto sm:px-2"
+        title="Mark all as read"
         onClick={() => markAllAsRead.mutate()}
         disabled={unreadCount === 0 || markAllAsRead.isPending}
       >
-        {markAllAsRead.isPending ? 'Updating...' : 'Mark all as read'}
+        {markAllAsRead.isPending ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <CheckCheck className="h-4 w-4" aria-hidden="true" />
+        )}
+        <span className="sr-only sm:not-sr-only">
+          {markAllAsRead.isPending ? 'Updating...' : 'Mark all as read'}
+        </span>
       </Button>
     </div>
   );
@@ -230,25 +240,27 @@ export default function NavHeader() {
     <>
       <div className="border-b bg-background px-4 py-3">
         <div className="flex items-start justify-between gap-3">
-          <div>
+          <div className="min-w-0 flex-1">
             <h3 className="font-semibold text-foreground">Notifications</h3>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               {unreadCount} unread notifications
             </p>
           </div>
-          {isNotificationFullscreen ? (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={closeNotifications}
-              aria-label="Close notifications"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          ) : null}
+          <div className="flex shrink-0 items-center gap-1">
+            {notificationActions}
+            {isNotificationFullscreen ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={closeNotifications}
+                aria-label="Close notifications"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            ) : null}
+          </div>
         </div>
-        <div className="mt-3">{notificationActions}</div>
       </div>
 
       <Tabs defaultValue="orders" className="flex min-h-0 flex-1 flex-col">
