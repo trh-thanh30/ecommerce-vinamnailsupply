@@ -163,7 +163,7 @@ export function HomepageProductSectionEditor({
                     name={activePath}
                     render={({ field }) => (
                       <Field label="Visibility">
-                        <label className="flex h-10 cursor-pointer items-center justify-between gap-3 rounded-lg border bg-background px-3 text-sm font-normal text-foreground">
+                        <label className="flex h-10 cursor-pointer items-center justify-between gap-3 rounded-sm border bg-background px-3 text-sm font-normal text-foreground">
                           {field.value ? 'Show on homepage' : 'Hidden from homepage'}
                           <Switch.Root
                             ref={field.ref}
@@ -184,18 +184,7 @@ export function HomepageProductSectionEditor({
                 </div>
 
                 {section.selection_mode === 'CATEGORY' && (
-                  <div className="grid gap-4 border-t pt-4 lg:grid-cols-[minmax(16rem,1.4fr)_minmax(12rem,1fr)_minmax(16rem,1.2fr)] lg:items-end">
-                    <div className="flex items-start gap-3 lg:col-span-3">
-                      <span className="rounded-lg bg-primary/10 p-2 text-primary">
-                        <FolderTree className="h-4 w-4" />
-                      </span>
-                      <div>
-                        <p className="text-sm font-medium">Automatic category products</p>
-                        <p className="text-xs text-muted-foreground">
-                          The category fills spaces left after manually pinned products.
-                        </p>
-                      </div>
-                    </div>
+                  <div className="grid gap-4 border-t pt-4 lg:grid-cols-[minmax(16rem,1.4fr)_minmax(12rem,1fr)_minmax(16rem,1.2fr)] lg:items-stretch">
                     <Controller
                       control={form.control}
                       name={categoryPath}
@@ -234,16 +223,14 @@ export function HomepageProductSectionEditor({
                       control={form.control}
                       name={descendantsPath}
                       render={({ field }) => (
-                        <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-2">
+                        <label className="flex h-10 cursor-pointer items-center gap-3 self-start rounded-sm border bg-background px-3 py-2 lg:mt-5.5">
                           <Checkbox
+                            className="shrink-0"
                             checked={field.value}
                             onCheckedChange={(value) => field.onChange(Boolean(value))}
                           />
-                          <span>
-                            <span className="block text-sm font-medium">Include subcategories</span>
-                            <span className="block text-[11px] text-muted-foreground">
-                              Include products assigned to all descendant categories.
-                            </span>
+                          <span className="min-w-0 text-sm font-normal leading-5">
+                            Include subcategories
                           </span>
                         </label>
                       )}
