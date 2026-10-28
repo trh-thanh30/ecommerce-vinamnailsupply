@@ -25,6 +25,7 @@ const ALGORITHM_LABELS = {
 interface HomepageProductSectionEditorProps {
   form: UseFormReturn<HomepageSectionsSettingFormValues>;
   section: HomepageSection;
+  persistedSection?: HomepageSection;
   index: number;
   sectionCount: number;
   disabled: boolean;
@@ -35,6 +36,7 @@ interface HomepageProductSectionEditorProps {
 export function HomepageProductSectionEditor({
   form,
   section,
+  persistedSection,
   index,
   sectionCount,
   disabled,
@@ -46,10 +48,12 @@ export function HomepageProductSectionEditor({
   const limitPath = `homepage_product_sections.${index}.product_limit` as const;
   const activePath = `homepage_product_sections.${index}.is_active` as const;
   const productIdsPath = `homepage_product_sections.${index}.pinned_product_ids` as const;
+  const excludedProductIdsPath = `homepage_product_sections.${index}.excluded_product_ids` as const;
   const modePath = `homepage_product_sections.${index}.selection_mode` as const;
   const categoryPath = `homepage_product_sections.${index}.category_id` as const;
   const categorySortPath = `homepage_product_sections.${index}.category_sort` as const;
   const descendantsPath = `homepage_product_sections.${index}.include_descendants` as const;
+  const excludedProductIds = form.watch(excludedProductIdsPath);
 
   return (
     <fieldset disabled={disabled} className="min-w-0 disabled:opacity-60">
@@ -63,7 +67,7 @@ export function HomepageProductSectionEditor({
         <div className="space-y-1.5">
           <Badge variant="outline" className="gap-1.5 font-normal">
             {isCustom ? <FolderTree className="h-3 w-3" /> : <LockKeyhole className="h-3 w-3" />}
-            {isCustom ? 'Custom section' : 'System section'}
+            {isCustom ? 'Custom section' : 'System section · Hide instead of delete'}
           </Badge>
           <p className="text-sm text-muted-foreground">
             {isCustom
@@ -112,56 +116,61 @@ export function HomepageProductSectionEditor({
         </div>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(14rem,0.65fr)_minmax(0,1.35fr)]">
-        <div className="space-y-4">
-          <Field label="Section name" error={fieldError(form, titlePath)}>
-            <Input maxLength={80} {...form.register(titlePath)} />
-          </Field>
-          <Field label="Products shown" error={fieldError(form, limitPath)}>
-            <Input
-              type="number"
-              min={1}
-              max={60}
-              {...form.register(limitPath, { valueAsNumber: true })}
+      <div className="space-y-5">
+        <div className="space-y-4 rounded-xl border bg-muted/20 p-4">
+          <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <Field label="Section name" error={fieldError(form, titlePath)}>
+              <Input className="h-10" maxLength={80} {...form.register(titlePath)} />
+            </Field>
+            <Field label="Products shown" error={fieldError(form, limitPath)}>
+              <Input
+                className="h-10"
+                type="number"
+                min={1}
+                max={60}
+                {...form.register(limitPath, { valueAsNumber: true })}
+              />
+            </Field>
+            <Controller
+              control={form.control}
+              name={modePath}
+              render={({ field }) => (
+                <Field label="Product source">
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <SelectTrigger className="h-10 w-full">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {!isCustom && (
+                        <SelectItem value="DEFAULT_ALGORITHM">Default algorithm</SelectItem>
+                      )}
+                      <SelectItem value="MANUAL">Manual selection</SelectItem>
+                      <SelectItem value="CATEGORY">Category products</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Field>
+              )}
             />
-          </Field>
-          <Controller
-            control={form.control}
-            name={modePath}
-            render={({ field }) => (
-              <Field label="Product source">
-                <Select value={field.value} onValueChange={field.onChange}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {!isCustom && (
-                      <SelectItem value="DEFAULT_ALGORITHM">Default algorithm</SelectItem>
-                    )}
-                    <SelectItem value="MANUAL">Manual selection</SelectItem>
-                    <SelectItem value="CATEGORY">Category products</SelectItem>
-                  </SelectContent>
-                </Select>
-              </Field>
-            )}
-          />
-          <Controller
-            control={form.control}
-            name={activePath}
-            render={({ field }) => (
-              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2.5 text-sm font-medium">
-                Show on homepage
-                <Checkbox
-                  checked={field.value}
-                  onCheckedChange={(value) => field.onChange(Boolean(value))}
-                />
-              </label>
-            )}
-          />
+            <Controller
+              control={form.control}
+              name={activePath}
+              render={({ field }) => (
+                <Field label="Visibility">
+                  <label className="flex h-10 cursor-pointer items-center justify-between gap-3 rounded-lg border bg-background px-3 text-sm font-medium">
+                    Show on homepage
+                    <Checkbox
+                      checked={field.value}
+                      onCheckedChange={(value) => field.onChange(Boolean(value))}
+                    />
+                  </label>
+                </Field>
+              )}
+            />
+          </div>
 
           {section.selection_mode === 'CATEGORY' && (
-            <div className="space-y-4 rounded-xl border bg-muted/20 p-4">
-              <div className="flex items-start gap-3">
+            <div className="grid gap-4 border-t pt-4 lg:grid-cols-[minmax(16rem,1.4fr)_minmax(12rem,1fr)_minmax(16rem,1.2fr)] lg:items-end">
+              <div className="flex items-start gap-3 lg:col-span-3">
                 <span className="rounded-lg bg-primary/10 p-2 text-primary">
                   <FolderTree className="h-4 w-4" />
                 </span>
@@ -210,14 +219,14 @@ export function HomepageProductSectionEditor({
                 control={form.control}
                 name={descendantsPath}
                 render={({ field }) => (
-                  <label className="flex cursor-pointer items-start gap-3 rounded-lg border bg-background px-3 py-3">
+                  <label className="flex min-h-10 cursor-pointer items-center gap-3 rounded-lg border bg-background px-3 py-2">
                     <Checkbox
                       checked={field.value}
                       onCheckedChange={(value) => field.onChange(Boolean(value))}
                     />
                     <span>
                       <span className="block text-sm font-medium">Include subcategories</span>
-                      <span className="block text-xs text-muted-foreground">
+                      <span className="block text-[11px] text-muted-foreground">
                         Include products assigned to all descendant categories.
                       </span>
                     </span>
@@ -240,7 +249,16 @@ export function HomepageProductSectionEditor({
               includeDescendants={section.include_descendants}
               productLimit={section.product_limit}
               pinnedProductIds={field.value}
+              persistedPinnedProductIds={persistedSection?.pinned_product_ids ?? []}
               onPinnedProductIdsChange={field.onChange}
+              excludedProductIds={excludedProductIds}
+              persistedExcludedProductIds={persistedSection?.excluded_product_ids ?? []}
+              onExcludedProductIdsChange={(ids) =>
+                form.setValue(excludedProductIdsPath, ids, {
+                  shouldDirty: true,
+                  shouldValidate: true,
+                })
+              }
               disabled={disabled}
             />
           )}

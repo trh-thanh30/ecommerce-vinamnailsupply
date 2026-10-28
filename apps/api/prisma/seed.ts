@@ -8,6 +8,7 @@ import { Pool } from 'pg';
 import { seedBrands } from './seed-brands';
 import { seedCategoriesJSON } from './seed-categories';
 import { seedCoupons } from './seed-coupons';
+import { seedProductsJSON } from './seed-products';
 import { seedTags } from './seed-tags';
 import { seedTaxCategories } from './seed-tax-categories';
 import { seedUkShipping } from './seed-uk-shipping';
@@ -136,11 +137,20 @@ async function main() {
   await seedTags(prisma, dataDir);
   await seedTaxCategories(prisma);
 
-  // const productSeedLimit = readSeedNumber('SEED_PRODUCTS_LIMIT', 100);
-  // const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 0);
+  const productSeedLimit = readSeedNumber('SEED_PRODUCTS_LIMIT', 0);
+  const productSeedOffset = readSeedNumber('SEED_PRODUCTS_OFFSET', 0);
 
-  // // 7. Seed products from products.json
-  // await seedProductsJSON(prisma, dataDir, productSeedLimit, productSeedOffset);
+  // Product seeding is opt-in so the regular development seed remains fast.
+  if (productSeedLimit > 0) {
+    await seedProductsJSON(
+      prisma,
+      dataDir,
+      productSeedLimit,
+      productSeedOffset,
+    );
+  } else {
+    console.log('\n📦 Product seed skipped (SEED_PRODUCTS_LIMIT=0).');
+  }
 
   // 8. Seed UK shipping configuration
   await seedUkShipping(prisma);

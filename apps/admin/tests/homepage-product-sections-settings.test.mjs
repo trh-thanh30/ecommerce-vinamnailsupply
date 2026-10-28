@@ -105,6 +105,11 @@ test('admin edits system homepage sections in a dedicated single-section workspa
   assert.match(sectionEditor, /Products shown/);
   assert.match(sectionEditor, /Show on homepage/);
   assert.match(sectionEditor, /System section/);
+  assert.match(sectionEditor, /Hide instead of delete/);
+  assert.match(sectionEditor, /xl:grid-cols-4/);
+  assert.match(sectionEditor, /label="Visibility"/);
+  assert.match(sectionEditor, /SelectTrigger className="h-10 w-full"/);
+  assert.doesNotMatch(sectionEditor, /0\.65fr/);
   assert.doesNotMatch(sectionEditor, /name=.*fallback_strategy/);
   assert.doesNotMatch(sectionEditor, /Delete/);
   assert.match(settingsView, /homepage_product_sections: data\.homepage_product_sections/);

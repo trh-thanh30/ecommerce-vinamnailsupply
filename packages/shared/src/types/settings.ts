@@ -220,6 +220,7 @@ export interface HomepageProductSection {
   is_active: boolean;
   position: number;
   pinned_product_ids: string[];
+  excluded_product_ids: string[];
   category?: {
     id: string;
     name: string;
@@ -243,6 +244,7 @@ export type HomepageProductSectionResolutionInput = Pick<
   | 'include_descendants'
   | 'product_limit'
   | 'pinned_product_ids'
+  | 'excluded_product_ids'
   | 'category'
 >;
 
@@ -450,6 +452,7 @@ export const DEFAULT_HOMEPAGE_PRODUCT_SECTIONS: HomepageProductSection[] = [
     is_active: true,
     position: 0,
     pinned_product_ids: [],
+    excluded_product_ids: [],
     created_at: '',
     updated_at: '',
   },
@@ -466,6 +469,7 @@ export const DEFAULT_HOMEPAGE_PRODUCT_SECTIONS: HomepageProductSection[] = [
     is_active: true,
     position: 1,
     pinned_product_ids: [],
+    excluded_product_ids: [],
     created_at: '',
     updated_at: '',
   },
@@ -482,6 +486,7 @@ export const DEFAULT_HOMEPAGE_PRODUCT_SECTIONS: HomepageProductSection[] = [
     is_active: true,
     position: 2,
     pinned_product_ids: [],
+    excluded_product_ids: [],
     created_at: '',
     updated_at: '',
   },
@@ -503,6 +508,7 @@ export type SaveHomepageProductSectionPayload = Pick<
   | 'product_limit'
   | 'is_active'
   | 'pinned_product_ids'
+  | 'excluded_product_ids'
 >;
 
 export type SaveStorefrontHomepagePayload = UpdateStorefrontSettingPayload & {

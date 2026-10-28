@@ -58,11 +58,11 @@ export function useProduct(id: string) {
   });
 }
 
-export function useProductsByIds(ids: string[]) {
+export function useProductsByIds(ids: string[], options?: { enabled?: boolean }) {
   return useQuery<Product[], ApiError>({
     queryKey: [...productKeys.lists(), 'by-ids', ids],
     queryFn: () => productApi.getByIds(ids),
-    enabled: ids.length > 0,
+    enabled: ids.length > 0 && (options?.enabled ?? true),
   });
 }
 

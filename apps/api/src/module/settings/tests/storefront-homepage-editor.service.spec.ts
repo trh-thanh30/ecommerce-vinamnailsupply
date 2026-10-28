@@ -20,6 +20,7 @@ describe('StorefrontHomepageEditorService', () => {
         product_limit: 10 + position,
         is_active: true,
         pinned_product_ids: [],
+        excluded_product_ids: [],
       }),
     ),
   });
@@ -116,6 +117,7 @@ describe('StorefrontHomepageEditorService', () => {
       product_limit: 5,
       is_active: true,
       pinned_product_ids: [productId],
+      excluded_product_ids: [],
     });
 
     prisma.product.count.mockResolvedValue(1);
@@ -156,6 +158,37 @@ describe('StorefrontHomepageEditorService', () => {
     expect(prisma.product.count).toHaveBeenCalledWith({
       where: { id: { in: [productId] }, is_deleted: false },
     });
+  });
+
+  it('reconciles excluded products with the section in the same transaction', async () => {
+    const { service, prisma, transactionClient } = buildService();
+    const payload = createPayload();
+    const excludedProductId = '00000000-0000-4000-8000-000000000012';
+    Object.assign(payload.homepage_product_sections[0]!, {
+      excluded_product_ids: [excludedProductId],
+    });
+    prisma.product.count.mockResolvedValue(1);
+
+    await service.save(payload);
+
+    expect(
+      transactionClient.homepageProductSection.upsert,
+    ).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        create: expect.objectContaining({
+          excluded_products: {
+            create: [{ product_id: excludedProductId }],
+          },
+        }),
+        update: expect.objectContaining({
+          excluded_products: {
+            deleteMany: {},
+            create: [{ product_id: excludedProductId }],
+          },
+        }),
+      }),
+    );
   });
 
   it('does not invalidate cache when the database transaction fails', async () => {

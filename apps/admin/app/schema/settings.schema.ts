@@ -127,6 +127,7 @@ export const storefrontSettingSchema = z.object({
           product_limit: z.coerce.number().int().min(1).max(60),
           is_active: z.boolean(),
           pinned_product_ids: z.array(z.string().uuid()).max(60),
+          excluded_product_ids: z.array(z.string().uuid()).max(60),
         })
         .superRefine((section, context) => {
           if (
@@ -153,6 +154,18 @@ export const storefrontSettingSchema = z.object({
               code: 'custom',
               path: ['pinned_product_ids'],
               message: 'Pinned products cannot exceed the product limit',
+            });
+          }
+
+          if (
+            section.pinned_product_ids.some((productId) =>
+              section.excluded_product_ids.includes(productId),
+            )
+          ) {
+            context.addIssue({
+              code: 'custom',
+              path: ['excluded_product_ids'],
+              message: 'A product cannot be both manual and excluded',
             });
           }
         }),

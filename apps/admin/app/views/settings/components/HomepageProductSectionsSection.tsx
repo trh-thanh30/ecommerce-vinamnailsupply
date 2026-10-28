@@ -11,6 +11,7 @@ import { HomepageProductSectionEditor } from './HomepageProductSectionEditor';
 
 interface HomepageProductSectionsSectionProps {
   form: UseFormReturn<HomepageSectionsSettingFormValues>;
+  persistedSections: HomepageSectionsSettingFormValues['homepage_product_sections'];
   disabled: boolean;
 }
 
@@ -22,6 +23,7 @@ const SOURCE_LABELS = {
 
 export function HomepageProductSectionsSection({
   form,
+  persistedSections,
   disabled,
 }: HomepageProductSectionsSectionProps) {
   const sections = form.watch('homepage_product_sections');
@@ -54,6 +56,7 @@ export function HomepageProductSectionsSection({
       product_limit: 20,
       is_active: true,
       pinned_product_ids: [],
+      excluded_product_ids: [],
     });
     setSelectedSectionId(id);
   };
@@ -156,6 +159,9 @@ export function HomepageProductSectionsSection({
                 key={activeSection.id}
                 form={form}
                 section={activeSection}
+                persistedSection={persistedSections.find(
+                  (section) => section.id === activeSection.id,
+                )}
                 index={activeIndex}
                 sectionCount={sections.length}
                 disabled={disabled}

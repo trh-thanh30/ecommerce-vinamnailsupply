@@ -20,6 +20,7 @@ const systemSections = [
   product_limit: 20,
   is_active: true,
   pinned_product_ids: [],
+  excluded_product_ids: [],
 }));
 
 describe('SaveStorefrontHomepageDto', () => {
@@ -73,6 +74,7 @@ describe('SaveStorefrontHomepageDto', () => {
           ...systemSections[0],
           product_limit: 61,
           pinned_product_ids: [productId, productId],
+          excluded_product_ids: [],
         },
         systemSections[1],
         systemSections[2],
@@ -99,6 +101,7 @@ describe('PreviewHomepageProductSectionDto', () => {
       include_descendants: true,
       product_limit: 12,
       pinned_product_ids: ['00000000-0000-4000-8000-000000000011'],
+      excluded_product_ids: [],
     });
 
     await expect(validate(dto)).resolves.toHaveLength(0);

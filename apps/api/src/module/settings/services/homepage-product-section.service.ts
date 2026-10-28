@@ -21,7 +21,14 @@ export class HomepageProductSectionService {
     pricingUser?: ProductPricingUser | null,
   ) {
     this.ensurePinsFitLimit(dto.pinned_product_ids, dto.product_limit);
-    await this.ensureProductsAvailable(dto.pinned_product_ids);
+    this.ensureProductsDoNotOverlap(
+      dto.pinned_product_ids,
+      dto.excluded_product_ids,
+    );
+    await this.ensureProductsAvailable([
+      ...dto.pinned_product_ids,
+      ...dto.excluded_product_ids,
+    ]);
     const category =
       dto.selection_mode === 'CATEGORY'
         ? await this.ensureCategoryAvailable(dto.category_id)
@@ -37,6 +44,7 @@ export class HomepageProductSectionService {
         include_descendants: dto.include_descendants,
         product_limit: dto.product_limit,
         pinned_product_ids: dto.pinned_product_ids,
+        excluded_product_ids: dto.excluded_product_ids,
         category: category
           ? { ...category, parent_slug: category.parent?.slug ?? null }
           : null,
@@ -102,6 +110,16 @@ export class HomepageProductSectionService {
       throw new BadRequestError(
         'Pinned products cannot exceed the section product limit',
       );
+    }
+  }
+
+  private ensureProductsDoNotOverlap(
+    pinnedProductIds: string[],
+    excludedProductIds: string[],
+  ): void {
+    const excluded = new Set(excludedProductIds);
+    if (pinnedProductIds.some((productId) => excluded.has(productId))) {
+      throw new BadRequestError('A product cannot be both manual and excluded');
     }
   }
 }

@@ -270,19 +270,20 @@ model Product {
   rating_4_count Int   @default(0)
   rating_5_count Int   @default(0)
 
-  cart_items            CartItem[]
-  combo_items           ComboItem[]
-  inventory             Inventory?
-  order_items           OrderItem[]
-  brand                 Brand?                                @relation(fields: [brand_id], references: [id], onDelete: Restrict)
-  category              Category                              @relation(fields: [category_id], references: [id])
-  tax_category          TaxCategory?                          @relation(fields: [tax_category_id], references: [id], onDelete: Restrict)
-  variants              ProductVariant[]
-  reviews               Review[]
-  wish_items            WishItem[]
-  tags                  Tag[]                                 @relation("ProductToTag")
-  coupons               Coupon[]                              @relation("coupon_products")
-  homepage_section_pins HomepageProductSectionPinnedProduct[]
+  cart_items                  CartItem[]
+  combo_items                 ComboItem[]
+  inventory                   Inventory?
+  order_items                 OrderItem[]
+  brand                       Brand?                                  @relation(fields: [brand_id], references: [id], onDelete: Restrict)
+  category                    Category                                @relation(fields: [category_id], references: [id])
+  tax_category                TaxCategory?                            @relation(fields: [tax_category_id], references: [id], onDelete: Restrict)
+  variants                    ProductVariant[]
+  reviews                     Review[]
+  wish_items                  WishItem[]
+  tags                        Tag[]                                   @relation("ProductToTag")
+  coupons                     Coupon[]                                @relation("coupon_products")
+  homepage_section_pins       HomepageProductSectionPinnedProduct[]
+  homepage_section_exclusions HomepageProductSectionExcludedProduct[]
 
   @@index([category_id])
   @@index([tax_category_id])
@@ -951,6 +952,7 @@ model HomepageProductSection {
   storefront_setting    StorefrontSetting                       @relation(fields: [storefront_setting_id], references: [id], onDelete: Cascade)
   category              Category?                               @relation(fields: [category_id], references: [id], onDelete: SetNull)
   pinned_products       HomepageProductSectionPinnedProduct[]
+  excluded_products     HomepageProductSectionExcludedProduct[]
 
   @@unique([storefront_setting_id, key])
   @@index([storefront_setting_id, position])
@@ -971,6 +973,19 @@ model HomepageProductSectionPinnedProduct {
   @@index([section_id, position])
   @@index([product_id])
   @@map("homepage_product_section_pinned_product")
+}
+
+/// Products intentionally omitted from an automatic or category homepage section.
+model HomepageProductSectionExcludedProduct {
+  section_id String                 @db.Uuid
+  product_id String                 @db.Uuid
+  created_at DateTime               @default(now())
+  section    HomepageProductSection @relation(fields: [section_id], references: [id], onDelete: Cascade)
+  product    Product                @relation(fields: [product_id], references: [id], onDelete: Cascade)
+
+  @@id([section_id, product_id])
+  @@index([product_id])
+  @@map("homepage_product_section_excluded_product")
 }
 
 model ShippingSetting {

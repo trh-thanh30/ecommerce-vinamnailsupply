@@ -37,6 +37,7 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
       product_limit: section.product_limit,
       is_active: section.is_active,
       pinned_product_ids: section.pinned_product_ids,
+      excluded_product_ids: section.excluded_product_ids,
     }));
 
   return {

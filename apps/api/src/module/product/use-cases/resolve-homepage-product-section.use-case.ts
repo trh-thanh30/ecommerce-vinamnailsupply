@@ -64,12 +64,14 @@ export class ResolveHomepageProductSectionUseCase {
       );
     }
 
+    const omittedProductIds = [
+      ...configuredPinnedIds,
+      ...section.excluded_product_ids,
+    ];
     const where: Prisma.ProductWhereInput = {
       is_deleted: false,
       status: product_status.ACTIVE,
-      ...(configuredPinnedIds.length
-        ? { id: { notIn: configuredPinnedIds } }
-        : {}),
+      ...(omittedProductIds.length ? { id: { notIn: omittedProductIds } } : {}),
     };
 
     if (section.selection_mode === 'CATEGORY') {

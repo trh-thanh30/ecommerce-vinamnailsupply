@@ -46,7 +46,7 @@ export class StorefrontSettingReaderService {
         ? setting.mini_banners
         : DEFAULT_STOREFRONT_MINI_BANNERS,
       homepage_product_sections: setting.homepage_product_sections.map(
-        ({ pinned_products, category, ...section }) => ({
+        ({ pinned_products, excluded_products, category, ...section }) => ({
           ...section,
           category: category
             ? {
@@ -59,6 +59,9 @@ export class StorefrontSettingReaderService {
               }
             : null,
           pinned_product_ids: pinned_products.map(
+            ({ product_id }) => product_id,
+          ),
+          excluded_product_ids: excluded_products.map(
             ({ product_id }) => product_id,
           ),
         }),

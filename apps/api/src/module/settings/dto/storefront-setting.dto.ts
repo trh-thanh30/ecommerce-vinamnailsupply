@@ -272,6 +272,13 @@ export class PreviewHomepageProductSectionDto {
   @ArrayUnique()
   @IsUUID('4', { each: true })
   pinned_product_ids: string[];
+
+  @ApiProperty({ type: [String], maxItems: 60 })
+  @IsArray()
+  @ArrayMaxSize(60)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  excluded_product_ids: string[];
 }
 
 export class SaveHomepageProductSectionDto {
@@ -326,6 +333,13 @@ export class SaveHomepageProductSectionDto {
   @ArrayUnique()
   @IsUUID('4', { each: true })
   pinned_product_ids: string[];
+
+  @ApiProperty({ type: [String], maxItems: 60 })
+  @IsArray()
+  @ArrayMaxSize(60)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  excluded_product_ids: string[];
 }
 
 export class SaveStorefrontHomepageDto extends UpdateStorefrontSettingDto {

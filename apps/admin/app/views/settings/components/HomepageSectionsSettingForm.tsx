@@ -48,7 +48,11 @@ export function HomepageSectionsSettingForm({
         onDiscard={() => form.reset(getHomepageSectionsDefaultValues(setting))}
         saveLabel="Save sections"
       />
-      <HomepageProductSectionsSection form={form} disabled={isLoading || isPending} />
+      <HomepageProductSectionsSection
+        form={form}
+        persistedSections={getHomepageSectionsDefaultValues(setting).homepage_product_sections}
+        disabled={isLoading || isPending}
+      />
     </form>
   );
 }

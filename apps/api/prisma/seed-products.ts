@@ -222,6 +222,7 @@ export async function seedProductsJSON(
   limit: number = 50,
   offset: number = 0,
 ) {
+  const skipImages = process.env.SEED_PRODUCTS_SKIP_IMAGES === 'true';
   const productsFilePath = path.join(dataDir, 'products.json');
   if (!fs.existsSync(productsFilePath)) {
     console.log(
@@ -273,6 +274,9 @@ export async function seedProductsJSON(
   console.log(
     `🏷️ Seeding products ${offset + 1} to ${offset + productsToSeed.length} (Total parent products: ${parentProducts.length})...`,
   );
+  if (skipImages) {
+    console.log('⚡ Product image download and upload disabled.');
+  }
   let seededCount = 0;
   for (const p of productsToSeed) {
     const decodedName = decodeHtmlEntities(p.name);
@@ -370,7 +374,7 @@ export async function seedProductsJSON(
     // Upload remote image URLs to MinIO before storing product image URLs.
     const images: string[] = [];
     const assetIds: string[] = [];
-    if (p.images && p.images.length > 0) {
+    if (!skipImages && p.images && p.images.length > 0) {
       for (const img of p.images) {
         try {
           const urlStr = img.src?.trim();

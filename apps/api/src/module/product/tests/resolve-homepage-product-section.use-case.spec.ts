@@ -16,6 +16,7 @@ const section = (
   is_active: true,
   position: 0,
   pinned_product_ids: [],
+  excluded_product_ids: [],
   created_at: '',
   updated_at: '',
   ...overrides,
@@ -114,6 +115,36 @@ describe('ResolveHomepageProductSectionUseCase', () => {
       },
       take: 2,
       orderBy: [{ sold_count: 'desc' }, { view_count: 'desc' }, { id: 'desc' }],
+    });
+  });
+
+  it('skips excluded products while filling the automatic slots', async () => {
+    repository.findHomepageProducts.mockResolvedValue([
+      product('automatic-1'),
+      product('automatic-2'),
+    ]);
+
+    const result = await useCase.execute(
+      section({
+        selection_mode: 'DEFAULT_ALGORITHM',
+        fallback_strategy: 'MOST_VIEWED',
+        product_limit: 2,
+        excluded_product_ids: ['excluded-1'],
+      }),
+    );
+
+    expect(result.items.map(({ product: item }) => item.id)).toEqual([
+      'automatic-1',
+      'automatic-2',
+    ]);
+    expect(repository.findHomepageProducts).toHaveBeenCalledWith({
+      where: {
+        is_deleted: false,
+        status: 'ACTIVE',
+        id: { notIn: ['excluded-1'] },
+      },
+      take: 2,
+      orderBy: [{ view_count: 'desc' }, { id: 'desc' }],
     });
   });
 

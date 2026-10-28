@@ -1,5 +1,6 @@
 'use client';
 
+import { useProductsByIds } from '@/app/features/products/hooks/use-products';
 import { usePreviewHomepageProductSection } from '@/app/features/settings/hooks/use-settings';
 import type {
   HomepageProductSectionCategorySort,
@@ -8,6 +9,7 @@ import type {
   HomepageProductSectionSelectionMode,
 } from '@repo/shared';
 import { Badge } from '@repo/ui/badge';
+import { Button } from '@repo/ui/button';
 import { Skeleton } from '@repo/ui/skeleton';
 import { AlertTriangle, FolderTree, Loader2, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -22,7 +24,11 @@ interface HomepageSectionProductPreviewProps {
   includeDescendants: boolean;
   productLimit: number;
   pinnedProductIds: string[];
+  persistedPinnedProductIds: string[];
   onPinnedProductIdsChange: (ids: string[]) => void;
+  excludedProductIds: string[];
+  persistedExcludedProductIds: string[];
+  onExcludedProductIdsChange: (ids: string[]) => void;
   disabled?: boolean;
 }
 
@@ -48,7 +54,11 @@ export function HomepageSectionProductPreview({
   includeDescendants,
   productLimit,
   pinnedProductIds,
+  persistedPinnedProductIds,
   onPinnedProductIdsChange,
+  excludedProductIds,
+  persistedExcludedProductIds,
+  onExcludedProductIdsChange,
   disabled = false,
 }: HomepageSectionProductPreviewProps) {
   const preview = usePreviewHomepageProductSection();
@@ -57,7 +67,18 @@ export function HomepageSectionProductPreview({
   const [error, setError] = useState<string>();
   const [isLoading, setIsLoading] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
-  const pinnedKey = pinnedProductIds.join(',');
+  const persistedPinnedKey = persistedPinnedProductIds.join(',');
+  const persistedExcludedKey = persistedExcludedProductIds.join(',');
+  const persistedPinnedIds = new Set(persistedPinnedProductIds);
+  const persistedExcludedIds = new Set(persistedExcludedProductIds);
+  const pinnedIds = new Set(pinnedProductIds);
+  const excludedIds = new Set(excludedProductIds);
+  const pendingAdditionIds = pinnedProductIds.filter((id) => !persistedPinnedIds.has(id));
+  const pendingRemovalIds = persistedPinnedProductIds.filter((id) => !pinnedIds.has(id));
+  const pendingExclusionIds = excludedProductIds.filter((id) => !persistedExcludedIds.has(id));
+  const pendingRestoreIds = persistedExcludedProductIds.filter((id) => !excludedIds.has(id));
+  const pendingProductIds = [...new Set([...pendingAdditionIds, ...pendingRestoreIds])];
+  const { data: pendingProducts = [] } = useProductsByIds(pendingProductIds);
   const canPreview = selectionMode !== 'CATEGORY' || Boolean(categoryId);
   const fillRule =
     selectionMode === 'MANUAL'
@@ -86,7 +107,8 @@ export function HomepageSectionProductPreview({
           category_sort: categorySort,
           include_descendants: includeDescendants,
           product_limit: productLimit,
-          pinned_product_ids: pinnedProductIds,
+          pinned_product_ids: persistedPinnedProductIds,
+          excluded_product_ids: persistedExcludedProductIds,
         })
         .then((data) => {
           if (requestId === requestIdRef.current) setResolution(data);
@@ -104,15 +126,16 @@ export function HomepageSectionProductPreview({
       window.clearTimeout(timer);
       if (requestIdRef.current === requestId) requestIdRef.current += 1;
     };
-    // pinnedKey intentionally represents the ordered ID array without recreating this request per render.
+    // Persisted ID keys keep draft changes visible until the user explicitly saves them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     canPreview,
     categoryId,
     categorySort,
+    persistedExcludedKey,
     fallbackStrategy,
     includeDescendants,
-    pinnedKey,
+    persistedPinnedKey,
     productLimit,
     selectionMode,
   ]);
@@ -121,8 +144,25 @@ export function HomepageSectionProductPreview({
     onPinnedProductIdsChange(pinnedProductIds.filter((id) => id !== productId));
   };
 
+  const excludeProduct = (productId: string) => {
+    onExcludedProductIdsChange([...new Set([...excludedProductIds, productId])]);
+  };
+
+  const undoExclusion = (productId: string) => {
+    onExcludedProductIdsChange(excludedProductIds.filter((id) => id !== productId));
+  };
+
+  const restorePinnedProduct = (productId: string) => {
+    onPinnedProductIdsChange([...new Set([...pinnedProductIds, productId])]);
+  };
+
+  const resolvedProductIds = new Set(resolution?.items.map(({ product }) => product.id) ?? []);
+  const pendingAddedProducts = pendingProducts.filter(
+    (product) => pendingAdditionIds.includes(product.id) && !resolvedProductIds.has(product.id),
+  );
+
   return (
-    <section className="overflow-hidden rounded-xl border bg-background">
+    <section className="w-full overflow-hidden rounded-xl border bg-background">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5">
         <div>
           <div className="flex flex-wrap items-center gap-2">
@@ -151,6 +191,28 @@ export function HomepageSectionProductPreview({
           <Badge variant="secondary">
             {resolution?.counts.total ?? 0} / {productLimit}
           </Badge>
+          {pendingAdditionIds.length > 0 && (
+            <Badge className="bg-emerald-600 hover:bg-emerald-600">
+              +{pendingAdditionIds.length} pending
+            </Badge>
+          )}
+          {pendingRemovalIds.length + pendingExclusionIds.length > 0 && (
+            <Badge variant="outline" className="border-amber-300 text-amber-800">
+              -{pendingRemovalIds.length + pendingExclusionIds.length} pending
+            </Badge>
+          )}
+          {excludedProductIds.length > 0 && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="h-7 px-2 text-[11px]"
+              disabled={disabled}
+              onClick={() => onExcludedProductIdsChange([])}
+            >
+              Clear exclusions ({excludedProductIds.length})
+            </Button>
+          )}
         </div>
       </header>
 
@@ -174,19 +236,62 @@ export function HomepageSectionProductPreview({
             </div>
           </div>
         ) : !resolution && isLoading ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-            {Array.from({ length: Math.min(productLimit, 4) }).map((_, index) => (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+            {Array.from({ length: Math.min(productLimit, 5) }).map((_, index) => (
               <Skeleton key={index} className="aspect-[0.68] rounded-xl" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-            {resolution?.items.map(({ product, origin }) => (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+            {resolution?.items.map(({ product, origin }) => {
+              const pendingRemoval = pendingRemovalIds.includes(product.id);
+              const pendingExclusion = pendingExclusionIds.includes(product.id);
+              const pendingAddition = pendingAdditionIds.includes(product.id);
+              const pendingStatus = pendingRemoval
+                ? 'removal'
+                : pendingExclusion
+                  ? 'exclusion'
+                  : pendingAddition
+                    ? 'addition'
+                    : undefined;
+              const actionLabel = pendingRemoval
+                ? 'Undo removal'
+                : pendingExclusion
+                  ? 'Undo exclusion'
+                  : pendingAddition
+                    ? 'Undo addition'
+                    : undefined;
+
+              return (
+                <HomepageSectionProductCard
+                  key={product.id}
+                  product={product}
+                  origin={origin}
+                  pendingStatus={pendingStatus}
+                  action={pendingStatus ? 'add' : origin === 'PINNED' ? 'remove' : 'exclude'}
+                  actionLabel={actionLabel}
+                  disabled={disabled}
+                  onAction={() => {
+                    if (pendingRemoval) return restorePinnedProduct(product.id);
+                    if (pendingExclusion) return undoExclusion(product.id);
+                    if (pendingAddition) return removePinnedProduct(product.id);
+                    return origin === 'PINNED'
+                      ? removePinnedProduct(product.id)
+                      : excludeProduct(product.id);
+                  }}
+                />
+              );
+            })}
+
+            {pendingAddedProducts.map((product) => (
               <HomepageSectionProductCard
-                key={product.id}
+                key={`pending-${product.id}`}
                 product={product}
-                origin={origin}
-                action={origin === 'PINNED' ? 'remove' : undefined}
+                origin="PINNED"
+                selected
+                pendingStatus="addition"
+                action="remove"
+                actionLabel="Undo addition"
                 disabled={disabled}
                 onAction={() => removePinnedProduct(product.id)}
               />
@@ -230,6 +335,11 @@ export function HomepageSectionProductPreview({
         onOpenChange={setPickerOpen}
         value={pinnedProductIds}
         onChange={onPinnedProductIdsChange}
+        persistedPinnedProductIds={persistedPinnedProductIds}
+        excludedProductIds={excludedProductIds}
+        persistedExcludedProductIds={persistedExcludedProductIds}
+        onExcludedProductIdsChange={onExcludedProductIdsChange}
+        currentItems={resolution?.items ?? []}
         maxSelections={productLimit}
         disabled={disabled}
       />

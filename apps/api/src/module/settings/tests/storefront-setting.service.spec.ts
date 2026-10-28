@@ -139,6 +139,7 @@ describe('storefront homepage runtime services', () => {
           include_descendants: true,
           product_limit: 3,
           pinned_product_ids: ['00000000-0000-4000-8000-000000000011'],
+          excluded_product_ids: [],
         },
         { role: user_role.ADMIN },
       ),

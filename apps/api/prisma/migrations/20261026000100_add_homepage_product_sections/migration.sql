@@ -45,6 +45,14 @@ CREATE TABLE "homepage_product_section_pinned_product" (
     CONSTRAINT "homepage_product_section_pinned_product_pkey" PRIMARY KEY ("section_id", "product_id")
 );
 
+CREATE TABLE "homepage_product_section_excluded_product" (
+    "section_id" UUID NOT NULL,
+    "product_id" UUID NOT NULL,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "homepage_product_section_excluded_product_pkey" PRIMARY KEY ("section_id", "product_id")
+);
+
 CREATE UNIQUE INDEX "homepage_product_section_storefront_setting_id_key_key"
 ON "homepage_product_section"("storefront_setting_id", "key");
 
@@ -59,6 +67,9 @@ ON "homepage_product_section_pinned_product"("section_id", "position");
 
 CREATE INDEX "homepage_product_section_pinned_product_product_id_idx"
 ON "homepage_product_section_pinned_product"("product_id");
+
+CREATE INDEX "homepage_product_section_excluded_product_product_id_idx"
+ON "homepage_product_section_excluded_product"("product_id");
 
 ALTER TABLE "homepage_product_section"
 ADD CONSTRAINT "homepage_product_section_storefront_setting_id_fkey"
@@ -77,6 +88,16 @@ ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE "homepage_product_section_pinned_product"
 ADD CONSTRAINT "homepage_product_section_pinned_product_product_id_fkey"
+FOREIGN KEY ("product_id") REFERENCES "product"("id")
+ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "homepage_product_section_excluded_product"
+ADD CONSTRAINT "homepage_product_section_excluded_product_section_id_fkey"
+FOREIGN KEY ("section_id") REFERENCES "homepage_product_section"("id")
+ON DELETE CASCADE ON UPDATE CASCADE;
+
+ALTER TABLE "homepage_product_section_excluded_product"
+ADD CONSTRAINT "homepage_product_section_excluded_product_product_id_fkey"
 FOREIGN KEY ("product_id") REFERENCES "product"("id")
 ON DELETE CASCADE ON UPDATE CASCADE;
 

@@ -94,6 +94,14 @@ export class StorefrontHomepageEditorService {
           'Pinned products cannot exceed the section product limit',
         );
       }
+      const excluded = new Set(section.excluded_product_ids);
+      if (
+        section.pinned_product_ids.some((productId) => excluded.has(productId))
+      ) {
+        throw new BadRequestError(
+          'A product cannot be both manual and excluded',
+        );
+      }
     }
   }
 
@@ -125,7 +133,10 @@ export class StorefrontHomepageEditorService {
 
     const productIds = [
       ...new Set(
-        sections.flatMap(({ pinned_product_ids }) => pinned_product_ids),
+        sections.flatMap(({ pinned_product_ids, excluded_product_ids }) => [
+          ...pinned_product_ids,
+          ...excluded_product_ids,
+        ]),
       ),
     ];
     if (productIds.length > 0) {
@@ -173,6 +184,9 @@ export class StorefrontHomepageEditorService {
           position: pinPosition,
         }),
       );
+      const excludedProducts = section.excluded_product_ids.map(
+        (productId) => ({ product_id: productId }),
+      );
 
       await tx.homepageProductSection.upsert({
         where: { id: section.id },
@@ -183,12 +197,17 @@ export class StorefrontHomepageEditorService {
           fallback_strategy: defaultSection?.fallback_strategy ?? 'NONE',
           ...sectionData,
           pinned_products: { create: pinnedProducts },
+          excluded_products: { create: excludedProducts },
         },
         update: {
           ...sectionData,
           pinned_products: {
             deleteMany: {},
             create: pinnedProducts,
+          },
+          excluded_products: {
+            deleteMany: {},
+            create: excludedProducts,
           },
         },
       });

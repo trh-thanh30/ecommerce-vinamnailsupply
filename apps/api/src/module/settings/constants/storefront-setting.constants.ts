@@ -61,6 +61,9 @@ export const HOMEPAGE_PRODUCT_SECTION_INCLUDE = {
         orderBy: { position: 'asc' as const },
         select: { product_id: true },
       },
+      excluded_products: {
+        select: { product_id: true },
+      },
     },
   },
 };
