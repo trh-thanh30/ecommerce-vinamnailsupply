@@ -215,6 +215,24 @@ test('product picker passes the active section metric to cards', () => {
   );
 });
 
+test('search shows only matching API results while retaining selected products', () => {
+  const query = { data: { pages: [{ data: [{ ...product('match'), name: 'Nail Pro' }] }] } };
+  const harness = setup([{ product: product('pinned'), origin: 'PINNED' }], 20, query);
+  harness.props.value = ['pinned'];
+  harness.setTrackedProducts([product('pinned')]);
+  harness.find('Input').props.onChange({ target: { value: 'nail pro' } });
+  assert.deepEqual(harness.cardIds(), ['match']);
+  assert.deepEqual(harness.props.value, ['pinned']);
+  query.data = { pages: [{ data: [] }] };
+  assert.deepEqual(
+    harness.cardIds(),
+    [],
+    'nonmatching pinned products must not hide empty results',
+  );
+  harness.find('Input').props.onChange({ target: { value: '' } });
+  assert.deepEqual(harness.cardIds(), ['pinned']);
+});
+
 test('pinning and unpinning keep browsing cards in place before and after fetching selected products', () => {
   const harness = setup(['a', 'b'].map((id) => ({ product: product(id), origin: 'ALGORITHM' })));
   const before = harness.cardIds();

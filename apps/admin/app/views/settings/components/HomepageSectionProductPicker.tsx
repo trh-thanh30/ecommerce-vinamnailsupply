@@ -97,16 +97,14 @@ export function HomepageSectionProductPicker({
   const { data: trackedProducts = [] } = useProductsByIds(trackedProductIds, { enabled: open });
   const paginatedProducts = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
   const products = useMemo(() => {
-    const combinedProducts = [
-      ...currentItems.map(({ product }) => product),
-      ...paginatedProducts,
-      ...trackedProducts,
-    ];
+    const combinedProducts = debouncedSearch
+      ? paginatedProducts
+      : [...currentItems.map(({ product }) => product), ...paginatedProducts, ...trackedProducts];
     return combinedProducts.filter(
       (product, index, allProducts) =>
         index === allProducts.findIndex((candidate) => candidate.id === product.id),
     );
-  }, [currentItems, paginatedProducts, trackedProducts]);
+  }, [currentItems, debouncedSearch, paginatedProducts, trackedProducts]);
   const automaticIds = useMemo(
     () =>
       new Set(
@@ -126,6 +124,10 @@ export function HomepageSectionProductPicker({
     ? getReplacement(replacementCandidate.id)
     : undefined;
   const limitReached = value.length >= maxSelections;
+
+  useEffect(() => {
+    if (scrollRoot) scrollRoot.scrollTop = 0;
+  }, [debouncedSearch, scrollRoot]);
 
   useEffect(() => {
     if (!open || disabled || !hasNextPage || isFetchingNextPage || !scrollRoot || !loadMoreTarget)
@@ -174,9 +176,9 @@ export function HomepageSectionProductPicker({
         onOpenChange(nextOpen);
       }}
     >
-      <DialogContent className="flex max-h-[92vh] w-[calc(100vw-2rem)] max-w-[86rem] flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
-        <DialogHeader className="border-b px-5 py-4 pr-14 sm:px-6 sm:pr-14">
-          <div>
+      <DialogContent className="inset-0 flex h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:inset-auto sm:left-1/2 sm:top-1/2 sm:h-auto sm:max-h-[92vh] sm:w-[calc(100vw-2rem)] sm:max-w-[86rem] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:border">
+        <DialogHeader className="shrink-0 border-b px-4 py-4 pt-[max(1rem,env(safe-area-inset-top))] text-left sm:px-6 sm:pt-4">
+          <div className="pr-8">
             <DialogTitle>Choose manual products</DialogTitle>
             <DialogDescription className="mt-1">
               Manual products appear first; the selected source fills the remaining spaces.
@@ -192,14 +194,14 @@ export function HomepageSectionProductPicker({
               )}
             </div>
           </div>
-          <div className="relative mt-3">
+          <div className="relative mt-3 w-full min-w-0">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               autoFocus
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by product name or SKU"
-              className="h-11 pl-9"
+              className="h-11 w-full pl-9"
             />
           </div>
         </DialogHeader>
@@ -288,8 +290,8 @@ export function HomepageSectionProductPicker({
           </div>
         </div>
 
-        <DialogFooter className="border-t bg-background px-5 py-4 sm:px-6">
-          <Button type="button" onClick={() => onOpenChange(false)}>
+        <DialogFooter className="shrink-0 border-t bg-background px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+          <Button type="button" className="w-full sm:w-auto" onClick={() => onOpenChange(false)}>
             Done selecting
           </Button>
         </DialogFooter>

@@ -174,6 +174,9 @@ export function HomepageSectionProductPreview({
     productLimit,
   );
   const replacedIds = new Set(draft.replacedProducts.map(({ id }) => id));
+  const manualLimitReached = pinnedProductIds.length >= productLimit;
+  const addManualDisabled =
+    disabled || isLoading || Boolean(error) || !canPreview || manualLimitReached;
 
   return (
     <section className="w-full overflow-hidden bg-background">
@@ -233,6 +236,26 @@ export function HomepageSectionProductPreview({
       {configuration}
 
       <div className="border-t py-4">
+        {canPreview && !error && (
+          <div className="mb-3 space-y-2 sm:hidden">
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full gap-2"
+              disabled={addManualDisabled}
+              aria-describedby={manualLimitReached ? 'manual-product-limit' : undefined}
+              onClick={() => setPickerOpen(true)}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Add manual products
+            </Button>
+            {manualLimitReached && (
+              <p id="manual-product-limit" className="text-xs text-muted-foreground">
+                All {productLimit} slots are manually pinned. Unpin a product to add another.
+              </p>
+            )}
+          </div>
+        )}
         {!canPreview ? (
           <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed bg-background p-6 text-center">
             <div>
@@ -252,13 +275,13 @@ export function HomepageSectionProductPreview({
             </div>
           </div>
         ) : !resolution && isLoading ? (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {Array.from({ length: Math.min(productLimit, 5) }).map((_, index) => (
               <Skeleton key={index} className="aspect-[0.68] rounded-xl" />
             ))}
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {resolution?.items.map(({ product, origin }) => {
               const willBeReplaced = replacedIds.has(product.id);
               const pendingRemoval = pendingRemovalIds.includes(product.id);
@@ -321,15 +344,9 @@ export function HomepageSectionProductPreview({
 
             <button
               type="button"
-              disabled={
-                disabled ||
-                isLoading ||
-                Boolean(error) ||
-                !canPreview ||
-                pinnedProductIds.length >= productLimit
-              }
+              disabled={addManualDisabled}
               onClick={() => setPickerOpen(true)}
-              className="group flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background p-5 text-center transition-colors hover:border-foreground/50 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
+              className="group hidden min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background p-5 text-center transition-colors hover:border-foreground/50 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50 sm:flex"
             >
               <span
                 aria-hidden="true"
@@ -339,7 +356,9 @@ export function HomepageSectionProductPreview({
               </span>
               <span className="mt-3 text-sm font-semibold">Add manual products</span>
               <span className="mt-1 max-w-40 text-xs leading-5 text-muted-foreground">
-                Pin any active product into this section
+                {manualLimitReached
+                  ? `All ${productLimit} slots are manually pinned. Unpin a product to add another.`
+                  : 'Pin any active product into this section'}
               </span>
             </button>
           </div>
