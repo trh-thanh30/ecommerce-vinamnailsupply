@@ -9,7 +9,7 @@ import {
 import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Ban, Check, ImageIcon, Pin, X } from 'lucide-react';
+import { Ban, Check, ImageIcon, Pin, RotateCcw, X } from 'lucide-react';
 import Image from 'next/image';
 
 interface HomepageSectionProductCardProps {
@@ -67,6 +67,7 @@ export function HomepageSectionProductCard({
         : '—';
   const isPinAction =
     action === 'add' && !excluded && (!pendingStatus || pendingStatus === 'addition');
+  const isUndoAction = Boolean(pendingStatus && actionLabel && !isPinAction && !willBeReplaced);
 
   return (
     <article
@@ -140,86 +141,101 @@ export function HomepageSectionProductCard({
         </div>
       </div>
 
-      <div className="flex min-h-32 flex-1 flex-col p-3">
-        <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-wide text-muted-foreground">
-          <span className="truncate">{product.category_name || 'Uncategorised'}</span>
-          <span className="shrink-0">{product.sku || 'No SKU'}</span>
+      <div className="flex min-h-32 flex-1 flex-col px-3 pb-3 pt-4">
+        <div className="flex min-w-0 items-center justify-between gap-2 text-xs uppercase tracking-wide text-muted-foreground">
+          <span className="min-w-0 truncate" title={product.category_name || 'Uncategorised'}>
+            {product.category_name || 'Uncategorised'}
+          </span>
+          <span className="max-w-[45%] shrink-0 truncate" title={product.sku || 'No SKU'}>
+            {product.sku || 'No SKU'}
+          </span>
         </div>
-        <h4 className="mt-1.5 line-clamp-2 text-sm font-medium leading-5">{product.name}</h4>
+        <h4 className="mt-2 h-10 line-clamp-2 text-sm font-medium leading-5" title={product.name}>
+          {product.name}
+        </h4>
         {metricLabel && (
           <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
             <span>{metricLabel}:</span>
             <span className="font-medium tabular-nums text-foreground">{metricValue}</span>
           </div>
         )}
-        <div className="mt-auto flex items-end justify-between gap-2 pt-3">
-          <div>
-            <p className="text-sm font-semibold tabular-nums">{priceFormatter.format(price)}</p>
+        <div className="mt-auto flex items-start justify-between gap-2 pt-3">
+          <div className="min-h-10">
+            <p className="text-base font-semibold leading-6 tabular-nums">
+              {priceFormatter.format(price)}
+            </p>
             {comparePrice !== null && comparePrice > price && (
-              <p className="text-[11px] tabular-nums text-muted-foreground line-through">
+              <p className="text-xs leading-4 tabular-nums text-muted-foreground line-through">
                 {priceFormatter.format(comparePrice)}
               </p>
             )}
           </div>
-          <span className="text-[10px] text-muted-foreground">Stock {product.quantity}</span>
+          <span className="pt-1 text-xs text-muted-foreground sm:text-sm">
+            Stock {product.quantity}
+          </span>
         </div>
       </div>
 
       {action && (
-        <Button
-          type="button"
-          variant={pendingStatus || action === 'add' ? 'outline' : 'ghost'}
-          className={cn(
-            'm-2 mt-0 h-9 rounded-lg text-xs',
-            action === 'remove' &&
-              !pendingStatus &&
-              'text-destructive hover:bg-destructive/10 hover:text-destructive',
-            action === 'exclude' &&
-              !pendingStatus &&
-              'text-amber-700 hover:bg-amber-500/10 hover:text-amber-800',
-            excluded &&
-              !pendingStatus &&
-              'border-amber-300 text-amber-800 hover:bg-amber-50 hover:text-amber-900',
-            pendingStatus && 'bg-transparent hover:bg-transparent',
-            pendingStatus === 'addition' && 'border-emerald-600 text-emerald-700',
-            pendingStatus === 'removal' && 'border-rose-600 text-rose-700',
-            pendingStatus === 'exclusion' && 'border-amber-500 text-amber-700',
-            isPinAction &&
-              'border-border bg-background text-foreground shadow-none hover:bg-surface-subtle hover:text-foreground',
-            isPinAction && selected && 'bg-surface-subtle',
-          )}
-          disabled={disabled}
-          aria-pressed={action === 'add' ? selected : undefined}
-          aria-label={isPinAction && selected ? `Unpin ${product.name}` : undefined}
-          title={isPinAction && selected ? 'Click to unpin' : undefined}
-          onClick={onAction}
-        >
-          {isPinAction &&
-            (selected ? (
-              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+        <div className="border-t px-3 py-3">
+          <Button
+            type="button"
+            variant={
+              pendingStatus || action === 'add' || action === 'exclude' ? 'outline' : 'ghost'
+            }
+            className={cn(
+              'h-10 w-full rounded-lg text-sm',
+              action === 'remove' &&
+                !pendingStatus &&
+                'text-destructive hover:bg-destructive/10 hover:text-destructive',
+              action === 'exclude' &&
+                !pendingStatus &&
+                'border-amber-700 text-amber-700 hover:border-amber-800 hover:bg-amber-500/10 hover:text-amber-800',
+              excluded &&
+                !pendingStatus &&
+                'border-amber-300 text-amber-800 hover:bg-amber-50 hover:text-amber-900',
+              pendingStatus && 'bg-transparent hover:bg-transparent',
+              pendingStatus === 'addition' && 'border-emerald-600 text-emerald-700',
+              pendingStatus === 'removal' && 'border-rose-600 text-rose-700',
+              pendingStatus === 'exclusion' && 'border-amber-500 text-amber-700',
+              isPinAction &&
+                'border-border bg-background text-foreground shadow-none hover:bg-surface-subtle hover:text-foreground',
+              isPinAction && selected && 'bg-surface-subtle',
+            )}
+            disabled={disabled}
+            aria-pressed={action === 'add' ? selected : undefined}
+            aria-label={isPinAction && selected ? `Unpin ${product.name}` : undefined}
+            title={isPinAction && selected ? 'Click to unpin' : undefined}
+            onClick={onAction}
+          >
+            {isUndoAction && <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />}
+            {isPinAction &&
+              (selected ? (
+                <Check className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+              ))}
+            {actionLabel ? (
+              actionLabel
+            ) : action === 'add' ? (
+              selected ? (
+                'Remove product'
+              ) : (
+                'Add product'
+              )
+            ) : action === 'remove' ? (
+              <>
+                <X className="mr-1.5 h-3.5 w-3.5" />
+                Remove manual product
+              </>
             ) : (
-              <Pin className="h-3.5 w-3.5" aria-hidden="true" />
-            ))}
-          {actionLabel ? (
-            actionLabel
-          ) : action === 'add' ? (
-            selected ? (
-              'Remove product'
-            ) : (
-              'Add product'
-            )
-          ) : action === 'remove' ? (
-            <>
-              <X className="mr-1.5 h-3.5 w-3.5" />
-              Remove manual product
-            </>
-          ) : (
-            <>
-              <Ban className="mr-1.5 h-3.5 w-3.5" />
-              Exclude product
-            </>
-          )}
-        </Button>
+              <>
+                <Ban className="mr-1.5 h-3.5 w-3.5" />
+                Exclude product
+              </>
+            )}
+          </Button>
+        </div>
       )}
     </article>
   );
