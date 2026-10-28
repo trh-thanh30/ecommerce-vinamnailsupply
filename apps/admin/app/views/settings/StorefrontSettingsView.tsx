@@ -45,6 +45,7 @@ export function StorefrontSettingsView() {
         setting={storefrontSetting}
         isLoading={isLoading}
         isPending={isPending}
+        savedAt={updateStorefrontSetting.isSuccess ? updateStorefrontSetting.submittedAt : 0}
         onSubmit={handleSubmit}
       />
     </div>

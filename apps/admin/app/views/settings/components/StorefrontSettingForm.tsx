@@ -18,6 +18,7 @@ interface StorefrontSettingFormProps {
   setting?: StorefrontSetting;
   isLoading: boolean;
   isPending: boolean;
+  savedAt?: number;
   onSubmit: (data: StorefrontGeneralSettingFormValues) => void;
 }
 
@@ -25,6 +26,7 @@ export function StorefrontSettingForm({
   setting,
   isLoading,
   isPending,
+  savedAt,
   onSubmit,
 }: StorefrontSettingFormProps) {
   const form = useForm<StorefrontGeneralSettingFormValues>({
@@ -53,6 +55,7 @@ export function StorefrontSettingForm({
         isLoading={isLoading}
         onDiscard={() => form.reset(getStorefrontGeneralDefaultValues(setting))}
         saveLabel="Save storefront"
+        savedAt={savedAt}
       />
 
       <StorefrontHeaderSection form={form} disabled={disabled} />

@@ -48,6 +48,7 @@ export function HomepageSectionsSettingsView() {
         setting={storefrontSetting}
         isLoading={isLoading}
         isPending={saveStorefrontHomepage.isPending}
+        savedAt={saveStorefrontHomepage.isSuccess ? saveStorefrontHomepage.submittedAt : 0}
         onSubmit={handleSubmit}
       />
     </div>

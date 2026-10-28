@@ -17,6 +17,7 @@ interface HomepageSectionsSettingFormProps {
   setting?: StorefrontSetting;
   isLoading: boolean;
   isPending: boolean;
+  savedAt?: number;
   onSubmit: (data: HomepageSectionsSettingFormValues) => void;
 }
 
@@ -24,6 +25,7 @@ export function HomepageSectionsSettingForm({
   setting,
   isLoading,
   isPending,
+  savedAt,
   onSubmit,
 }: HomepageSectionsSettingFormProps) {
   const form = useForm<HomepageSectionsSettingFormValues>({
@@ -39,7 +41,11 @@ export function HomepageSectionsSettingForm({
   }, [form, setting]);
 
   return (
-    <form id="homepage-sections-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form
+      id="homepage-sections-form"
+      onSubmit={form.handleSubmit(onSubmit)}
+      className={isDirty || isPending ? 'space-y-6 pb-28' : 'space-y-6'}
+    >
       <SettingsSaveBar
         formId="homepage-sections-form"
         isDirty={isDirty}
@@ -47,6 +53,7 @@ export function HomepageSectionsSettingForm({
         isLoading={isLoading}
         onDiscard={() => form.reset(getHomepageSectionsDefaultValues(setting))}
         saveLabel="Save sections"
+        savedAt={savedAt}
       />
       <HomepageProductSectionsSection
         form={form}
