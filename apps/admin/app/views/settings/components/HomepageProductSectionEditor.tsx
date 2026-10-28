@@ -163,15 +163,30 @@ export function HomepageProductSectionEditor({
                   <Field label="Section name" error={fieldError(form, titlePath)}>
                     <Input className="h-10" maxLength={80} {...form.register(titlePath)} />
                   </Field>
-                  <Field label="Products shown" error={fieldError(form, limitPath)}>
-                    <Input
-                      className="h-10"
-                      type="number"
-                      min={1}
-                      max={60}
-                      {...form.register(limitPath, { valueAsNumber: true })}
-                    />
-                  </Field>
+                  <Controller
+                    control={form.control}
+                    name={limitPath}
+                    render={({ field }) => (
+                      <Field label="Products shown" error={fieldError(form, limitPath)}>
+                        <Input
+                          {...field}
+                          className="h-10"
+                          type="number"
+                          min={1}
+                          max={60}
+                          step={1}
+                          onChange={(event) => {
+                            const value = event.target.valueAsNumber;
+                            field.onChange(
+                              Number.isFinite(value)
+                                ? Math.min(60, Math.max(1, Math.trunc(value)))
+                                : 1,
+                            );
+                          }}
+                        />
+                      </Field>
+                    )}
+                  />
                   <Controller
                     control={form.control}
                     name={modePath}
