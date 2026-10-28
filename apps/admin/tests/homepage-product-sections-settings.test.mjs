@@ -86,7 +86,7 @@ test('admin edits system homepage sections in a dedicated single-section workspa
   assert.match(schema, /homepage_product_sections/);
   assert.match(schema, /\.int\(\)\.min\(1\)\.max\(60\)/);
   assert.doesNotMatch(storefrontForm, /<HomepageProductSectionsSection/);
-  assert.match(storefrontForm, /href="\/settings\/storefront\/homepage-sections"/);
+  assert.doesNotMatch(storefrontForm, /href="\/settings\/storefront\/homepage-sections"/);
   assert.match(sectionsForm, /HomepageProductSectionsSection/);
   assert.match(sectionsForm, /SettingsSaveBar/);
   assert.match(sectionsForm, /useUnsavedChangesWarning/);
