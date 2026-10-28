@@ -8,6 +8,7 @@ import {
   type HomepageProductSectionResolution,
   type PreviewHomepageProductSectionPayload,
   type ReplaceHomepageProductSectionPinsPayload,
+  type SaveStorefrontHomepagePayload,
   type ReorderHomepageProductSectionsPayload,
   type UpdateHomepageProductSectionSourcePayload,
   type UpdateHomepageProductSectionPayload,
@@ -58,6 +59,16 @@ export const settingsApi = {
     payload: UpdateStorefrontSettingPayload,
   ): Promise<StorefrontSetting> => {
     const { data } = await http.put<{ data: StorefrontSetting }>('/settings/storefront', payload);
+    return data.data;
+  },
+
+  saveStorefrontHomepage: async (
+    payload: SaveStorefrontHomepagePayload,
+  ): Promise<StorefrontSetting> => {
+    const { data } = await http.put<{ data: StorefrontSetting }>(
+      '/settings/storefront/homepage',
+      payload,
+    );
     return data.data;
   },
 

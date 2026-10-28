@@ -351,6 +351,75 @@ export class PreviewHomepageProductSectionDto {
   pinned_product_ids: string[];
 }
 
+export class SaveHomepageProductSectionDto {
+  @ApiProperty({ format: 'uuid' })
+  @IsUUID('4')
+  id: string;
+
+  @ApiProperty({ minLength: 1, maxLength: 80 })
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  title: string;
+
+  @ApiProperty({ enum: homepage_product_section_selection_mode })
+  @IsEnum(homepage_product_section_selection_mode)
+  selection_mode: homepage_product_section_selection_mode;
+
+  @ApiProperty({ enum: homepage_product_section_fallback })
+  @IsEnum(homepage_product_section_fallback)
+  fallback_strategy: homepage_product_section_fallback;
+
+  @ApiPropertyOptional({ format: 'uuid', nullable: true })
+  @ValidateIf(
+    (dto: SaveHomepageProductSectionDto) => dto.selection_mode === 'CATEGORY',
+  )
+  @IsDefined()
+  @IsUUID('4')
+  category_id?: string | null;
+
+  @ApiProperty({ enum: homepage_product_section_category_sort })
+  @IsEnum(homepage_product_section_category_sort)
+  category_sort: homepage_product_section_category_sort;
+
+  @ApiProperty()
+  @IsBoolean()
+  include_descendants: boolean;
+
+  @ApiProperty({ minimum: 1, maximum: 60 })
+  @IsInt()
+  @Min(1)
+  @Max(60)
+  product_limit: number;
+
+  @ApiProperty()
+  @IsBoolean()
+  is_active: boolean;
+
+  @ApiProperty({ type: [String], maxItems: 60 })
+  @IsArray()
+  @ArrayMaxSize(60)
+  @ArrayUnique()
+  @IsUUID('4', { each: true })
+  pinned_product_ids: string[];
+}
+
+export class SaveStorefrontHomepageDto extends UpdateStorefrontSettingDto {
+  @ApiProperty({
+    type: [SaveHomepageProductSectionDto],
+    minItems: 3,
+    maxItems: 12,
+  })
+  @IsArray()
+  @ArrayMinSize(3)
+  @ArrayMaxSize(12)
+  @ArrayUnique((section: SaveHomepageProductSectionDto) => section.id)
+  @ValidateNested({ each: true })
+  @Type(() => SaveHomepageProductSectionDto)
+  homepage_product_sections: SaveHomepageProductSectionDto[];
+}
+
 export class ReorderHomepageProductSectionsDto {
   @ApiProperty({ type: [String], minItems: 3, maxItems: 12 })
   @IsArray()

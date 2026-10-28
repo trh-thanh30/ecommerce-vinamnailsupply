@@ -5,6 +5,7 @@ import type { ReplaceHomepageProductSectionPinsPayload } from '@repo/shared';
 import type { ReorderHomepageProductSectionsPayload } from '@repo/shared';
 import type { UpdateHomepageProductSectionSourcePayload } from '@repo/shared';
 import type { PreviewHomepageProductSectionPayload } from '@repo/shared';
+import type { SaveStorefrontHomepagePayload } from '@repo/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { settingsApi, settingsKeys } from '../api/settings.api';
 
@@ -22,6 +23,18 @@ export function useUpdateStorefrontSetting() {
     mutationFn: settingsApi.updateStorefrontSetting,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: settingsKeys.storefront() });
+    },
+  });
+}
+
+export function useSaveStorefrontHomepage() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: SaveStorefrontHomepagePayload) =>
+      settingsApi.saveStorefrontHomepage(payload),
+    onSuccess: (setting) => {
+      queryClient.setQueryData(settingsKeys.storefront(), setting);
     },
   });
 }

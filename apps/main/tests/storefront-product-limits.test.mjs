@@ -19,7 +19,6 @@ test('all three homepage product sections preserve their existing algorithms and
     adminSchema,
     adminSection,
     homePage,
-    homepageSectionUtils,
     homepageProducts,
   ] = await Promise.all([
     readRepoFile('packages', 'shared', 'src', 'types', 'settings.ts'),
@@ -73,15 +72,6 @@ test('all three homepage product sections preserve their existing algorithms and
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'HomePage.tsx'),
     readRepoFile(
       'apps',
-      'main',
-      'app',
-      'views',
-      'home',
-      'utils',
-      'homepage-product-section.utils.ts',
-    ),
-    readRepoFile(
-      'apps',
       'api',
       'src',
       'module',
@@ -121,14 +111,8 @@ test('all three homepage product sections preserve their existing algorithms and
   assert.match(migration, /'DEFAULT_ALGORITHM'::"homepage_product_section_selection_mode"/);
   assert.match(migration, /"homepage_product_section_category_id_fkey"/);
 
-  assert.match(homePage, /'MOST_VIEWED'/);
-  assert.match(homePage, /'LATEST_PRODUCTS'/);
-  assert.match(homePage, /'BEST_SELLERS'/);
-  assert.match(homePage, /import \{ resolveHomepageProductSection \}/);
-  assert.match(homepageSectionUtils, /export function resolveHomepageProductSection/);
-  assert.match(homepageSectionUtils, /setting\?\.homepage_product_sections\?\.find/);
-  assert.match(homepageSectionUtils, /DEFAULT_HOMEPAGE_PRODUCT_SECTIONS\.find/);
-  assert.match(homepageSectionUtils, /product_limit: legacyLimit/);
+  assert.match(homePage, /homepageData\?\.product_sections \?\? \[\]/);
+  assert.doesNotMatch(homePage, /resolveHomepageProductSection/);
   assert.match(homepageProducts, /take: remaining/);
   assert.match(homepageProducts, /created_at: 'desc'/);
   assert.match(homepageProducts, /view_count: 'desc'/);

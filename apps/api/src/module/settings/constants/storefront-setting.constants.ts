@@ -31,6 +31,7 @@ export const DEFAULT_STOREFRONT_SETTING = {
 
 export const DEFAULT_HOMEPAGE_PRODUCT_SECTION_CREATE_DATA =
   DEFAULT_HOMEPAGE_PRODUCT_SECTIONS.map((section) => ({
+    id: section.id,
     key: section.key,
     title: section.title,
     selection_mode: section.selection_mode,

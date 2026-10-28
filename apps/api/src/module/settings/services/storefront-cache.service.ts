@@ -47,11 +47,13 @@ export class StorefrontCacheService {
   async invalidate(): Promise<void> {
     await this.clearHomepage();
 
-    const storefrontUrl = process.env.FRONTEND_URL?.replace(/\/$/, '');
+    const storefrontUrl = (
+      process.env.STOREFRONT_INTERNAL_URL ?? process.env.FRONTEND_URL
+    )?.replace(/\/$/, '');
     const secret = process.env.STOREFRONT_REVALIDATION_SECRET;
     if (!storefrontUrl || !secret) {
       this.logger.warn(
-        'Storefront cache revalidation skipped because its URL or secret is not configured',
+        'Storefront cache revalidation skipped because STOREFRONT_INTERNAL_URL/FRONTEND_URL or its secret is not configured',
       );
       return;
     }

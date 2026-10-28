@@ -9,8 +9,6 @@ import HeroBanner from '@/app/views/home/components/HeroBanner';
 import { HomeSectionGroup } from '@/app/views/home/components/HomeSection';
 import HomepageProductSectionSlot from '@/app/views/home/components/HomepageProductSectionSlot';
 import MiniHero from '@/app/views/home/components/MiniHero';
-import { resolveHomepageProductSection } from '@/app/views/home/utils/homepage-product-section.utils';
-import { isHomepageSectionAvailable } from '@/app/views/home/utils/homepage-section-link.utils';
 import type { StorefrontHomepageData } from '@repo/shared';
 
 // ─── Page ────────────────────────────────────────────────────────────────────
@@ -21,37 +19,8 @@ export default function HomePage({
 }) {
   const { data: homepageData, isFetching } = useStorefrontHomepage(initialHomepageData);
   const storefrontSetting = homepageData?.setting;
-  const bestSellersSection = resolveHomepageProductSection(
-    storefrontSetting,
-    'BEST_SELLERS',
-    storefrontSetting?.home_best_sellers_limit ?? 20,
-  );
-  const latestProductsSection = resolveHomepageProductSection(
-    storefrontSetting,
-    'LATEST_PRODUCTS',
-    storefrontSetting?.home_latest_products_limit ?? 20,
-  );
-  const mostViewedSection = resolveHomepageProductSection(
-    storefrontSetting,
-    'MOST_VIEWED',
-    storefrontSetting?.home_most_viewed_limit ?? 20,
-  );
-
-  const customSections =
-    storefrontSetting?.homepage_product_sections
-      .filter((section) => section.fallback_strategy === 'NONE')
-      .sort((left, right) => left.position - right.position) ?? [];
-  const visibleProductSections = [
-    mostViewedSection,
-    latestProductsSection,
-    bestSellersSection,
-    ...customSections,
-  ]
-    .sort((left, right) => left.position - right.position)
-    .filter((section) => section.is_active && isHomepageSectionAvailable(section));
-  const productsBySectionId = new Map(
-    homepageData?.product_sections.map(({ section, products }) => [section.id, products]) ?? [],
-  );
+  const visibleProductSections = homepageData?.product_sections ?? [];
+  const isProductSectionLoading = isFetching && !homepageData;
 
   return (
     <main>
@@ -72,9 +41,9 @@ export default function HomePage({
         {/* 4 ─ First configured product section */}
         {visibleProductSections[0] && (
           <HomepageProductSectionSlot
-            section={visibleProductSections[0]}
-            products={productsBySectionId.get(visibleProductSections[0].id)}
-            isLoading={isFetching && !productsBySectionId.has(visibleProductSections[0].id)}
+            section={visibleProductSections[0].section}
+            products={visibleProductSections[0].products}
+            isLoading={isProductSectionLoading}
           />
         )}
 
@@ -86,9 +55,9 @@ export default function HomePage({
         {/* 6 ─ Second configured product section */}
         {visibleProductSections[1] && (
           <HomepageProductSectionSlot
-            section={visibleProductSections[1]}
-            products={productsBySectionId.get(visibleProductSections[1].id)}
-            isLoading={isFetching && !productsBySectionId.has(visibleProductSections[1].id)}
+            section={visibleProductSections[1].section}
+            products={visibleProductSections[1].products}
+            isLoading={isProductSectionLoading}
           />
         )}
 
@@ -98,12 +67,12 @@ export default function HomePage({
         </DeferredHomeSection>
 
         {/* 8 ─ Remaining configured product sections */}
-        {visibleProductSections.slice(2).map((section) => (
+        {visibleProductSections.slice(2).map(({ section, products }) => (
           <HomepageProductSectionSlot
             key={section.id}
             section={section}
-            products={productsBySectionId.get(section.id)}
-            isLoading={isFetching && !productsBySectionId.has(section.id)}
+            products={products}
+            isLoading={isProductSectionLoading}
           />
         ))}
       </HomeSectionGroup>

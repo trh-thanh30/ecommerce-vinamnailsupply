@@ -50,7 +50,7 @@ test('admin edits system homepage sections without exposing their algorithms', a
   assert.match(sectionEditor, /System section/);
   assert.doesNotMatch(sectionEditor, /name=.*fallback_strategy/);
   assert.doesNotMatch(sectionEditor, /Delete/);
-  assert.match(api, /storefront\/homepage-sections\/\$\{id\}/);
+  assert.match(api, /settings\/storefront\/homepage/);
   assert.match(controller, /@Roles\(\[user_role\.ADMIN\]\)/);
   assert.match(revalidationRoute, /revalidateTag\('storefront-setting'\)/);
 });

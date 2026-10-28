@@ -75,8 +75,8 @@ test('admin previews homepage cards and pins products from an infinite card pick
   assert.match(preview, /categorySort/);
   assert.match(editor, /pinned_product_ids/);
   assert.match(editor, /HomepageSectionProductPreview/);
-  assert.match(settingsView, /replaceHomepageProductSectionPins/);
-  assert.match(settingsApi, /homepage-sections\/\$\{id\}\/pinned-products/);
+  assert.match(settingsView, /saveStorefrontHomepage\.mutateAsync/);
+  assert.match(settingsApi, /settings\/storefront\/homepage/);
   assert.match(settingsApi, /homepage-sections\/preview/);
   assert.match(schema, /pinned_product_ids: z\.array\(z\.string\(\)\.uuid\(\)\)\.max\(60\)/);
 });

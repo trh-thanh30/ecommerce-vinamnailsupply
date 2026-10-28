@@ -22,6 +22,7 @@ import {
   PreviewHomepageProductSectionDto,
   ReorderHomepageProductSectionsDto,
   ReplaceHomepageProductSectionPinsDto,
+  SaveStorefrontHomepageDto,
   UpdateHomepageProductSectionSourceDto,
   UpdateHomepageProductSectionDto,
   UpdateStorefrontHeroBannersDto,
@@ -47,6 +48,12 @@ export class SettingsController {
   @Put('storefront')
   updateStorefrontSetting(@Body() dto: UpdateStorefrontSettingDto) {
     return this.storefrontSettingService.updateSetting(dto);
+  }
+
+  @Put('storefront/homepage')
+  @Roles([user_role.ADMIN])
+  saveStorefrontHomepage(@Body() dto: SaveStorefrontHomepageDto) {
+    return this.storefrontSettingService.saveHomepage(dto);
   }
 
   @Post('storefront/homepage-sections')

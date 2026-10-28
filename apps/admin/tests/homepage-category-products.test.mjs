@@ -38,7 +38,7 @@ test('admin configures automatic category products for a homepage section', asyn
   assert.match(editor, /Include subcategories/);
   assert.match(editor, /BEST_SELLERS/);
   assert.match(editor, /activeOnly/);
-  assert.match(view, /updateHomepageProductSectionSource/);
-  assert.match(api, /homepage-sections\/\$\{id\}\/source/);
+  assert.match(view, /saveStorefrontHomepage\.mutateAsync/);
+  assert.match(api, /settings\/storefront\/homepage/);
   assert.match(categorySelect, /activeOnly && !item\.is_active/);
 });

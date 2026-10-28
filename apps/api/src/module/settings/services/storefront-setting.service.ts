@@ -7,6 +7,7 @@ import type {
   PreviewHomepageProductSectionDto,
   ReorderHomepageProductSectionsDto,
   ReplaceHomepageProductSectionPinsDto,
+  SaveStorefrontHomepageDto,
   UpdateHomepageProductSectionDto,
   UpdateHomepageProductSectionSourceDto,
   UpdateStorefrontHeroBannersDto,
@@ -22,6 +23,7 @@ import {
 } from '../constants/storefront-setting.constants';
 import { StorefrontSettingReaderService } from './storefront-setting-reader.service';
 import { normalizeStorefrontPayload } from '../utils/storefront-setting.utils';
+import { StorefrontHomepageEditorService } from './storefront-homepage-editor.service';
 
 export {
   DEFAULT_STOREFRONT_SETTING,
@@ -37,6 +39,7 @@ export class StorefrontSettingService {
     private readonly homepage: StorefrontHomepageService,
     private readonly sections: HomepageProductSectionService,
     private readonly banners: StorefrontBannerService,
+    private readonly homepageEditor: StorefrontHomepageEditorService,
   ) {}
 
   getHomepage(pricingUser?: ProductPricingUser | null) {
@@ -86,6 +89,10 @@ export class StorefrontSettingService {
       );
     }
     return this.reader.getSetting();
+  }
+
+  saveHomepage(dto: SaveStorefrontHomepageDto) {
+    return this.homepageEditor.save(dto);
   }
 
   updateHeroBanners(dto: UpdateStorefrontHeroBannersDto) {

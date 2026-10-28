@@ -523,3 +523,21 @@ export const DEFAULT_HOMEPAGE_PRODUCT_SECTIONS: HomepageProductSection[] = [
 export type UpdateStorefrontSettingPayload = Partial<
   Omit<StorefrontSetting, 'id' | 'homepage_product_sections' | 'created_at' | 'updated_at'>
 >;
+
+export type SaveHomepageProductSectionPayload = Pick<
+  HomepageProductSection,
+  | 'id'
+  | 'title'
+  | 'selection_mode'
+  | 'fallback_strategy'
+  | 'category_id'
+  | 'category_sort'
+  | 'include_descendants'
+  | 'product_limit'
+  | 'is_active'
+  | 'pinned_product_ids'
+>;
+
+export type SaveStorefrontHomepagePayload = UpdateStorefrontSettingPayload & {
+  homepage_product_sections: SaveHomepageProductSectionPayload[];
+};

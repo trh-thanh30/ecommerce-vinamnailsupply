@@ -8,7 +8,16 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const readRepoFile = (...segments) => readFile(path.join(repoRoot, ...segments), 'utf8');
 
 test('homepage renders visible product sections by their configured position', async () => {
-  const [homePage, slot] = await Promise.all([
+  const [homepageService, homePage, slot] = await Promise.all([
+    readRepoFile(
+      'apps',
+      'api',
+      'src',
+      'module',
+      'settings',
+      'services',
+      'storefront-homepage.service.ts',
+    ),
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'HomePage.tsx'),
     readRepoFile(
       'apps',
@@ -21,8 +30,8 @@ test('homepage renders visible product sections by their configured position', a
     ),
   ]);
 
-  assert.match(homePage, /sort\(\(left, right\) => left\.position - right\.position\)/);
-  assert.match(homePage, /filter\(\(section\) => section\.is_active/);
+  assert.match(homepageService, /sort\(\(left, right\) => left\.position - right\.position\)/);
+  assert.match(homepageService, /section\.is_active/);
   assert.match(homePage, /visibleProductSections\[0\]/);
   assert.match(homePage, /visibleProductSections\.slice\(2\)/);
   assert.match(slot, /section\.fallback_strategy === 'MOST_VIEWED'/);

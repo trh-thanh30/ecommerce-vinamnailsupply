@@ -11,6 +11,7 @@ import { InvoiceSettingService } from './services/invoice-setting.service';
 import { StorefrontBannerService } from './services/storefront-banner.service';
 import { StorefrontCacheService } from './services/storefront-cache.service';
 import { StorefrontHomepageService } from './services/storefront-homepage.service';
+import { StorefrontHomepageEditorService } from './services/storefront-homepage-editor.service';
 import { StorefrontSettingReaderService } from './services/storefront-setting-reader.service';
 import { StorefrontSettingService } from './services/storefront-setting.service';
 
@@ -28,6 +29,7 @@ import { StorefrontSettingService } from './services/storefront-setting.service'
     StorefrontSettingReaderService,
     StorefrontCacheService,
     StorefrontHomepageService,
+    StorefrontHomepageEditorService,
     HomepageProductSectionService,
     StorefrontBannerService,
     StorefrontSettingService,

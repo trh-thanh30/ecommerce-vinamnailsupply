@@ -6,6 +6,7 @@ import { HomepageProductSectionService } from '../services/homepage-product-sect
 import { StorefrontBannerService } from '../services/storefront-banner.service';
 import { StorefrontCacheService } from '../services/storefront-cache.service';
 import { StorefrontHomepageService } from '../services/storefront-homepage.service';
+import { StorefrontHomepageEditorService } from '../services/storefront-homepage-editor.service';
 import { StorefrontSettingReaderService } from '../services/storefront-setting-reader.service';
 import { StorefrontSettingService } from '../services/storefront-setting.service';
 
@@ -15,6 +16,7 @@ jest.mock('app/module/assets/assets.service', () => ({
 
 describe('StorefrontSettingService homepage product sections', () => {
   const originalStorefrontUrl = process.env.FRONTEND_URL;
+  const originalInternalStorefrontUrl = process.env.STOREFRONT_INTERNAL_URL;
   const originalRevalidationSecret = process.env.STOREFRONT_REVALIDATION_SECRET;
 
   afterEach(() => {
@@ -23,6 +25,12 @@ describe('StorefrontSettingService homepage product sections', () => {
       delete process.env.FRONTEND_URL;
     } else {
       process.env.FRONTEND_URL = originalStorefrontUrl;
+    }
+
+    if (originalInternalStorefrontUrl === undefined) {
+      delete process.env.STOREFRONT_INTERNAL_URL;
+    } else {
+      process.env.STOREFRONT_INTERNAL_URL = originalInternalStorefrontUrl;
     }
 
     if (originalRevalidationSecret === undefined) {
@@ -46,6 +54,7 @@ describe('StorefrontSettingService homepage product sections', () => {
     },
   ) {
     delete process.env.FRONTEND_URL;
+    delete process.env.STOREFRONT_INTERNAL_URL;
     delete process.env.STOREFRONT_REVALIDATION_SECRET;
 
     const updatedSection = {
@@ -130,12 +139,19 @@ describe('StorefrontSettingService homepage product sections', () => {
       assetsService as never,
       reader,
     );
+    const homepageEditor = new StorefrontHomepageEditorService(
+      prisma as never,
+      reader,
+      banners,
+      cache,
+    );
     const service = new StorefrontSettingService(
       prisma as never,
       reader,
       homepage,
       sections,
       banners,
+      homepageEditor,
     );
 
     return {
@@ -301,6 +317,26 @@ describe('StorefrontSettingService homepage product sections', () => {
         method: 'POST',
         headers: { 'x-storefront-revalidation-secret': 'a'.repeat(32) },
       }),
+    );
+  });
+
+  it('prefers the internal storefront URL for cache revalidation', async () => {
+    const fetchMock = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue({ ok: true } as Response);
+    const { service } = buildService();
+    process.env.FRONTEND_URL = 'https://public.example.com';
+    process.env.STOREFRONT_INTERNAL_URL = 'http://storefront:3000/';
+    process.env.STOREFRONT_REVALIDATION_SECRET = 'a'.repeat(32);
+
+    await service.updateHomepageProductSection(
+      '00000000-0000-4000-8000-000000000001',
+      { title: 'Popular now' },
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://storefront:3000/api/revalidate/storefront-setting',
+      expect.any(Object),
     );
   });
 
