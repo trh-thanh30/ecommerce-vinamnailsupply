@@ -267,9 +267,9 @@ export function HomepageSectionProductPreview({
             </div>
           </div>
         ) : error ? (
-          <div className="flex min-h-48 items-center justify-center rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
+          <div className="flex min-h-48 items-center justify-center rounded-xl border border-border bg-background p-6 text-center">
             <div>
-              <AlertTriangle className="mx-auto h-6 w-6 text-destructive" />
+              <AlertTriangle className="mx-auto h-6 w-6 text-muted-foreground" />
               <p className="mt-2 text-sm font-medium">Preview could not be loaded</p>
               <p className="mt-1 max-w-md text-xs text-muted-foreground">{error}</p>
             </div>
