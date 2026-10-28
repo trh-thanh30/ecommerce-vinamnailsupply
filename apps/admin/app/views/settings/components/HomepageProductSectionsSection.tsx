@@ -3,7 +3,7 @@
 import { type HomepageSectionsSettingFormValues } from '@/app/schema/settings.schema';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
+import { Card, CardContent } from '@repo/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@repo/ui/tooltip';
 import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -70,25 +70,6 @@ export function HomepageProductSectionsSection({
 
   return (
     <Card className="overflow-visible">
-      <CardHeader className="gap-4 border-b sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1.5">
-          <CardTitle className="text-2xl font-medium">Homepage product sections</CardTitle>
-          <CardDescription>
-            Select a section from the rail, then configure and preview it in the workspace.
-          </CardDescription>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          className="shrink-0 gap-2"
-          disabled={disabled || sections.length >= 12}
-          onClick={addSection}
-        >
-          <Plus className="h-4 w-4" />
-          Add section
-        </Button>
-      </CardHeader>
-
       <CardContent className="p-0">
         <div className="min-h-144">
           <div className="border-b bg-muted/10 p-3">
@@ -114,54 +95,66 @@ export function HomepageProductSectionsSection({
                 </Tooltip>
               </TooltipProvider>
             </div>
-            <div
-              role="tablist"
-              aria-label="Homepage product sections"
-              className="flex snap-x gap-2 overflow-x-auto pb-0.5"
-            >
-              {sections.map((section, index) => {
-                const selected = index === activeIndex;
+            <div className="flex snap-x gap-2 overflow-x-auto pb-0.5">
+              <div
+                role="tablist"
+                aria-label="Homepage product sections"
+                className="flex shrink-0 gap-2"
+              >
+                {sections.map((section, index) => {
+                  const selected = index === activeIndex;
 
-                return (
-                  <button
-                    key={section.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={selected}
-                    aria-controls="homepage-section-editor"
-                    onClick={() => setSelectedSectionId(section.id)}
-                    className={[
-                      'w-56 shrink-0 snap-start rounded-md border p-3 text-left transition-colors sm:w-64',
-                      selected
-                        ? 'border-foreground/50 bg-muted/50 text-foreground'
-                        : 'border-border bg-background hover:border-foreground/50 hover:bg-muted/50',
-                    ].join(' ')}
-                  >
-                    <span className="flex items-center justify-between gap-1.5">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="text-xs tabular-nums text-muted-foreground">
-                          {String(index + 1).padStart(2, '0')}
+                  return (
+                    <button
+                      key={section.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={selected}
+                      aria-controls="homepage-section-editor"
+                      onClick={() => setSelectedSectionId(section.id)}
+                      className={[
+                        'w-56 shrink-0 snap-start rounded-md border p-3 text-left transition-colors sm:w-64',
+                        selected
+                          ? 'border-foreground/50 bg-muted/50 text-foreground'
+                          : 'border-border bg-background hover:border-foreground/50 hover:bg-muted/50',
+                      ].join(' ')}
+                    >
+                      <span className="flex items-center justify-between gap-1.5">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="text-xs tabular-nums text-muted-foreground">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span className="truncate text-sm font-medium">
+                            {section.title || 'Untitled section'}
+                          </span>
                         </span>
-                        <span className="truncate text-sm font-medium">
-                          {section.title || 'Untitled section'}
+                        <span
+                          aria-hidden="true"
+                          title={section.is_active ? 'Visible on homepage' : 'Hidden from homepage'}
+                          className={`h-2 w-2 shrink-0 rounded-full ${section.is_active ? 'bg-emerald-500' : 'bg-muted-foreground'}`}
+                        />
+                        <span className="sr-only">
+                          {section.is_active ? 'Visible on homepage' : 'Hidden from homepage'}
                         </span>
                       </span>
-                      <span
-                        aria-hidden="true"
-                        title={section.is_active ? 'Visible on homepage' : 'Hidden from homepage'}
-                        className={`h-2 w-2 shrink-0 rounded-full ${section.is_active ? 'bg-emerald-500' : 'bg-muted-foreground'}`}
-                      />
-                      <span className="sr-only">
-                        {section.is_active ? 'Visible on homepage' : 'Hidden from homepage'}
+                      <span className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                        <span>{SOURCE_LABELS[section.selection_mode]}</span>
+                        <span className="tabular-nums">{section.product_limit} products</span>
                       </span>
-                    </span>
-                    <span className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                      <span>{SOURCE_LABELS[section.selection_mode]}</span>
-                      <span className="tabular-nums">{section.product_limit} products</span>
-                    </span>
-                  </button>
-                );
-              })}
+                    </button>
+                  );
+                })}
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-auto min-h-18 w-44 shrink-0 snap-start gap-2 self-stretch rounded-md border-dashed p-3"
+                disabled={disabled || sections.length >= 12}
+                onClick={addSection}
+              >
+                <Plus className="h-4 w-4" />
+                Add section
+              </Button>
             </div>
           </div>
 
