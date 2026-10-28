@@ -4,7 +4,7 @@ import type { HomepageProductSectionProductOrigin, Product } from '@repo/shared'
 import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Ban, Check, ImageIcon, X } from 'lucide-react';
+import { Ban, Check, ImageIcon, Pin, X } from 'lucide-react';
 import Image from 'next/image';
 
 interface HomepageSectionProductCardProps {
@@ -41,6 +41,8 @@ export function HomepageSectionProductCard({
   const comparePrice =
     product.display_compare_price ?? (product.sale_price !== null ? product.base_price : null);
   const outOfStock = product.quantity <= 0;
+  const isPinAction =
+    action === 'add' && !excluded && (!pendingStatus || pendingStatus === 'addition');
 
   return (
     <article
@@ -136,17 +138,7 @@ export function HomepageSectionProductCard({
       {action && (
         <Button
           type="button"
-          variant={
-            pendingStatus
-              ? 'outline'
-              : action === 'add'
-                ? selected
-                  ? 'secondary'
-                  : excluded
-                    ? 'outline'
-                    : 'default'
-                : 'ghost'
-          }
+          variant={pendingStatus || action === 'add' ? 'outline' : 'ghost'}
           className={cn(
             'm-2 mt-0 h-9 rounded-lg text-xs',
             action === 'remove' &&
@@ -162,11 +154,22 @@ export function HomepageSectionProductCard({
             pendingStatus === 'addition' && 'border-emerald-600 text-emerald-700',
             pendingStatus === 'removal' && 'border-rose-600 text-rose-700',
             pendingStatus === 'exclusion' && 'border-amber-500 text-amber-700',
+            isPinAction &&
+              'border-border bg-background text-foreground shadow-none hover:bg-surface-subtle hover:text-foreground',
+            isPinAction && selected && 'bg-surface-subtle',
           )}
           disabled={disabled}
           aria-pressed={action === 'add' ? selected : undefined}
+          aria-label={isPinAction && selected ? `Unpin ${product.name}` : undefined}
+          title={isPinAction && selected ? 'Click to unpin' : undefined}
           onClick={onAction}
         >
+          {isPinAction &&
+            (selected ? (
+              <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Pin className="h-3.5 w-3.5" aria-hidden="true" />
+            ))}
           {actionLabel ? (
             actionLabel
           ) : action === 'add' ? (

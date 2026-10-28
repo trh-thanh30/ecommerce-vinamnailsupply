@@ -237,9 +237,9 @@ export function HomepageSectionProductPicker({
                   : pendingExclusion
                     ? 'Undo exclusion'
                     : pendingAddition
-                      ? 'Undo addition'
+                      ? 'Pinned'
                       : selected
-                        ? 'Remove product'
+                        ? 'Pinned'
                         : excluded
                           ? 'Restore product'
                           : replacesProduct
