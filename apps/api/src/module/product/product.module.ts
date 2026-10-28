@@ -10,7 +10,7 @@ import { InventoryModule } from '../inventory/inventory.module';
 import { ProductVariantModule } from '../product-variant/product-variant.module';
 import { ProductController } from './product.controller';
 import { ProductService } from './product.service';
-import { ProductRepository } from './repository/product.repository';
+import { ProductRepository } from './repositories/product.repository';
 import { CreateProductUseCase } from './use-cases/create-product.use-case';
 import { ExportProductsUseCase } from './use-cases/export-products.use-case';
 import { GenerateProductSkuUseCase } from './use-cases/generate-sku.use-case';
@@ -20,6 +20,7 @@ import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
+import { ResolveHomepageProductSectionUseCase } from './use-cases/resolve-homepage-product-section.use-case';
 import { ListProductFeedUseCase } from './use-cases/list-product-feed.use-case';
 import { ListRelatedProductsUseCase } from './use-cases/list-related-products.use-case';
 import { RecordProductViewUseCase } from './use-cases/record-product-view.use-case';
@@ -45,6 +46,7 @@ import { UpdateProductUseCase } from './use-cases/update-product.use-case';
     GenerateProductSkuUseCase,
     CreateProductUseCase,
     ListProductsUseCase,
+    ResolveHomepageProductSectionUseCase,
     ListProductFeedUseCase,
     ListRelatedProductsUseCase,
     GetProductUseCase,

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { CategoryRepository } from 'app/module/category/repository/category.repository';
+import { CategoryRepository } from 'app/module/category/repositories/category.repository';
 import { ExcelTemplateService } from 'common/excel-template/excel-template.service';
 import { ExcelColumn } from 'common/excel-template/interfaces/excel-column.interface';
 import {

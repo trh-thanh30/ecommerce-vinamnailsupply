@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { EmailService } from 'module/email/email.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { ForgotPasswordDto } from '../dto/forgot-password.dto';
-import { VerificationSessionService } from '../service/verification-session.service';
+import { VerificationSessionService } from '../services/verification-session.service';
 import {
   hashAuthIdentifier,
   normalizeAuthIdentifier,

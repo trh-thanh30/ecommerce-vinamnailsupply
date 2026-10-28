@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CartRepository } from '../repository/cart.repository';
+import { CartRepository } from '../repositories/cart.repository';
 import { assertAvailableQuantity } from './cart-business-rules';
 import { GetCartUseCase } from './get-cart.use-case';
 

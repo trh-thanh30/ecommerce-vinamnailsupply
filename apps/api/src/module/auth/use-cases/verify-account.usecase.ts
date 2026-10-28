@@ -4,7 +4,7 @@ import { BadRequestError } from 'common/response/client-errors/bad-request';
 import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
 import { VerificationService } from 'module/verification/verification.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
-import { VerificationSessionService } from '../service/verification-session.service';
+import { VerificationSessionService } from '../services/verification-session.service';
 
 export interface VerifyAccountParams {
   sessionId: string;

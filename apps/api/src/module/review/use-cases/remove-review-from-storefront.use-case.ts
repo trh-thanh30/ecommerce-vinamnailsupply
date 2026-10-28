@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { notification_scope } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
-import { NotificationService } from 'app/module/notification/service/notification.service';
-import { ReviewRepository } from '../repository/review.repository';
+import { NotificationService } from 'app/module/notification/services/notification.service';
+import { ReviewRepository } from '../repositories/review.repository';
 import { SyncProductReviewStatsUseCase } from './sync-product-review-stats.use-case';
 
 @Injectable()

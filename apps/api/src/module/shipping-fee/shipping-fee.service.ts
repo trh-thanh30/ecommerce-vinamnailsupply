@@ -1,1 +1,1 @@
-export { ShippingService } from './service/shipping-fee.service';
+export { ShippingService } from './services/shipping-fee.service';

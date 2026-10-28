@@ -1,7 +1,7 @@
-import { getStorefrontSettingServer } from '@/app/lib/storefront-setting.server';
+import { getStorefrontHomepageServer } from '@/app/lib/storefront-homepage.server';
 import { buildSeoMetadata } from '@/app/seo';
 import HomePage from '@/app/views/home/HomePage';
-import type { StorefrontSetting } from '@repo/shared';
+import type { StorefrontHomepageData } from '@repo/shared';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = buildSeoMetadata({
@@ -13,10 +13,10 @@ export const metadata: Metadata = buildSeoMetadata({
   },
 });
 export default async function Page() {
-  let initialStorefrontSetting: StorefrontSetting | undefined;
+  let initialHomepageData: StorefrontHomepageData | undefined;
 
   try {
-    initialStorefrontSetting = await getStorefrontSettingServer();
+    initialHomepageData = await getStorefrontHomepageServer();
   } catch (error) {
     console.error('Error loading storefront settings on the server:', error);
   }
@@ -39,7 +39,7 @@ export default async function Page() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(storeSchema) }}
       />
-      <HomePage initialStorefrontSetting={initialStorefrontSetting} />
+      <HomePage initialHomepageData={initialHomepageData} />
     </>
   );
 }

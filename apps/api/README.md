@@ -163,7 +163,7 @@ The project follows a modular NestJS architecture:
 │   │   └── user/         # User management module
 │   ├── app.module.ts     # Main application module
 │   └── main.ts           # Application entry point
-├── test/                 # E2E tests
+├── tests/                # E2E and integration tests
 └── public/               # Static assets and email templates
 ```
 

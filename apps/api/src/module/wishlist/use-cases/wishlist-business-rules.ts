@@ -1,5 +1,5 @@
 import { customer_tier, product_status } from '@prisma/client';
-import { resolveEffectivePrice } from 'app/common/helpers/price.util';
+import { resolveEffectivePrice } from 'app/common/utils/price.util';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 
 type WishlistProduct = {

@@ -3,8 +3,8 @@ import {
   DEFAULT_INVOICE_SETTING_VALUES,
   type InvoiceSetting,
 } from '@repo/shared/core';
-import type { ProFormaInvoiceRenderContext } from '../invoice/pro-forma-invoice.types';
-import type { InvoiceRenderContext } from '../invoice/invoice.types';
+import type { ProFormaInvoiceRenderContext } from '../invoice/types/pro-forma-invoice.types';
+import type { InvoiceRenderContext } from '../invoice/types/invoice.types';
 import { InvoiceTemplateRegistry } from '../invoice/invoice-template.registry';
 import { DefaultInvoiceTemplate } from '../invoice/templates/default-invoice.template';
 import { ModernInvoiceTemplate } from '../invoice/templates/modern-invoice.template';

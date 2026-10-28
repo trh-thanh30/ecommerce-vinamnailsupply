@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { order_status } from '@prisma/client';
 import { ForbiddenError, NotFoundError } from 'app/common/response';
-import { ReviewRepository } from '../repository/review.repository';
+import { ReviewRepository } from '../repositories/review.repository';
 import { ReviewAssetService } from './review-asset.service';
 import { getReviewEligibility } from './review-business-rules';
 

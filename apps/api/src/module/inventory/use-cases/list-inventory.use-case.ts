@@ -3,7 +3,7 @@ import { Prisma } from '@prisma/client';
 import {
   activeInventoryWhere,
   InventoryRepository,
-} from '../repository/inventory.repository';
+} from '../repositories/inventory.repository';
 
 @Injectable()
 export class ListInventoryUseCase {

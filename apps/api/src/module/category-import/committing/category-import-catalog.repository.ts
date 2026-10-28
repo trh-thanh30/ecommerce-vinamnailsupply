@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { toSlug } from 'common/helpers/string.util';
+import { toSlug } from 'common/utils/string.util';
 import { CategoryImportDraftItem } from '../types';
 
 @Injectable()

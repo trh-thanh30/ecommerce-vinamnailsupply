@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { ConflictError } from 'app/common/response';
 import { CreateTaxCategoryDto } from '../dto/tax-category.dto';
-import { TaxCategoryRepository } from '../repository/tax-category.repository';
+import { TaxCategoryRepository } from '../repositories/tax-category.repository';
 
 @Injectable()
 export class CreateTaxCategoryUseCase {

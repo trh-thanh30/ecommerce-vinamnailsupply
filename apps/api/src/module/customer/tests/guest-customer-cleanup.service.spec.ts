@@ -1,4 +1,4 @@
-import { GuestCustomerCleanupService } from '../guest-customer-cleanup.service';
+import { GuestCustomerCleanupService } from '../services/guest-customer-cleanup.service';
 
 const cleanupConfig = {
   guestCustomerCleanup: {

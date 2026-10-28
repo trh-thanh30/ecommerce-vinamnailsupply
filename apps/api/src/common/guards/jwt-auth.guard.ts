@@ -2,7 +2,7 @@ import { CanActivate, ExecutionContext, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { IS_PUBLIC_KEY } from 'app/common/decorators/public.decorator';
 import { UnauthorizedError } from 'app/common/response';
-import { AuthTokenService } from '../../module/auth/service/auth-token.service';
+import { AuthTokenService } from '../../module/auth/services/auth-token.service';
 import { IS_OPTIONAL_AUTH_KEY } from 'app/common/decorators/option-auth.decorator';
 
 @Injectable()

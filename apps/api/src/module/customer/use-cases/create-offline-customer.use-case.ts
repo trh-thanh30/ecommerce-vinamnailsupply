@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BadRequestError, ConflictError } from 'app/common/response';
 import { CreateOfflineCustomerDto } from '../dto/create-offline-customer.dto';
-import { CustomerRepository } from '../repository/customer.repository';
+import { CustomerRepository } from '../repositories/customer.repository';
 
 @Injectable()
 export class CreateOfflineCustomerUseCase {

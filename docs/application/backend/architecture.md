@@ -55,7 +55,7 @@ apps/api/
 │   └── seed.ts                    ← Seed data
 │
 ├── scripts/                       ← Utility scripts
-├── test/                          ← E2E tests
+├── tests/                         ← E2E and integration tests
 ├── public/                        ← Static files (CSS)
 ├── logs/                          ← Log files (auto-created)
 ├── Dockerfile
@@ -73,9 +73,9 @@ Mỗi business module tuân theo cấu trúc NestJS chuẩn:
 ```
 module/auth/
 ├── auth.module.ts                 ← Module declaration
-├── controller/
+├── controllers/
 │   └── auth.controller.ts        ← HTTP endpoint handlers
-├── service/
+├── services/
 │   ├── auth.service.ts           ← Business logic
 │   └── auth-token.service.ts     ← Token management
 ├── dto/
@@ -84,11 +84,15 @@ module/auth/
 ├── strategy/
 │   ├── jwt.strategy.ts           ← Passport JWT strategy
 │   └── jwt-refresh.strategy.ts
-└── guard/
+└── guards/
     └── jwt-refresh.guard.ts
 ```
 
 ### Quy tắc tổ chức module
+
+Các thư mục phân loại file luôn dùng dạng số nhiều. Test phải nằm trong
+`tests/`, không đặt cạnh implementation. Xem quy tắc đầy đủ tại
+[`source-organization.md`](../source-organization.md).
 
 | Thành phần     | Vai trò                                | Phụ thuộc cho phép             |
 | -------------- | -------------------------------------- | ------------------------------ |

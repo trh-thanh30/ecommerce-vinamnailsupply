@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { CreateShippingSettingDto } from '../dto/shipping-setting.dto';
-import { ShippingSettingRepository } from '../repository/shipping-setting.repository';
+import { ShippingSettingRepository } from '../repositories/shipping-setting.repository';
 
 @Injectable()
 export class CreateShippingSettingUseCase {

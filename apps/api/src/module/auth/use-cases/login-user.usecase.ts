@@ -1,15 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { User, customer_tier, user_role, user_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { BcryptService } from 'common/helpers/bcrypt.util';
+import { BcryptService } from 'common/utils/bcrypt.util';
 import {
   UnauthorizedError,
   ValidationError,
 } from 'common/response/client-errors';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
 import { LoginDto } from '../dto/login.dto';
-import { AuthTokenService } from '../service/auth-token.service';
-import { VerificationSessionService } from '../service/verification-session.service';
+import { AuthTokenService } from '../services/auth-token.service';
+import { VerificationSessionService } from '../services/verification-session.service';
 import {
   hashAuthIdentifier,
   normalizeAuthIdentifier,

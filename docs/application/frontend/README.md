@@ -3,6 +3,10 @@
 Tài liệu kỹ thuật cho frontend của dự án ecommerce-base.  
 Gồm hướng dẫn chi tiết về kiến trúc Admin Dashboard, React Hooks, TanStack, Tailwind CSS, Axios, Forms và Custom Hooks.
 
+Quy tắc bố trí source dùng chung cho storefront và admin được định nghĩa tại
+[`source-organization.md`](../source-organization.md). Các folder phân loại file
+dùng tên số nhiều và toàn bộ test phải nằm trong `tests/`.
+
 ---
 
 ## 📖 Danh sách tài liệu

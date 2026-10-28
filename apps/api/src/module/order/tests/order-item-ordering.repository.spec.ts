@@ -1,5 +1,5 @@
-import { OrderAdminRepository } from '../repository/order-admin.repository';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
+import { OrderRepository } from '../repositories/order.repository';
 
 describe('Order item read ordering', () => {
   it('orders items by position for invoice documents', async () => {

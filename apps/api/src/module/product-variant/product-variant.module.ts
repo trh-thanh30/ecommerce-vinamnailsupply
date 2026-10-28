@@ -5,7 +5,7 @@ import { AssetsModule } from '../assets/assets.module';
 import { ProductModule } from '../product/product.module';
 import { ProductVariantController } from './product-variant.controller';
 import { ProductVariantService } from './product-variant.service';
-import { ProductVariantRepository } from './repository/product-variant.repository';
+import { ProductVariantRepository } from './repositories/product-variant.repository';
 import { CreateProductVariantUseCase } from './use-cases/create-product-variant.use-case';
 import { GetProductVariantUseCase } from './use-cases/get-product-variant.use-case';
 import { HardDeleteProductVariantUseCase } from './use-cases/hard-delete-product-variant.use-case';

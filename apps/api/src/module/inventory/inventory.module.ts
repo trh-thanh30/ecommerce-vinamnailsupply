@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { InventoryController } from './inventory.controller';
 import { InventoryService } from './inventory.service';
-import { InventoryRepository } from './repository/inventory.repository';
+import { InventoryRepository } from './repositories/inventory.repository';
 import { CancelReservationUseCase } from './use-cases/cancel-reservation.use-case';
 import { CreateInventoryUseCase } from './use-cases/create-inventory.use-case';
 import { FulfillOrderUseCase } from './use-cases/fulfill-order.use-case';

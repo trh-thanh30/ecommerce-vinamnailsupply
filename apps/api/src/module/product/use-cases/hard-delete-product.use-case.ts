@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { asset_type } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
 import { AssetsService } from 'app/module/assets/assets.service';
-import { ProductRepository } from '../repository/product.repository';
+import { ProductRepository } from '../repositories/product.repository';
 
 @Injectable()
 export class HardDeleteProductUseCase {

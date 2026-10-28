@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { order_status, payment_status } from '@prisma/client';
 import { summarizePayments } from '@repo/shared/core';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 @Injectable()
 export class HardDeleteAdminOrderUseCase {

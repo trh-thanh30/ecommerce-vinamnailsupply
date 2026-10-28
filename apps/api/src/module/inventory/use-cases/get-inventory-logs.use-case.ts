@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, inventory_action } from '@prisma/client';
-import { InventoryRepository } from '../repository/inventory.repository';
+import { InventoryRepository } from '../repositories/inventory.repository';
 
 export type ListInventoryLogsQuery = {
   action?: inventory_action;

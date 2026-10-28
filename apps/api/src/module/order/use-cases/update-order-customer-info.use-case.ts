@@ -9,7 +9,7 @@ import {
   appendOrderEditHistory,
   buildOrderEditChanges,
 } from '../helpers/order-edit-metadata';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 @Injectable()
 export class UpdateOrderCustomerInfoUseCase {

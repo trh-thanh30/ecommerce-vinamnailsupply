@@ -1,7 +1,7 @@
 'use client';
 
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
-import { ProductMultiSelect } from './ProductMultiSelect';
+import { ProductMultiSelect } from '@/app/features/products/components/ProductMultiSelect';
 import { useCreateCoupon, useUpdateCoupon } from '@/app/features/coupons/hooks/use-coupons';
 import { couponSchema, type CouponFormValues } from '@/app/schema/coupon.schema';
 import { zodResolver } from '@hookform/resolvers/zod';

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderRepository } from '../repositories/order.repository';
 import { toCustomerOrder } from '../helpers/invoice-lifecycle';
 
 @Injectable()

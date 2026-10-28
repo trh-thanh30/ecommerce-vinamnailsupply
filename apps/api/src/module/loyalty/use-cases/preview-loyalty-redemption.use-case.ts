@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { PreviewLoyaltyRedemptionDto } from '../dto/loyalty.dto';
-import { LoyaltyRepository } from '../repository/loyalty.repository';
+import { LoyaltyRepository } from '../repositories/loyalty.repository';
 import { calculateRedemptionPreview } from './loyalty-calculator';
 
 @Injectable()

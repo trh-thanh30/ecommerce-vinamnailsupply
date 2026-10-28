@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Category, Prisma, brand_status, product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { toSlug } from 'common/helpers/string.util';
+import { toSlug } from 'common/utils/string.util';
 import { ProductImportSession } from '../types/product-import.types';
 import { CategoryPathConflictError } from '../category-path-conflict.error';
 

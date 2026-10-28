@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { coupon_rule_type, Prisma } from '@prisma/client';
 import { CreateCouponDto } from '../dto/coupon.dto';
-import { CouponRepository } from '../repository/coupon.repository';
+import { CouponRepository } from '../repositories/coupon.repository';
 import {
   buildQuantityTierData,
   validateCouponConfig,

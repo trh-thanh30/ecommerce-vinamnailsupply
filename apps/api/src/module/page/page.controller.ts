@@ -13,10 +13,10 @@ import { RegisterUserUseCase } from '../auth/use-cases/register-user.usecase';
 import { LoginUserUseCase } from '../auth/use-cases/login-user.usecase';
 import { VerifyAccountUseCase } from '../auth/use-cases/verify-account.usecase';
 import { ResendVerificationUseCase } from '../auth/use-cases/resend-verification.usecase';
-import { VerificationSessionService } from '../auth/service/verification-session.service';
+import { VerificationSessionService } from '../auth/services/verification-session.service';
 import { RegisterDto } from '../auth/dto/register.dto';
 import { LoginDto } from '../auth/dto/login.dto';
-import { AuthTokenService } from '../auth/service/auth-token.service';
+import { AuthTokenService } from '../auth/services/auth-token.service';
 import express from 'express';
 
 @Controller()

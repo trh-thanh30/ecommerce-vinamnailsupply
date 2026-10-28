@@ -4,7 +4,7 @@ import { ProductModule } from '../product/product.module';
 import { PrismaService } from '../../database/prisma/prisma.service';
 import { CategoryController } from './category.controller';
 import { CategoryService } from './category.service';
-import { CategoryRepository } from './repository/category.repository';
+import { CategoryRepository } from './repositories/category.repository';
 import { CategoryBusinessRules } from './use-cases/category-business-rules';
 import { CreateCategoryUseCase } from './use-cases/create-category.use-case';
 import { ExportCategoriesUseCase } from './use-cases/export-categories.use-case';

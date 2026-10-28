@@ -8,7 +8,7 @@ import { OrderModule } from 'app/module/order/order.module';
 import Stripe from 'stripe';
 import { OrderRefundController } from './order-refund.controller';
 import { OrderRefundService } from './order-refund.service';
-import { OrderRefundRepository } from './repository/order-refund.repository';
+import { OrderRefundRepository } from './repositories/order-refund.repository';
 import { ConfirmManualRefundUseCase } from './use-cases/confirm-manual-refund.use-case';
 import { GenerateOrderRefundUseCase } from './use-cases/generate-order-refund.usecase';
 import { ListOrderRefundStatsUseCase } from './use-cases/list-order-refund-stats.use-case';

@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, inventory_action, order_status } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
-import { OrderRepository } from '../repository/order.repository';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderRepository } from '../repositories/order.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 const STOCK_PROCESSING_STATUSES = new Set<order_status>([
   order_status.PROCESSING,

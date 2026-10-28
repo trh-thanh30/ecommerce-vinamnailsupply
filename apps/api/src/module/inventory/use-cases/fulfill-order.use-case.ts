@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { inventory_action } from '@prisma/client';
-import { InventoryRepository } from '../repository/inventory.repository';
+import { InventoryRepository } from '../repositories/inventory.repository';
 import {
   assertCanFulfill,
   assertInventoryExists,

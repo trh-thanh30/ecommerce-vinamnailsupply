@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { CustomerModule } from 'app/module/customer/customer.module';
 import { CartController } from './cart.controller';
-import { CartRepository } from './repository/cart.repository';
+import { CartRepository } from './repositories/cart.repository';
 import { CartService } from './cart.service';
 import { AddCartItemUseCase } from './use-cases/add-cart-item.use-case';
 import { CartPromotionService } from './use-cases/cart-promotion.service';

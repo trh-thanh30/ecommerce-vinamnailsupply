@@ -7,7 +7,7 @@ import {
   CustomerWithUser,
 } from '../customer.types';
 import { UpdateCustomerDto } from '../dto/update-customer.dto';
-import { CustomerRepository } from '../repository/customer.repository';
+import { CustomerRepository } from '../repositories/customer.repository';
 import {
   assertAdminAccess,
   assertCustomerExists,

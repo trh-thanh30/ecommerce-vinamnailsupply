@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { payment_status, Prisma } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 type PaymentForReconciliation = {
   id: string;

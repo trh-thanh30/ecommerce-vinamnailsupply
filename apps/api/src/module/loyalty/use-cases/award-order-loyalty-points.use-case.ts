@@ -7,7 +7,7 @@ import {
   payment_status,
 } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
-import { LoyaltyRepository } from '../repository/loyalty.repository';
+import { LoyaltyRepository } from '../repositories/loyalty.repository';
 import {
   calculateEarnedPoints,
   calculatePointExpiry,

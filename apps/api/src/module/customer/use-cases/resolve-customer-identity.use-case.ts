@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Customer } from '@prisma/client';
 import { ForbiddenError } from 'app/common/response';
-import { CustomerRepository } from '../repository/customer.repository';
+import { CustomerRepository } from '../repositories/customer.repository';
 
 @Injectable()
 export class ResolveCustomerIdentityUseCase {

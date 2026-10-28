@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { asset_type } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
 import { AssetsService } from 'app/module/assets/assets.service';
-import { ReviewRepository } from '../repository/review.repository';
+import { ReviewRepository } from '../repositories/review.repository';
 import { SyncProductReviewStatsUseCase } from './sync-product-review-stats.use-case';
 
 @Injectable()

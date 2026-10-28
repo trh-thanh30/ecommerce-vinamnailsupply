@@ -5,7 +5,7 @@ import { MulterModule } from '@nestjs/platform-express';
 import { storageConfig } from 'app/config';
 import { memoryStorage } from 'multer';
 import { PrismaService } from '../../database/prisma/prisma.service';
-import { AuthTokenService } from '../auth/service/auth-token.service';
+import { AuthTokenService } from '../auth/services/auth-token.service';
 import { AssetsController } from './assets.controller';
 import { AssetsService } from './assets.service';
 import { FileValidatorService } from './services/file-validator.service';

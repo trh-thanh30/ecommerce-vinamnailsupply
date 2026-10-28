@@ -4,7 +4,7 @@ import * as argon2 from 'argon2';
 import Redis from 'ioredis';
 import { randomInt } from 'node:crypto';
 import { RedisService } from '../../database/redis/redis.service';
-import { hashIdentifier } from 'common/helpers/identifier-security.util';
+import { hashIdentifier } from 'common/utils/identifier-security.util';
 
 export type VerificationOptions = {
   namespace: string; // "email-verify" | "password-reset" | ...

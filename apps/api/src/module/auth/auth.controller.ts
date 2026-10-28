@@ -43,10 +43,6 @@ import { RequestVerificationDto } from './dto/request-verification.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { VerifyEmailDto } from './dto/verify-email.dto';
-import {
-  ADMIN_LOGIN_THROTTLE,
-  AUTH_RECOVERY_THROTTLE,
-} from './utils/auth-throttle.util';
 import { ForgotPasswordUseCase } from './use-cases/forgot-password.usecase';
 import { LoginUserUseCase } from './use-cases/login-user.usecase';
 import { RegisterUserUseCase } from './use-cases/register-user.usecase';
@@ -54,6 +50,10 @@ import { RequestVerificationUseCase } from './use-cases/request-verification.use
 import { ResendVerificationUseCase } from './use-cases/resend-verification.usecase';
 import { ResetPasswordUseCase } from './use-cases/reset-password.usecase';
 import { VerifyAccountUseCase } from './use-cases/verify-account.usecase';
+import {
+  ADMIN_LOGIN_THROTTLE,
+  AUTH_RECOVERY_THROTTLE,
+} from './utils/auth-throttle.util';
 
 type AuthRequestUser = CurrentUser & { customer_tier?: customer_tier };
 
