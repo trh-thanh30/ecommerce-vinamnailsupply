@@ -142,6 +142,11 @@ describe('StorefrontHomepageEditorService', () => {
           fallback_strategy: 'NONE',
           position: 1,
           pinned_products: {
+            create: [{ product_id: productId, position: 0 }],
+          },
+        }),
+        update: expect.objectContaining({
+          pinned_products: {
             deleteMany: {},
             create: [{ product_id: productId, position: 0 }],
           },

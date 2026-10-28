@@ -156,7 +156,7 @@ export class StorefrontHomepageEditorService {
     );
     for (const [position, section] of sections.entries()) {
       const defaultSection = defaultsById.get(section.id);
-      const data = {
+      const sectionData = {
         title: section.title.trim(),
         selection_mode: section.selection_mode,
         category_id:
@@ -166,14 +166,13 @@ export class StorefrontHomepageEditorService {
         product_limit: section.product_limit,
         is_active: section.is_active,
         position,
-        pinned_products: {
-          deleteMany: {},
-          create: section.pinned_product_ids.map((productId, pinPosition) => ({
-            product_id: productId,
-            position: pinPosition,
-          })),
-        },
       } as const;
+      const pinnedProducts = section.pinned_product_ids.map(
+        (productId, pinPosition) => ({
+          product_id: productId,
+          position: pinPosition,
+        }),
+      );
 
       await tx.homepageProductSection.upsert({
         where: { id: section.id },
@@ -182,9 +181,16 @@ export class StorefrontHomepageEditorService {
           storefront_setting_id: DEFAULT_STOREFRONT_SETTING_ID,
           key: defaultSection?.key ?? `custom-${section.id}`,
           fallback_strategy: defaultSection?.fallback_strategy ?? 'NONE',
-          ...data,
+          ...sectionData,
+          pinned_products: { create: pinnedProducts },
         },
-        update: data,
+        update: {
+          ...sectionData,
+          pinned_products: {
+            deleteMany: {},
+            create: pinnedProducts,
+          },
+        },
       });
     }
   }
