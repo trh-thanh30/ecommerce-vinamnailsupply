@@ -67,7 +67,6 @@ test('admin previews homepage cards and pins products from an infinite card pick
   assert.match(productHooks, /getNextPageParam/);
   assert.match(productCard, /product\.sku/);
   assert.match(productCard, /product\.quantity/);
-  assert.match(productCard, /originLabel/);
   assert.match(productCard, /Add product/);
   assert.match(productCard, /Exclude product/);
   assert.match(productCard, /Check/);
@@ -82,7 +81,8 @@ test('admin previews homepage cards and pins products from an infinite card pick
   assert.match(preview, /pendingExclusionIds/);
   assert.match(picker, /xl:grid-cols-5/);
   assert.match(preview, /usePreviewHomepageProductSection/);
-  assert.match(preview, /Manual products appear first/);
+  assert.match(preview, /Source:/);
+  assert.match(preview, /Order:/);
   assert.match(preview, /Add manual products/);
   assert.match(preview, /excludedProductIds/);
   assert.match(preview, /Clear exclusions/);

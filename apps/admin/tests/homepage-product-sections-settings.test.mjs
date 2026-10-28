@@ -95,7 +95,7 @@ test('admin edits system homepage sections in a dedicated single-section workspa
   assert.match(workspace, /Section order/);
   assert.match(workspace, /role="tablist"/);
   assert.match(workspace, /overflow-x-auto/);
-  assert.match(workspace, /w-\[12\.5rem\]/);
+  assert.match(workspace, /shrink-0 snap-start/);
   assert.doesNotMatch(workspace, /sticky top-24/);
   assert.match(workspace, /border-foreground\/50 bg-muted\/50 text-foreground/);
   assert.doesNotMatch(workspace, /bg-foreground text-background/);

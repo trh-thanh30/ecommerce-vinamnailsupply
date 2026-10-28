@@ -8,15 +8,18 @@ import type {
   HomepageProductSectionResolution,
   HomepageProductSectionSelectionMode,
 } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Skeleton } from '@repo/ui/skeleton';
-import { AlertTriangle, FolderTree, Loader2, Plus, RefreshCw, Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { AlertTriangle, FolderTree, Loader2, Plus, RefreshCw } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HomepageSectionProductCard } from './HomepageSectionProductCard';
 import { HomepageSectionProductPicker } from './HomepageSectionProductPicker';
 
 interface HomepageSectionProductPreviewProps {
+  sectionHeading: ReactNode;
+  sectionActions: ReactNode;
+  configuration: ReactNode;
   selectionMode: HomepageProductSectionSelectionMode;
   fallbackStrategy: HomepageProductSectionFallback;
   categoryId: string | null;
@@ -47,6 +50,9 @@ const sortLabel = {
 } as const;
 
 export function HomepageSectionProductPreview({
+  sectionHeading,
+  sectionActions,
+  configuration,
   selectionMode,
   fallbackStrategy,
   categoryId,
@@ -162,61 +168,60 @@ export function HomepageSectionProductPreview({
   );
 
   return (
-    <section className="w-full overflow-hidden rounded-xl border bg-background">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3.5">
+    <section className="w-full overflow-hidden bg-background">
+      <header className="flex flex-wrap items-start justify-between gap-4 border-b pb-5 pt-2">
         <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold">Homepage card preview</h3>
-            <Badge variant="outline" className="gap-1.5 font-normal">
-              {selectionMode === 'CATEGORY' ? (
-                <FolderTree className="h-3 w-3" />
-              ) : (
-                <Sparkles className="h-3 w-3" />
-              )}
-              {sourceLabel[selectionMode]}
-            </Badge>
-            <Badge variant="secondary" className="font-normal">
-              {fillRule}
-            </Badge>
+          <div className="flex items-center gap-2">
+            {sectionHeading}
             {isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
           </div>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Manual products appear first. The current source fills any remaining card slots.
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm leading-6 text-muted-foreground">
+            <span>
+              Source:{' '}
+              <span className="font-medium text-foreground">{sourceLabel[selectionMode]}</span>
+            </span>
+            <span aria-hidden="true">·</span>
+            <span>
+              Order: <span className="font-medium text-foreground">{fillRule}</span>
+            </span>
+          </div>
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span>{resolution?.counts.pinned ?? pinnedProductIds.length} manual</span>
-          <span aria-hidden="true">·</span>
-          <span>{resolution?.counts.automatic ?? 0} automatic</span>
-          <Badge variant="secondary">
-            {resolution?.counts.total ?? 0} / {productLimit}
-          </Badge>
-          {pendingAdditionIds.length > 0 && (
-            <Badge className="bg-emerald-600 hover:bg-emerald-600">
-              +{pendingAdditionIds.length} pending
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>{resolution?.counts.pinned ?? pinnedProductIds.length} manual</span>
+            <span aria-hidden="true">·</span>
+            <span>{resolution?.counts.automatic ?? 0} automatic</span>
+            <Badge variant="secondary">
+              {resolution?.counts.total ?? 0} / {productLimit}
             </Badge>
-          )}
-          {pendingRemovalIds.length + pendingExclusionIds.length > 0 && (
-            <Badge variant="outline" className="border-amber-300 text-amber-800">
-              -{pendingRemovalIds.length + pendingExclusionIds.length} pending
-            </Badge>
-          )}
-          {excludedProductIds.length > 0 && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 px-2 text-[11px]"
-              disabled={disabled}
-              onClick={() => onExcludedProductIdsChange([])}
-            >
-              Clear exclusions ({excludedProductIds.length})
-            </Button>
-          )}
+            {pendingAdditionIds.length > 0 && (
+              <Badge variant="success">+{pendingAdditionIds.length} pending</Badge>
+            )}
+            {pendingRemovalIds.length + pendingExclusionIds.length > 0 && (
+              <Badge variant="warning">
+                -{pendingRemovalIds.length + pendingExclusionIds.length} pending
+              </Badge>
+            )}
+            {excludedProductIds.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-[11px]"
+                disabled={disabled}
+                onClick={() => onExcludedProductIdsChange([])}
+              >
+                Clear exclusions ({excludedProductIds.length})
+              </Button>
+            )}
+          </div>
+          {sectionActions}
         </div>
       </header>
 
-      <div className="bg-muted/20 p-3 sm:p-4">
+      {configuration}
+
+      <div className="border-t py-4">
         {!canPreview ? (
           <div className="flex min-h-48 items-center justify-center rounded-xl border border-dashed bg-background p-6 text-center">
             <div>
@@ -301,9 +306,12 @@ export function HomepageSectionProductPreview({
               type="button"
               disabled={disabled || pinnedProductIds.length >= productLimit}
               onClick={() => setPickerOpen(true)}
-              className="group flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-emerald-500/40 bg-emerald-500/[0.04] p-5 text-center transition-colors hover:border-emerald-500/70 hover:bg-emerald-500/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
+              className="group flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background p-5 text-center transition-colors hover:border-foreground/50 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-emerald-500/30 bg-background text-emerald-700 shadow-sm transition-transform group-hover:scale-105">
+              <span
+                aria-hidden="true"
+                className="flex h-12 w-12 items-center justify-center rounded-full border border-border bg-background text-foreground shadow-sm transition-transform group-hover:scale-105"
+              >
                 <Plus className="h-5 w-5" />
               </span>
               <span className="mt-3 text-sm font-semibold">Add manual products</span>

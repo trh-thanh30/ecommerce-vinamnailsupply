@@ -1,10 +1,10 @@
 'use client';
 
 import type { HomepageProductSectionProductOrigin, Product } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Ban, Check, ImageIcon, Pin, X } from 'lucide-react';
+import { Ban, Check, ImageIcon, X } from 'lucide-react';
 import Image from 'next/image';
 
 interface HomepageSectionProductCardProps {
@@ -19,12 +19,6 @@ interface HomepageSectionProductCardProps {
   onAction?: () => void;
 }
 
-const originLabel: Record<HomepageProductSectionProductOrigin, string> = {
-  PINNED: 'Manual',
-  ALGORITHM: 'Algorithm',
-  CATEGORY: 'Category',
-};
-
 const priceFormatter = new Intl.NumberFormat('en-GB', {
   style: 'currency',
   currency: 'GBP',
@@ -32,7 +26,6 @@ const priceFormatter = new Intl.NumberFormat('en-GB', {
 
 export function HomepageSectionProductCard({
   product,
-  origin,
   selected = false,
   excluded = false,
   pendingStatus,
@@ -76,36 +69,30 @@ export function HomepageSectionProductCard({
         )}
 
         <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-2">
-          <Badge
-            variant="secondary"
-            className={cn(
-              'border bg-background/90 text-[10px] font-medium shadow-sm backdrop-blur',
-              outOfStock && 'border-amber-300 text-amber-700',
-            )}
-          >
-            {outOfStock ? 'Out of stock' : 'Active'}
-          </Badge>
-          <div className="flex flex-col items-end gap-1">
+          {outOfStock && <Badge variant="warning">Out of stock</Badge>}
+          <div className="ml-auto flex flex-col items-end gap-1">
             {selected && !pendingStatus && (
-              <Badge className="gap-1 bg-emerald-600 text-[10px] shadow-sm hover:bg-emerald-600">
+              <Badge variant="success" className="gap-1">
                 <Check className="h-2.5 w-2.5" />
                 Selected
               </Badge>
             )}
             {excluded && !pendingStatus && (
-              <Badge className="gap-1 bg-amber-500 text-[10px] text-white shadow-sm hover:bg-amber-500">
+              <Badge variant="warning" className="gap-1">
                 <Ban className="h-2.5 w-2.5" />
                 Excluded
               </Badge>
             )}
             {pendingStatus && (
               <Badge
-                className={cn(
-                  'gap-1 text-[10px] text-white shadow-sm',
-                  pendingStatus === 'addition' && 'bg-emerald-600 hover:bg-emerald-600',
-                  pendingStatus === 'removal' && 'bg-rose-600 hover:bg-rose-600',
-                  pendingStatus === 'exclusion' && 'bg-amber-500 hover:bg-amber-500',
-                )}
+                variant={
+                  pendingStatus === 'addition'
+                    ? 'success'
+                    : pendingStatus === 'removal'
+                      ? 'error'
+                      : 'warning'
+                }
+                className="gap-1"
               >
                 {pendingStatus === 'addition' ? (
                   <Check className="h-2.5 w-2.5" />
@@ -113,19 +100,10 @@ export function HomepageSectionProductCard({
                   <Ban className="h-2.5 w-2.5" />
                 )}
                 {pendingStatus === 'addition'
-                  ? 'Pending addition'
+                  ? 'Pending add'
                   : pendingStatus === 'removal'
                     ? 'Pending removal'
                     : 'Pending exclusion'}
-              </Badge>
-            )}
-            {origin && (
-              <Badge
-                variant={origin === 'PINNED' ? 'default' : 'secondary'}
-                className="gap-1 text-[10px] shadow-sm"
-              >
-                {origin === 'PINNED' && <Pin className="h-2.5 w-2.5" />}
-                {originLabel[origin]}
               </Badge>
             )}
           </div>

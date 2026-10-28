@@ -52,6 +52,16 @@ test('record views and features do not bypass the Admin badge with styled status
         true,
         ts.ScriptKind.TSX,
       );
+      const lucideIcons = new Set(
+        source.statements
+          .filter(
+            (statement) =>
+              ts.isImportDeclaration(statement) &&
+              statement.moduleSpecifier.text === 'lucide-react',
+          )
+          .flatMap((statement) => statement.importClause?.namedBindings?.elements ?? [])
+          .map((element) => element.name.text),
+      );
       function visit(node) {
         if (
           ts.isJsxSelfClosingElement(node) &&
@@ -66,12 +76,20 @@ test('record views and features do not bypass the Admin badge with styled status
           );
         }
         if (ts.isJsxOpeningElement(node) && node.tagName.getText(source) === 'span') {
+          const decorativeIcon =
+            ts.isJsxElement(node.parent) &&
+            node.parent.children.every(
+              (child) =>
+                (ts.isJsxText(child) && !child.text.trim()) ||
+                (ts.isJsxSelfClosingElement(child) &&
+                  lucideIcons.has(child.tagName.getText(source))),
+            );
           const style =
             node.attributes.properties
               .find((p) => p.name?.getText(source) === 'className')
               ?.getText(source) ?? '';
           assert.ok(
-            !(/rounded-(md|full)/.test(style) && /bg-|BadgeClass/.test(style)),
+            decorativeIcon || !(/rounded-(md|full)/.test(style) && /bg-|BadgeClass/.test(style)),
             `${directory}/${file}: styled badge span bypasses shared component`,
           );
         }

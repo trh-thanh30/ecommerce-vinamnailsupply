@@ -4,7 +4,8 @@ import { type HomepageSectionsSettingFormValues } from '@/app/schema/settings.sc
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
-import { Eye, EyeOff, FolderTree, LockKeyhole, Plus } from 'lucide-react';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@repo/ui/tooltip';
+import { Eye, EyeOff, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { HomepageProductSectionEditor } from './HomepageProductSectionEditor';
@@ -90,23 +91,36 @@ export function HomepageProductSectionsSection({
 
       <CardContent className="p-0">
         <div className="min-h-144">
-          <div className="border-b bg-muted/10 p-2.5">
-            <div className="mb-1.5 flex items-center justify-between px-0.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <div className="border-b bg-muted/10 p-3">
+            <div className="mb-2 flex items-center justify-between px-0.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 Section order
               </p>
-              <Badge variant="secondary" className="h-5 px-2 text-[10px] tabular-nums">
-                {sections.length}/12
-              </Badge>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    >
+                      <Badge variant="secondary" className="tabular-nums">
+                        {sections.length} of 12 sections
+                      </Badge>
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Maximum 12 homepage sections, including system sections.
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
             <div
               role="tablist"
               aria-label="Homepage product sections"
-              className="flex snap-x gap-1.5 overflow-x-auto pb-0.5"
+              className="flex snap-x gap-2 overflow-x-auto pb-0.5"
             >
               {sections.map((section, index) => {
                 const selected = index === activeIndex;
-                const isCustom = section.fallback_strategy === 'NONE';
 
                 return (
                   <button
@@ -117,7 +131,7 @@ export function HomepageProductSectionsSection({
                     aria-controls="homepage-section-editor"
                     onClick={() => setSelectedSectionId(section.id)}
                     className={[
-                      'w-[12.5rem] shrink-0 snap-start rounded-md border px-2.5 py-2 text-left transition-colors sm:w-[13.5rem]',
+                      'w-56 shrink-0 snap-start rounded-md border p-3 text-left transition-colors sm:w-64',
                       selected
                         ? 'border-foreground/50 bg-muted/50 text-foreground'
                         : 'border-border bg-background hover:border-foreground/50 hover:bg-muted/50',
@@ -125,25 +139,20 @@ export function HomepageProductSectionsSection({
                   >
                     <span className="flex items-center justify-between gap-1.5">
                       <span className="flex min-w-0 items-center gap-1.5">
-                        <span className="text-[10px] tabular-nums text-muted-foreground">
+                        <span className="text-xs tabular-nums text-muted-foreground">
                           {String(index + 1).padStart(2, '0')}
                         </span>
-                        {isCustom ? (
-                          <FolderTree className="h-3 w-3 shrink-0" />
-                        ) : (
-                          <LockKeyhole className="h-3 w-3 shrink-0" />
-                        )}
-                        <span className="truncate text-xs font-medium">
+                        <span className="truncate text-sm font-medium">
                           {section.title || 'Untitled section'}
                         </span>
                       </span>
                       {section.is_active ? (
-                        <Eye className="h-3 w-3 shrink-0 text-emerald-600" />
+                        <Eye className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                       ) : (
-                        <EyeOff className="h-3 w-3 shrink-0 text-muted-foreground" />
+                        <EyeOff className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                       )}
                     </span>
-                    <span className="mt-1 flex items-center justify-between pl-7 text-[10px] text-muted-foreground">
+                    <span className="mt-1.5 flex items-center justify-between pl-8 text-xs text-muted-foreground">
                       <span>{SOURCE_LABELS[section.selection_mode]}</span>
                       <span className="tabular-nums">{section.product_limit} products</span>
                     </span>
