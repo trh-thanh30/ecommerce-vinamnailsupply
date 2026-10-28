@@ -15,6 +15,7 @@ import { AlertTriangle, FolderTree, Loader2, Plus, RefreshCw } from 'lucide-reac
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { HomepageSectionProductCard } from './HomepageSectionProductCard';
 import { HomepageSectionProductPicker } from './HomepageSectionProductPicker';
+import { getHomepageDraftState } from '../utils/homepage-product-replacement';
 
 interface HomepageSectionProductPreviewProps {
   sectionHeading: ReactNode;
@@ -102,9 +103,9 @@ export function HomepageSectionProductPreview({
       return;
     }
 
+    setIsLoading(true);
+    setError(undefined);
     const timer = window.setTimeout(() => {
-      setIsLoading(true);
-      setError(undefined);
       void preview
         .mutateAsync({
           selection_mode: selectionMode,
@@ -166,6 +167,13 @@ export function HomepageSectionProductPreview({
   const pendingAddedProducts = pendingProducts.filter(
     (product) => pendingAdditionIds.includes(product.id) && !resolvedProductIds.has(product.id),
   );
+  const draft = getHomepageDraftState(
+    resolution?.items ?? [],
+    pinnedProductIds,
+    excludedProductIds,
+    productLimit,
+  );
+  const replacedIds = new Set(draft.replacedProducts.map(({ id }) => id));
 
   return (
     <section className="w-full overflow-hidden bg-background">
@@ -188,12 +196,15 @@ export function HomepageSectionProductPreview({
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span>{resolution?.counts.pinned ?? pinnedProductIds.length} manual</span>
+            <span>{draft.manual} manual</span>
             <span aria-hidden="true">·</span>
-            <span>{resolution?.counts.automatic ?? 0} automatic</span>
-            <Badge variant="secondary">
-              {resolution?.counts.total ?? 0} / {productLimit}
-            </Badge>
+            <span>{draft.automatic} automatic</span>
+            <Badge variant="secondary">{draft.total} products after saving</Badge>
+            {replacedIds.size > 0 && (
+              <span role="status">
+                {replacedIds.size} {replacedIds.size === 1 ? 'replacement' : 'replacements'} pending
+              </span>
+            )}
             {pendingAdditionIds.length > 0 && (
               <Badge variant="success">+{pendingAdditionIds.length} pending</Badge>
             )}
@@ -249,6 +260,7 @@ export function HomepageSectionProductPreview({
         ) : (
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
             {resolution?.items.map(({ product, origin }) => {
+              const willBeReplaced = replacedIds.has(product.id);
               const pendingRemoval = pendingRemovalIds.includes(product.id);
               const pendingExclusion = pendingExclusionIds.includes(product.id);
               const pendingAddition = pendingAdditionIds.includes(product.id);
@@ -259,13 +271,15 @@ export function HomepageSectionProductPreview({
                   : pendingAddition
                     ? 'addition'
                     : undefined;
-              const actionLabel = pendingRemoval
-                ? 'Undo removal'
-                : pendingExclusion
-                  ? 'Undo exclusion'
-                  : pendingAddition
-                    ? 'Undo addition'
-                    : undefined;
+              const actionLabel = willBeReplaced
+                ? 'Replaced after saving'
+                : pendingRemoval
+                  ? 'Undo removal'
+                  : pendingExclusion
+                    ? 'Undo exclusion'
+                    : pendingAddition
+                      ? 'Undo addition'
+                      : undefined;
 
               return (
                 <HomepageSectionProductCard
@@ -273,9 +287,10 @@ export function HomepageSectionProductPreview({
                   product={product}
                   origin={origin}
                   pendingStatus={pendingStatus}
+                  willBeReplaced={willBeReplaced}
                   action={pendingStatus ? 'add' : origin === 'PINNED' ? 'remove' : 'exclude'}
                   actionLabel={actionLabel}
-                  disabled={disabled}
+                  disabled={disabled || willBeReplaced}
                   onAction={() => {
                     if (pendingRemoval) return restorePinnedProduct(product.id);
                     if (pendingExclusion) return undoExclusion(product.id);
@@ -304,7 +319,13 @@ export function HomepageSectionProductPreview({
 
             <button
               type="button"
-              disabled={disabled || pinnedProductIds.length >= productLimit}
+              disabled={
+                disabled ||
+                isLoading ||
+                Boolean(error) ||
+                !canPreview ||
+                pinnedProductIds.length >= productLimit
+              }
               onClick={() => setPickerOpen(true)}
               className="group flex min-h-64 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-background p-5 text-center transition-colors hover:border-foreground/50 hover:bg-surface-subtle disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -349,7 +370,7 @@ export function HomepageSectionProductPreview({
         onExcludedProductIdsChange={onExcludedProductIdsChange}
         currentItems={resolution?.items ?? []}
         maxSelections={productLimit}
-        disabled={disabled}
+        disabled={disabled || isLoading || Boolean(error) || !canPreview}
       />
     </section>
   );

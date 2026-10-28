@@ -5,6 +5,16 @@ import { useDebounce } from '@/app/hooks/use-debounce';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@repo/ui/alert-dialog';
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -14,10 +24,11 @@ import {
 } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
 import { Skeleton } from '@repo/ui/skeleton';
-import type { HomepageProductSectionResolvedItem } from '@repo/shared';
-import { AlertTriangle, Loader2, Search } from 'lucide-react';
+import type { HomepageProductSectionResolvedItem, Product } from '@repo/shared';
+import { ArrowDown, Loader2, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HomepageSectionProductCard } from './HomepageSectionProductCard';
+import { getHomepageReplacementProduct } from '../utils/homepage-product-replacement';
 
 interface HomepageSectionProductPickerProps {
   open: boolean;
@@ -47,9 +58,11 @@ export function HomepageSectionProductPicker({
   disabled = false,
 }: HomepageSectionProductPickerProps) {
   const [search, setSearch] = useState('');
+  const [replacementCandidate, setReplacementCandidate] = useState<Product | null>(null);
+  const replacementTriggerRef = useRef<HTMLElement | null>(null);
   const debouncedSearch = useDebounce(search.trim(), 300);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const loadMoreRef = useRef<HTMLDivElement>(null);
+  const [scrollRoot, setScrollRoot] = useState<HTMLDivElement | null>(null);
+  const [loadMoreTarget, setLoadMoreTarget] = useState<HTMLDivElement | null>(null);
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useInfiniteProducts(
     {
       q: debouncedSearch || undefined,
@@ -78,19 +91,16 @@ export function HomepageSectionProductPicker({
   const { data: trackedProducts = [] } = useProductsByIds(trackedProductIds, { enabled: open });
   const paginatedProducts = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
   const products = useMemo(() => {
-    const trackedIds = new Set(trackedProductIds);
     const combinedProducts = [
+      ...currentItems.map(({ product }) => product),
+      ...paginatedProducts,
       ...trackedProducts,
-      ...currentItems
-        .map(({ product }) => product)
-        .filter((product) => !trackedIds.has(product.id)),
-      ...paginatedProducts.filter((product) => !trackedIds.has(product.id)),
     ];
     return combinedProducts.filter(
       (product, index, allProducts) =>
         index === allProducts.findIndex((candidate) => candidate.id === product.id),
     );
-  }, [currentItems, paginatedProducts, trackedProductIds, trackedProducts]);
+  }, [currentItems, paginatedProducts, trackedProducts]);
   const automaticIds = useMemo(
     () =>
       new Set(
@@ -98,30 +108,38 @@ export function HomepageSectionProductPicker({
       ),
     [currentItems],
   );
-  const replacementProduct =
-    currentItems.length >= maxSelections
-      ? [...currentItems].reverse().find(({ origin }) => origin !== 'PINNED')?.product
-      : undefined;
+  const getReplacement = (productId: string) =>
+    getHomepageReplacementProduct(
+      currentItems,
+      value,
+      excludedProductIds,
+      maxSelections,
+      productId,
+    );
+  const replacementProduct = replacementCandidate
+    ? getReplacement(replacementCandidate.id)
+    : undefined;
   const limitReached = value.length >= maxSelections;
 
   useEffect(() => {
-    const root = scrollRef.current;
-    const target = loadMoreRef.current;
-    if (!open || !root || !target) return;
+    if (!open || disabled || !hasNextPage || isFetchingNextPage || !scrollRoot || !loadMoreTarget)
+      return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
-          void fetchNextPage();
+        if (entry?.isIntersecting) {
+          void fetchNextPage({ cancelRefetch: false });
         }
       },
-      { root, rootMargin: '0px 0px 240px 0px' },
+      { root: scrollRoot, rootMargin: '0px 0px 240px 0px' },
     );
-    observer.observe(target);
+    observer.observe(loadMoreTarget);
     return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, open]);
+  }, [disabled, fetchNextPage, hasNextPage, isFetchingNextPage, open, scrollRoot, loadMoreTarget]);
 
-  const toggleProduct = (productId: string) => {
+  const toggleProduct = (product: Product) => {
+    if (disabled) return;
+    const productId = product.id;
     if (excludedIds.has(productId)) {
       onExcludedProductIdsChange(excludedProductIds.filter((id) => id !== productId));
       return;
@@ -130,11 +148,26 @@ export function HomepageSectionProductPicker({
       onChange(value.filter((id) => id !== productId));
       return;
     }
-    if (!limitReached) onChange([...value, productId]);
+    if (limitReached) return;
+    if (getReplacement(productId)) {
+      replacementTriggerRef.current =
+        typeof document !== 'undefined' && document.activeElement instanceof HTMLElement
+          ? document.activeElement
+          : null;
+      setReplacementCandidate(product);
+      return;
+    }
+    onChange([...value, productId]);
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen) setReplacementCandidate(null);
+        onOpenChange(nextOpen);
+      }}
+    >
       <DialogContent className="flex max-h-[92vh] w-[calc(100vw-2rem)] max-w-[86rem] flex-col gap-0 overflow-hidden p-0 sm:rounded-xl">
         <DialogHeader className="border-b px-5 py-4 pr-14 sm:px-6 sm:pr-14">
           <div>
@@ -163,19 +196,10 @@ export function HomepageSectionProductPicker({
               className="h-11 pl-9"
             />
           </div>
-          {replacementProduct && (
-            <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>
-                Adding a product outside the current preview will replace the last automatic card.
-                This will replace <strong>{replacementProduct.name}</strong>.
-              </span>
-            </div>
-          )}
         </DialogHeader>
 
         <div
-          ref={scrollRef}
+          ref={setScrollRoot}
           className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-muted/20 p-4 [scrollbar-gutter:stable] sm:p-6"
         >
           {isLoading && products.length === 0 ? (
@@ -197,6 +221,7 @@ export function HomepageSectionProductPicker({
                 const selected = selectedIds.has(product.id);
                 const excluded = excludedIds.has(product.id);
                 const alreadyAutomatic = automaticIds.has(product.id);
+                const replacesProduct = getReplacement(product.id);
                 const pendingRemoval = persistedPinnedIds.has(product.id) && !selected;
                 const pendingExclusion = excluded && !persistedExcludedIds.has(product.id);
                 const pendingAddition = selected && !persistedPinnedIds.has(product.id);
@@ -217,10 +242,10 @@ export function HomepageSectionProductPicker({
                         ? 'Remove product'
                         : excluded
                           ? 'Restore product'
-                          : alreadyAutomatic
-                            ? 'Pin product'
-                            : replacementProduct
-                              ? 'Add & replace'
+                          : replacesProduct
+                            ? 'Add & replace'
+                            : alreadyAutomatic
+                              ? 'Pin product'
                               : 'Add product';
                 return (
                   <HomepageSectionProductCard
@@ -232,21 +257,24 @@ export function HomepageSectionProductPicker({
                     action="add"
                     actionLabel={actionLabel}
                     disabled={disabled || (!selected && !excluded && limitReached)}
-                    onAction={() => toggleProduct(product.id)}
+                    onAction={() => toggleProduct(product)}
                   />
                 );
               })}
             </div>
           )}
 
-          <div ref={loadMoreRef} className="flex min-h-16 items-center justify-center pt-4">
+          <div ref={setLoadMoreTarget} className="flex min-h-16 items-center justify-center pt-4">
             {isFetchingNextPage ? (
               <span className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Loading more products…
               </span>
             ) : hasNextPage ? (
-              <span className="text-xs text-muted-foreground">Scroll to load more</span>
+              <span className="flex items-center gap-2 text-sm font-medium text-foreground">
+                <ArrowDown className="h-4 w-4" aria-hidden="true" />
+                Scroll down to load more products
+              </span>
             ) : products.length > 0 ? (
               <span className="text-xs text-muted-foreground">All matching products loaded</span>
             ) : null}
@@ -259,6 +287,63 @@ export function HomepageSectionProductPicker({
           </Button>
         </DialogFooter>
       </DialogContent>
+      <AlertDialog
+        open={open && Boolean(replacementCandidate)}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen) setReplacementCandidate(null);
+        }}
+      >
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            replacementTriggerRef.current?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>Replace a product in this section?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {replacementProduct ? (
+                <>
+                  This section already contains {maxSelections} products. Adding{' '}
+                  <strong>{replacementCandidate?.name}</strong> will replace{' '}
+                  <strong>{replacementProduct.name}</strong>, the last automatically selected
+                  product. The replaced product will remain in your catalog. Changes take effect
+                  after you save sections.
+                </>
+              ) : (
+                <>
+                  Add <strong>{replacementCandidate?.name}</strong> to this section? No automatic
+                  product needs to be replaced now. Changes take effect after you save sections.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={
+                disabled ||
+                limitReached ||
+                !replacementCandidate ||
+                selectedIds.has(replacementCandidate.id)
+              }
+              onClick={() => {
+                if (
+                  !disabled &&
+                  !limitReached &&
+                  replacementCandidate &&
+                  !selectedIds.has(replacementCandidate.id)
+                ) {
+                  onChange([...value, replacementCandidate.id]);
+                }
+                setReplacementCandidate(null);
+              }}
+            >
+              {replacementProduct ? 'Add & replace' : 'Add product'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

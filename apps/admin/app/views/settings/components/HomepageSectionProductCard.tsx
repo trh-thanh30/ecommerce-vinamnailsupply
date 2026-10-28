@@ -13,6 +13,7 @@ interface HomepageSectionProductCardProps {
   selected?: boolean;
   excluded?: boolean;
   pendingStatus?: 'addition' | 'removal' | 'exclusion';
+  willBeReplaced?: boolean;
   disabled?: boolean;
   action?: 'add' | 'remove' | 'exclude';
   actionLabel?: string;
@@ -29,6 +30,7 @@ export function HomepageSectionProductCard({
   selected = false,
   excluded = false,
   pendingStatus,
+  willBeReplaced = false,
   disabled = false,
   action,
   actionLabel,
@@ -50,6 +52,7 @@ export function HomepageSectionProductCard({
         pendingStatus === 'addition' && 'border-2 border-emerald-500 bg-emerald-50/30',
         pendingStatus === 'removal' && 'border-2 border-rose-500 bg-rose-50/40 opacity-70',
         pendingStatus === 'exclusion' && 'border-2 border-amber-500 bg-amber-50/50 opacity-70',
+        willBeReplaced && 'opacity-50',
       )}
     >
       <div className="relative aspect-square overflow-hidden bg-muted/40">
@@ -71,6 +74,7 @@ export function HomepageSectionProductCard({
         <div className="absolute inset-x-2 top-2 flex items-start justify-between gap-2">
           {outOfStock && <Badge variant="warning">Out of stock</Badge>}
           <div className="ml-auto flex flex-col items-end gap-1">
+            {willBeReplaced && <Badge variant="secondary">Will be replaced</Badge>}
             {selected && !pendingStatus && (
               <Badge variant="success" className="gap-1">
                 <Check className="h-2.5 w-2.5" />

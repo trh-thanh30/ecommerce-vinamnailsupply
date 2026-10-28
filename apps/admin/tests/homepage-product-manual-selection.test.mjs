@@ -61,7 +61,7 @@ test('admin previews homepage cards and pins products from an infinite card pick
   assert.match(picker, /fetchNextPage/);
   assert.match(picker, /max-h-\[92vh\]/);
   assert.match(picker, /overflow-y-auto/);
-  assert.match(picker, /\{ root, rootMargin:/);
+  assert.match(picker, /rootMargin:/);
   assert.match(picker, /Done selecting/);
   assert.match(productHooks, /useInfiniteQuery/);
   assert.match(productHooks, /getNextPageParam/);
@@ -95,7 +95,9 @@ test('admin previews homepage cards and pins products from an infinite card pick
   assert.match(editor, /excluded_product_ids/);
   assert.match(picker, /Add & replace/);
   assert.match(picker, /Pin product/);
-  assert.match(picker, /This will replace/);
+  assert.match(picker, /Replace a product in this section\?/);
+  assert.match(picker, /This section already contains/);
+  assert.match(picker, /replaced product will remain in your catalog/);
   assert.match(editor, /HomepageSectionProductPreview/);
   assert.match(settingsView, /saveStorefrontHomepage\.mutateAsync/);
   assert.match(settingsApi, /settings\/storefront\/homepage/);
