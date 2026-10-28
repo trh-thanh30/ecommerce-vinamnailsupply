@@ -1,6 +1,11 @@
 'use client';
 
-import type { HomepageProductSectionProductOrigin, Product } from '@repo/shared';
+import {
+  formatDate,
+  type HomepageProductSectionFallback,
+  type HomepageProductSectionProductOrigin,
+  type Product,
+} from '@repo/shared';
 import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
@@ -9,6 +14,7 @@ import Image from 'next/image';
 
 interface HomepageSectionProductCardProps {
   product: Product;
+  metric?: HomepageProductSectionFallback;
   origin?: HomepageProductSectionProductOrigin;
   selected?: boolean;
   excluded?: boolean;
@@ -27,6 +33,7 @@ const priceFormatter = new Intl.NumberFormat('en-GB', {
 
 export function HomepageSectionProductCard({
   product,
+  metric,
   selected = false,
   excluded = false,
   pendingStatus,
@@ -41,6 +48,23 @@ export function HomepageSectionProductCard({
   const comparePrice =
     product.display_compare_price ?? (product.sale_price !== null ? product.base_price : null);
   const outOfStock = product.quantity <= 0;
+  const metricLabel =
+    metric === 'MOST_VIEWED'
+      ? 'Views'
+      : metric === 'BEST_SELLERS'
+        ? 'Sold'
+        : metric === 'LATEST_PRODUCTS'
+          ? 'Created'
+          : null;
+  const count = metric === 'MOST_VIEWED' ? product.view_count : product.sold_count;
+  const metricValue =
+    metric === 'LATEST_PRODUCTS'
+      ? product.created_at && !Number.isNaN(new Date(product.created_at).getTime())
+        ? formatDate(product.created_at, { month: 'short' })
+        : '—'
+      : typeof count === 'number' && Number.isFinite(count)
+        ? count.toLocaleString('en-GB')
+        : '—';
   const isPinAction =
     action === 'add' && !excluded && (!pendingStatus || pendingStatus === 'addition');
 
@@ -122,6 +146,12 @@ export function HomepageSectionProductCard({
           <span className="shrink-0">{product.sku || 'No SKU'}</span>
         </div>
         <h4 className="mt-1.5 line-clamp-2 text-sm font-medium leading-5">{product.name}</h4>
+        {metricLabel && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
+            <span>{metricLabel}:</span>
+            <span className="font-medium tabular-nums text-foreground">{metricValue}</span>
+          </div>
+        )}
         <div className="mt-auto flex items-end justify-between gap-2 pt-3">
           <div>
             <p className="text-sm font-semibold tabular-nums">{priceFormatter.format(price)}</p>

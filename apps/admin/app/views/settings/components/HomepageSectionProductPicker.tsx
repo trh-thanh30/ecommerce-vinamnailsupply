@@ -24,7 +24,11 @@ import {
 } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
 import { Skeleton } from '@repo/ui/skeleton';
-import type { HomepageProductSectionResolvedItem, Product } from '@repo/shared';
+import type {
+  HomepageProductSectionFallback,
+  HomepageProductSectionResolvedItem,
+  Product,
+} from '@repo/shared';
 import { ArrowDown, Loader2, Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { HomepageSectionProductCard } from './HomepageSectionProductCard';
@@ -41,6 +45,7 @@ interface HomepageSectionProductPickerProps {
   onExcludedProductIdsChange: (value: string[]) => void;
   currentItems: HomepageProductSectionResolvedItem[];
   maxSelections: number;
+  metric?: HomepageProductSectionFallback;
   disabled?: boolean;
 }
 
@@ -55,6 +60,7 @@ export function HomepageSectionProductPicker({
   onExcludedProductIdsChange,
   currentItems,
   maxSelections,
+  metric,
   disabled = false,
 }: HomepageSectionProductPickerProps) {
   const [search, setSearch] = useState('');
@@ -251,6 +257,7 @@ export function HomepageSectionProductPicker({
                   <HomepageSectionProductCard
                     key={product.id}
                     product={product}
+                    metric={metric}
                     selected={selected}
                     excluded={excluded}
                     pendingStatus={pendingStatus}

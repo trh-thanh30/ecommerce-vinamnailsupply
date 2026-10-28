@@ -285,6 +285,7 @@ export function HomepageSectionProductPreview({
                 <HomepageSectionProductCard
                   key={product.id}
                   product={product}
+                  metric={fallbackStrategy}
                   origin={origin}
                   pendingStatus={pendingStatus}
                   willBeReplaced={willBeReplaced}
@@ -307,6 +308,7 @@ export function HomepageSectionProductPreview({
               <HomepageSectionProductCard
                 key={`pending-${product.id}`}
                 product={product}
+                metric={fallbackStrategy}
                 origin="PINNED"
                 selected
                 pendingStatus="addition"
@@ -370,6 +372,7 @@ export function HomepageSectionProductPreview({
         onExcludedProductIdsChange={onExcludedProductIdsChange}
         currentItems={resolution?.items ?? []}
         maxSelections={productLimit}
+        metric={fallbackStrategy}
         disabled={disabled || isLoading || Boolean(error) || !canPreview}
       />
     </section>

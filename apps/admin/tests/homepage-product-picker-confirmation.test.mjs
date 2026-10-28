@@ -202,6 +202,15 @@ test('pinning an existing automatic product and adding with space skip confirmat
   assert.equal(underfilled.find('AlertDialog').props.open, false);
 });
 
+test('product picker passes the active section metric to cards', () => {
+  const harness = setup([{ product: product('a'), origin: 'ALGORITHM' }]);
+  harness.props.metric = 'MOST_VIEWED';
+  assert.equal(
+    harness.find('ProductCard', ({ product }) => product.id === 'a').props.metric,
+    'MOST_VIEWED',
+  );
+});
+
 test('pinning and unpinning keep browsing cards in place before and after fetching selected products', () => {
   const harness = setup(['a', 'b'].map((id) => ({ product: product(id), origin: 'ALGORITHM' })));
   const before = harness.cardIds();
