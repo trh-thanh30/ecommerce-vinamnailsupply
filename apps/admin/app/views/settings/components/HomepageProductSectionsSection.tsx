@@ -5,7 +5,7 @@ import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@repo/ui/tooltip';
-import { Eye, EyeOff, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { HomepageProductSectionEditor } from './HomepageProductSectionEditor';
@@ -146,13 +146,16 @@ export function HomepageProductSectionsSection({
                           {section.title || 'Untitled section'}
                         </span>
                       </span>
-                      {section.is_active ? (
-                        <Eye className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      ) : (
-                        <EyeOff className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-                      )}
+                      <span
+                        aria-hidden="true"
+                        title={section.is_active ? 'Visible on homepage' : 'Hidden from homepage'}
+                        className={`h-2 w-2 shrink-0 rounded-full ${section.is_active ? 'bg-emerald-500' : 'bg-muted-foreground'}`}
+                      />
+                      <span className="sr-only">
+                        {section.is_active ? 'Visible on homepage' : 'Hidden from homepage'}
+                      </span>
                     </span>
-                    <span className="mt-1.5 flex items-center justify-between pl-8 text-xs text-muted-foreground">
+                    <span className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
                       <span>{SOURCE_LABELS[section.selection_mode]}</span>
                       <span className="tabular-nums">{section.product_limit} products</span>
                     </span>
