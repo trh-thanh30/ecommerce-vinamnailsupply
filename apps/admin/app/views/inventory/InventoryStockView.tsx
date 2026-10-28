@@ -1,4 +1,5 @@
 'use client';
+import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 
 import { InventoryActionBadge } from '@/app/features/inventory/components/InventoryActionBadge';
 import { NativeTable } from '@/app/components/data-table/Table';
@@ -19,7 +20,6 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import type { ApiError } from '@repo/shared';
 import { formatDate, STORE_TIME_ZONE, useDropdown, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Checkbox } from '@repo/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
@@ -855,38 +855,16 @@ export function InventoryStockView() {
         {/* Stat Cards */}
         <div className="grid min-w-0 gap-4 lg:grid-cols-3 xl:grid-cols-5">
           {isStatsLoading
-            ? Array.from({ length: 5 }).map((_, i) => (
-                <Card key={i} className="min-w-0">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="h-4 w-4 rounded-full" />
-                  </CardHeader>
-                  <CardContent>
-                    <Skeleton className="h-8 w-16 mb-1" />
-                    <Skeleton className="h-3 w-32" />
-                  </CardContent>
-                </Card>
-              ))
+            ? Array.from({ length: 5 }).map((_, i) => <StatCardSkeleton key={i} />)
             : statCards.map((stat) => (
-                <Card
+                <StatCard
                   key={stat.title}
-                  className={`min-w-0 transition-shadow hover:shadow-md ${stat.alert ? 'border-amber-300' : ''}`}
-                >
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="min-w-0 truncate text-sm font-medium">
-                      {stat.title}
-                    </CardTitle>
-                    <stat.icon
-                      className={`h-4 w-4 ${stat.alert ? 'text-amber-500' : 'text-muted-foreground'}`}
-                    />
-                  </CardHeader>
-                  <CardContent>
-                    <div className={`text-2xl font-bold ${stat.alert ? 'text-amber-600' : ''}`}>
-                      {stat.value}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-1">{stat.description}</p>
-                  </CardContent>
-                </Card>
+                  title={stat.title}
+                  value={stat.value}
+                  icon={stat.icon}
+                  description={stat.description}
+                  tone={stat.alert ? 'warning' : undefined}
+                />
               ))}
         </div>
 

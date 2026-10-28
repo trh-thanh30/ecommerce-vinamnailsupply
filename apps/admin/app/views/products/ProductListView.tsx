@@ -1,4 +1,5 @@
 'use client';
+import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
 import { NativeTable, TableCell } from '@/app/components/data-table/Table';
@@ -17,12 +18,10 @@ import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatCurrency, formatDate, STORE_TIME_ZONE, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { cn } from '@repo/ui/lib/utils';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
-import { Skeleton } from '@repo/ui/skeleton';
 import {
   AlertTriangle,
   ArrowUpDown,
@@ -701,31 +700,15 @@ export function ProductListView() {
         {/* Stats Cards */}
         <div className="grid min-w-0 gap-4 md:grid-cols-3 lg:grid-cols-5">
           {isStatsLoading
-            ? Array.from({ length: 5 }).map((_, i) => (
-                <Card key={i} className="min-w-0">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <Skeleton className="h-4 w-24" />
-                    <Skeleton className="h-4 w-4 rounded-full" />
-                  </CardHeader>
-                  <CardContent>
-                    <Skeleton className="h-8 w-16 mb-1" />
-                    <Skeleton className="h-3 w-32" />
-                  </CardContent>
-                </Card>
-              ))
+            ? Array.from({ length: 5 }).map((_, i) => <StatCardSkeleton key={i} />)
             : productStats.map((stat) => (
-                <Card key={stat.title} className="min-w-0 transition-shadow hover:shadow-md">
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="min-w-0 truncate text-sm font-medium">
-                      {stat.title}
-                    </CardTitle>
-                    <stat.icon className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">{stat.value}</div>
-                    <p className="text-xs text-muted-foreground mt-1">{stat.description}</p>
-                  </CardContent>
-                </Card>
+                <StatCard
+                  key={stat.title}
+                  title={stat.title}
+                  value={stat.value}
+                  icon={stat.icon}
+                  description={stat.description}
+                />
               ))}
         </div>
 

@@ -1,4 +1,5 @@
 'use client';
+import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { Badge } from '@/app/components/Badge';
 
@@ -14,7 +15,7 @@ import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, STORE_TIME_ZONE, type TaxCategory } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
+import { Card, CardContent } from '@repo/ui/card';
 import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
@@ -345,22 +346,19 @@ export function VatCategoryListView() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((item) => (
-            <Card key={item.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{item.title}</CardTitle>
-                <item.icon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                {isLoading ? (
-                  <Skeleton className="h-7 w-20" />
-                ) : (
-                  <div className="truncate text-2xl font-bold">{item.value}</div>
-                )}
-                <p className="text-xs text-muted-foreground">{item.description}</p>
-              </CardContent>
-            </Card>
-          ))}
+          {stats.map((item) =>
+            isLoading ? (
+              <StatCardSkeleton key={item.title} />
+            ) : (
+              <StatCard
+                key={item.title}
+                title={item.title}
+                value={item.value}
+                icon={item.icon}
+                description={item.description}
+              />
+            ),
+          )}
         </div>
 
         <Card className="min-w-0 overflow-hidden border-border/70 shadow-none">

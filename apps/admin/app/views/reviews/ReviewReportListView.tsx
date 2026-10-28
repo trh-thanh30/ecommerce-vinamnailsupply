@@ -1,4 +1,5 @@
 'use client';
+import { StatCard } from '@/app/components/stat-card';
 import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
@@ -22,7 +23,6 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, useToast } from '@repo/shared';
 import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import {
   Dialog,
@@ -589,36 +589,24 @@ export function ReviewReportListView() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending</CardTitle>
-              <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{pendingCount}</div>
-              <p className="text-xs text-muted-foreground">On current page</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Resolved</CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{resolvedCount}</div>
-              <p className="text-xs text-muted-foreground">On current page</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Rejected</CardTitle>
-              <Flag className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{rejectedCount}</div>
-              <p className="text-xs text-muted-foreground">Total matching {totalItems}</p>
-            </CardContent>
-          </Card>
+          <StatCard
+            title="Pending"
+            value={pendingCount}
+            icon={ShieldAlert}
+            description="On current page"
+          />
+          <StatCard
+            title="Resolved"
+            value={resolvedCount}
+            icon={CheckCircle2}
+            description="On current page"
+          />
+          <StatCard
+            title="Rejected"
+            value={rejectedCount}
+            icon={Flag}
+            description={<>Total matching {totalItems}</>}
+          />
         </div>
 
         <DataTableCard

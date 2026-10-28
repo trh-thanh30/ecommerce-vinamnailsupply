@@ -1,4 +1,5 @@
 'use client';
+import { StatCard } from '@/app/components/stat-card';
 import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
@@ -17,7 +18,6 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, type Review, useToast } from '@repo/shared';
 import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import {
   Dialog,
@@ -574,36 +574,24 @@ export function ReviewListView() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total</CardTitle>
-              <MessageSquareText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{totalItems}</div>
-              <p className="text-xs text-muted-foreground">Matching reviews</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Approved</CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{approvedCount}</div>
-              <p className="text-xs text-muted-foreground">On current page</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Average</CardTitle>
-              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{averageRating.toFixed(1)}</div>
-              <p className="text-xs text-muted-foreground">Rating on current page</p>
-            </CardContent>
-          </Card>
+          <StatCard
+            title="Total"
+            value={totalItems}
+            icon={MessageSquareText}
+            description="Matching reviews"
+          />
+          <StatCard
+            title="Approved"
+            value={approvedCount}
+            icon={CheckCircle2}
+            description="On current page"
+          />
+          <StatCard
+            title="Average"
+            value={averageRating.toFixed(1)}
+            icon={ShieldCheck}
+            description="Rating on current page"
+          />
         </div>
 
         <DataTableCard
