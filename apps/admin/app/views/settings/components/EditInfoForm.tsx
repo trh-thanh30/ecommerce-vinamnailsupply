@@ -70,7 +70,7 @@ export function EditInfoForm({ user, isPending, onSubmit }: EditInfoFormProps) {
         >
           <div className="space-y-2">
             <Label>Avatar</Label>
-            <div className="flex flex-col items-center gap-4 rounded-lg border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-start">
+            <div className="flex flex-col items-center gap-4 rounded-lg border bg-surface-subtle p-4 sm:flex-row sm:items-center sm:justify-start">
               <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-background">
                 {avatarSrc ? (
                   // eslint-disable-next-line @next/next/no-img-element

@@ -261,7 +261,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
                 </label>
 
                 {logoPreview && (
-                  <div className="group relative aspect-square rounded-lg bg-muted">
+                  <div className="group relative aspect-square rounded-lg bg-surface-subtle">
                     <Image
                       src={logoPreview}
                       alt="Brand logo preview"

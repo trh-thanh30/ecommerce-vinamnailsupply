@@ -14,7 +14,7 @@ test('category image preview keeps actions below the image in a single frame', a
 
   assert.ok(!preview.includes('absolute right-2 top-2'), 'actions must not overlay the image');
   assert.ok(
-    preview.includes('relative aspect-square w-full bg-muted/10'),
+    preview.includes('relative aspect-square w-full'),
     'preview must use the full-width square frame',
   );
   assert.ok(!preview.includes('relative h-40'), 'preview must not be restricted to 160px');

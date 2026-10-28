@@ -257,7 +257,7 @@ export function CategoryListView() {
       const hasChildren = children.length > 0;
 
       return (
-        <div className="p-4 bg-muted/20 border-t border-b overflow-hidden">
+        <div className="p-4 bg-surface-subtle border-t border-b overflow-hidden">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <Folder className="h-3 w-3" />
@@ -275,7 +275,7 @@ export function CategoryListView() {
             <div className="rounded-md border bg-background overflow-hidden shadow-sm">
               <div className="overflow-x-auto">
                 <NativeTable className="w-full text-sm border-collapse">
-                  <thead className="bg-muted/50 border-b">
+                  <thead className="bg-background border-b">
                     <tr>
                       {columns.slice(1).map((col, idx) => (
                         <th
@@ -325,7 +325,7 @@ export function CategoryListView() {
         <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
           <Link
             href={`/categories/${category.id}`}
-            className="relative block aspect-square w-full overflow-hidden bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            className="relative block aspect-square w-full overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             aria-label={`View ${category.name}`}
           >
             {imageUrl ? (

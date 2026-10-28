@@ -56,7 +56,7 @@ const refundedItemColumns: Column<OrderRefundItem>[] = [
     accessorKey: 'order_item.name',
     cell: (item) => (
       <div className="flex min-w-0 items-center gap-3">
-        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-muted/20">
+        <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-surface-subtle">
           {item.order_item?.image_url ? (
             <Image
               src={item.order_item.image_url}
@@ -320,7 +320,7 @@ export function OrderRefundDetailView({ refund_id }: { refund_id: string }) {
                       <div className="divide-y">
                         {refund.items.map((item) => (
                           <article key={item.id} className="min-w-0 overflow-hidden">
-                            <div className="relative aspect-square w-full overflow-hidden bg-muted/20">
+                            <div className="relative aspect-square w-full overflow-hidden bg-surface-subtle">
                               {item.order_item?.image_url ? (
                                 <Image
                                   src={item.order_item.image_url}

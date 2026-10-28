@@ -442,7 +442,7 @@ export function WholesaleApplicationListView() {
   ];
 
   const renderSubRow = (application: WholesaleApplication) => (
-    <div className="grid gap-4 border-t bg-muted/20 p-4 lg:grid-cols-[1.2fr_0.8fr]">
+    <div className="grid gap-4 border-t bg-surface-subtle p-4 lg:grid-cols-[1.2fr_0.8fr]">
       <div className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">

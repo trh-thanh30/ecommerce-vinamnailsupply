@@ -128,7 +128,7 @@ export default function MediaView() {
               </div>
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground border border-dashed rounded-xl bg-muted/5">
+            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground border border-dashed rounded-xl bg-surface-subtle">
               <ImageIcon className="size-16 mb-4 opacity-10" />
               <p className="text-lg font-medium">No assets found</p>
               <p className="text-sm">
@@ -176,7 +176,7 @@ function AssetItem({ asset, onDelete, isDeleting }: AssetItemProps) {
 
   return (
     <article className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border/70 bg-background">
-      <div className="relative aspect-square w-full overflow-hidden bg-muted/20">
+      <div className="relative aspect-square w-full overflow-hidden bg-surface-subtle">
         {isImage ? (
           <Image
             src={asset.url}

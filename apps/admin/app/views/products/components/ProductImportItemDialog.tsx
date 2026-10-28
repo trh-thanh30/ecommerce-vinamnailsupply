@@ -237,7 +237,7 @@ export function ProductImportItemDialog({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-7xl sm:rounded-lg">
-        <DialogHeader className="shrink-0 border-b bg-muted/20 px-5 pb-4 pt-6 pr-12 text-left">
+        <DialogHeader className="shrink-0 border-b bg-background px-5 pb-4 pt-6 pr-12 text-left">
           <DialogTitle>Edit import product</DialogTitle>
         </DialogHeader>
 

@@ -949,7 +949,7 @@ function EditModeNotice({
   return (
     <div
       id={id}
-      className="mb-4 flex flex-col gap-3 rounded-md border border-border bg-muted/40 p-3 sm:flex-row sm:items-center sm:justify-between"
+      className="mb-4 flex flex-col gap-3 rounded-md border border-border bg-surface-subtle p-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0">
         <div className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">

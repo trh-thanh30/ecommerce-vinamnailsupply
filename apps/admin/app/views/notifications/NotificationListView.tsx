@@ -172,7 +172,7 @@ export function NotificationListView() {
     );
 
     return (
-      <div className="grid gap-4 border-t bg-muted/20 p-4 md:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid gap-4 border-t bg-surface-subtle p-4 md:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -264,11 +264,11 @@ export function NotificationListView() {
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-lg bg-muted/40 px-3 py-2">
+          <div className="rounded-lg bg-surface-subtle px-3 py-2">
             <p className="uppercase tracking-[0.18em] text-muted-foreground">Type</p>
             <p className="mt-1 font-semibold">{getNotificationTypeLabel(notification.type)}</p>
           </div>
-          <div className="rounded-lg bg-muted/40 px-3 py-2">
+          <div className="rounded-lg bg-surface-subtle px-3 py-2">
             <p className="uppercase tracking-[0.18em] text-muted-foreground">Recipients</p>
             <p className="mt-1 font-semibold">{notification._count?.recipients ?? 0}</p>
           </div>

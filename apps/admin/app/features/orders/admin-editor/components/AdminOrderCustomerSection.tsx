@@ -59,7 +59,7 @@ export function AdminOrderCustomerSection({
       <CardContent className="space-y-4">
         {isApplyingCustomer ? (
           <div className="min-h-85 space-y-4">
-            <div className="rounded-md border bg-muted/20 p-4">
+            <div className="rounded-md border bg-surface-subtle p-4">
               <div className="space-y-3">
                 <Skeleton className="h-4 w-1/2" />
                 <Skeleton className="h-4 w-3/4" />
@@ -158,7 +158,7 @@ export function AdminOrderCustomerSection({
                   <Skeleton className="h-4 w-full" />
                   <Skeleton className="h-4 w-5/6" />
                   <Skeleton className="h-4 w-1/3" />
-                  <div className="mt-3 rounded-md border border-muted bg-muted/30 p-3">
+                  <div className="mt-3 rounded-md border border-muted bg-surface-subtle p-3">
                     <Skeleton className="h-4 w-2/3" />
                     <Skeleton className="mt-2 h-3 w-4/5" />
                   </div>
@@ -284,7 +284,7 @@ export function AdminOrderCustomerSection({
             />
           </>
         ) : (
-          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-3 text-sm text-slate-600">
+          <div className="rounded-md border border-slate-200 bg-surface-subtle px-3 py-3 text-sm text-slate-600 dark:text-slate-300">
             Customer information is locked for this order lifecycle.
           </div>
         )}

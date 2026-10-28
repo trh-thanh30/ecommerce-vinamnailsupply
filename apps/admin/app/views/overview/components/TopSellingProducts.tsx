@@ -15,7 +15,7 @@ import { useTopProducts } from '../../../features/dashboard/hooks/use-dashboard'
 
 function ProductThumb({ image, name }: { image: string | null; name: string }) {
   return (
-    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-muted/40 sm:h-11 sm:w-11 sm:rounded-2xl">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-surface-subtle sm:h-11 sm:w-11 sm:rounded-2xl">
       {image ? (
         <Image
           src={image}

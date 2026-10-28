@@ -168,7 +168,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
                     {order.items?.length || 0} item(s) purchased
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3">
+                <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-subtle p-3">
                   <div className="flex flex-col">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       Date
@@ -187,7 +187,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
                   </div>
                 </div>
               </div>
-              <div className="flex items-center justify-end border-t bg-muted/10 px-3 py-2">
+              <div className="flex items-center justify-end border-t bg-surface-subtle px-3 py-2">
                 <Link href={`/orders/${order.order_code}`}>
                   <Button variant="outline" size="sm" className="h-8 px-4 text-xs font-semibold">
                     View Order

@@ -172,7 +172,7 @@ function UpdateStockDialog({
             />
           </div>
 
-          <div className="rounded-md bg-muted p-3 text-sm text-muted-foreground grid gap-1">
+          <div className="rounded-md bg-surface-subtle p-3 text-sm text-muted-foreground grid gap-1">
             <div className="flex justify-between">
               <span>Current Qty</span>
               <span className="font-semibold text-foreground">{item.quantity}</span>
@@ -343,7 +343,7 @@ function InventoryLogDialog({
               <div className="hidden rounded-md border md:block">
                 <NativeTable className="w-full text-sm">
                   <thead>
-                    <tr className="bg-muted/50 border-b">
+                    <tr className="bg-background border-b">
                       <th className="px-3 py-2 text-left font-medium">Date</th>
                       <th className="px-3 py-2 text-left font-medium">Action</th>
                       <th className="px-3 py-2 text-right font-medium">Change</th>
@@ -560,7 +560,7 @@ export function InventoryStockView() {
 
         return (
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded bg-muted flex items-center justify-center shrink-0 relative overflow-hidden">
+            <div className="h-10 w-10 rounded bg-surface-subtle flex items-center justify-center shrink-0 relative overflow-hidden">
               <Image
                 src={imageUrl}
                 alt={item.product_name ?? ''}
@@ -698,7 +698,7 @@ export function InventoryStockView() {
 
     return (
       <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
-        <div className="relative aspect-square w-full overflow-hidden bg-muted/20">
+        <div className="relative aspect-square w-full overflow-hidden bg-surface-subtle">
           <Image
             src={imageUrl}
             alt={item.product_name || item.variant_name || 'Product image'}

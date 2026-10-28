@@ -234,7 +234,7 @@ export function CodPostcodePanel() {
           </form>
 
           <div className="min-w-0 overflow-hidden rounded-xl border border-border/70">
-            <div className="hidden grid-cols-[90px_minmax(0,1fr)_80px_88px] gap-3 border-b bg-muted/40 px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground md:grid">
+            <div className="hidden grid-cols-[90px_minmax(0,1fr)_80px_88px] gap-3 border-b bg-background px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground md:grid">
               <span>Pattern</span>
               <span>Location</span>
               <span>Status</span>

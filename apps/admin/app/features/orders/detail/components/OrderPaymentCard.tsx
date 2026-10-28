@@ -189,7 +189,7 @@ export function OrderPaymentCard({
           ) : null}
         </div>
       </CardContent>
-      <div className="border-t bg-muted/20 px-6 py-4">
+      <div className="border-t bg-surface-subtle px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-0.5">
             <p className="text-xs font-semibold text-gray-800">

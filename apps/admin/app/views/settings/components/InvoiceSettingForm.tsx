@@ -264,7 +264,7 @@ export function InvoiceSettingForm({
                 <DialogTitle className="font-semibold text-lg m-0">Live Preview</DialogTitle>
               </div>
             </div>
-            <div className="flex-1 bg-muted/30 p-2 overflow-auto">
+            <div className="flex-1 bg-surface-subtle p-2 overflow-auto">
               <InvoicePreview values={previewValues} isMobileModal />
             </div>
           </DialogContent>
@@ -283,7 +283,7 @@ export function InvoiceSettingForm({
             </CardDescription>
           </div>
         </CardHeader>
-        <CardContent className="overflow-auto bg-muted/30 p-4 h-full min-h-[760px]">
+        <CardContent className="overflow-auto bg-surface-subtle p-4 h-full min-h-[760px]">
           <InvoicePreview values={previewValues} />
         </CardContent>
       </Card>
@@ -462,7 +462,7 @@ function TemplateColorSection({
 
   return (
     <>
-      <div className="col-span-2 hidden md:flex items-center justify-between rounded-md border border-border bg-muted/40 px-3 py-2">
+      <div className="col-span-2 hidden md:flex items-center justify-between rounded-md border border-border bg-surface-subtle px-3 py-2">
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <Palette className="h-3.5 w-3.5 shrink-0" />
           <span>
@@ -710,7 +710,7 @@ function LogoUploadField({
   };
 
   return (
-    <div className="flex flex-col gap-4 rounded-md border bg-muted/20 p-4 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 rounded-md border bg-surface-subtle p-4 sm:flex-row sm:items-center">
       <div className="flex h-20 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border bg-background">
         {value ? (
           <Image

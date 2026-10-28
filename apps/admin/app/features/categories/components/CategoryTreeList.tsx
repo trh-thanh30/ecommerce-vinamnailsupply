@@ -28,7 +28,7 @@ export function CategoryTreeList({ categories }: CategoryTreeListProps) {
 
   return (
     <div className="rounded-md border bg-card overflow-hidden">
-      <div className="grid grid-cols-12 gap-4 px-4 py-3 border-b text-xs font-medium text-muted-foreground uppercase tracking-wider bg-muted/50">
+      <div className="grid grid-cols-12 gap-4 px-4 py-3 border-b text-xs font-medium text-muted-foreground uppercase tracking-wider bg-background">
         <div className="col-span-6">Category Name</div>
         <div className="col-span-2 text-center">Products</div>
         <div className="col-span-2 text-center">Status</div>

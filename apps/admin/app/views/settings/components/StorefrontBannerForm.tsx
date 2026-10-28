@@ -51,7 +51,7 @@ export function StorefrontBannerForm({
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-4">
             {items.map((banner, index) => (
-              <div key={banner.id || index} className="rounded-lg border bg-muted/10 p-4">
+              <div key={banner.id || index} className="rounded-lg border bg-background p-4">
                 <div className="mb-4 space-y-2">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold">Banner {index + 1}</p>
@@ -180,7 +180,7 @@ function BannerImageField({
       <Label htmlFor={id}>{label}</Label>
       <p className="text-xs text-muted-foreground">{helpText}</p>
       <div className="grid gap-3 rounded-md border bg-background p-3">
-        <div className="relative flex aspect-[16/7] items-center justify-center overflow-hidden rounded-md border bg-muted/20">
+        <div className="relative flex aspect-[16/7] items-center justify-center overflow-hidden rounded-md border bg-surface-subtle">
           {value ? (
             <>
               {isImageLoading && (

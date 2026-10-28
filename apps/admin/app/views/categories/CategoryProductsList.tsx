@@ -127,7 +127,7 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       sortable: true,
       cell: (product) => (
         <div className="flex items-center gap-3">
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-muted">
+          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded bg-surface-subtle">
             <Image
               src={getProductImage(product)}
               alt={product.name}
@@ -239,7 +239,7 @@ export function CategoryProductsList({ categoryId }: CategoryProductsListProps) 
       <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
         <Link
           href={`/products/details/${product.slug}`}
-          className="relative block aspect-square w-full overflow-hidden bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+          className="relative block aspect-square w-full overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
           aria-label={`View ${product.name}`}
         >
           <Image

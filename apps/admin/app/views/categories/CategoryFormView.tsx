@@ -260,7 +260,7 @@ export function CategoryFormView({
                 <div>
                   {imagePreview ? (
                     <div className="w-full overflow-hidden rounded-lg border bg-background">
-                      <div className="relative aspect-square w-full bg-muted/10">
+                      <div className="relative aspect-square w-full bg-surface-subtle">
                         <Image
                           src={imagePreview}
                           alt="Category preview"
@@ -294,7 +294,7 @@ export function CategoryFormView({
                   ) : (
                     <button
                       type="button"
-                      className="flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-6 text-center"
+                      className="flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-muted-foreground/30 bg-surface-subtle px-4 py-6 text-center"
                       onClick={() => imageInputRef.current?.click()}
                     >
                       <Upload className="h-6 w-6 text-muted-foreground" />
@@ -312,7 +312,7 @@ export function CategoryFormView({
                   />
                 </div>
                 {imageFile && (
-                  <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2 text-xs">
+                  <div className="flex items-center gap-2 rounded-md border bg-surface-subtle px-3 py-2 text-xs">
                     <ImageIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate">{imageFile.name}</span>
                     <span className="text-muted-foreground">

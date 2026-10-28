@@ -18,7 +18,7 @@ export function AccountSummary({ user }: AccountSummaryProps) {
         <CardDescription>Your current administrator profile details.</CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="flex items-center gap-3 rounded-xl border bg-muted/30 p-4">
+        <div className="flex items-center gap-3 rounded-xl border bg-surface-subtle p-4">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted">
             {user?.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element

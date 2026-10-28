@@ -272,13 +272,13 @@ export function VariantSection({
                     </div>
 
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                      <div className="rounded-lg bg-surface-subtle px-3 py-2">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                           Price
                         </p>
                         <p className="mt-1 text-sm font-bold text-primary">${v.price.toFixed(2)}</p>
                       </div>
-                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                      <div className="rounded-lg bg-surface-subtle px-3 py-2">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                           Stock
                         </p>
@@ -291,7 +291,7 @@ export function VariantSection({
                           {v.quantity}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                      <div className="rounded-lg bg-surface-subtle px-3 py-2">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                           Ship
                         </p>
@@ -325,7 +325,7 @@ export function VariantSection({
 
               <div className="hidden overflow-hidden rounded-md border md:block">
                 <NativeTable className="w-full text-sm">
-                  <thead className="bg-muted">
+                  <thead className="bg-background">
                     <tr>
                       <th className="px-4 py-2 text-left font-medium">Variant</th>
                       <th className="px-4 py-2 text-left font-medium">SKU</th>

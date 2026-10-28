@@ -282,7 +282,7 @@ export function ProductListView() {
         <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
           <Link
             href={`/products/details/${product.slug}`}
-            className="relative block aspect-square w-full overflow-hidden bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+            className="relative block aspect-square w-full overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
             aria-label={`View ${product.name}`}
           >
             <Image
@@ -433,7 +433,7 @@ export function ProductListView() {
 
         return (
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded bg-muted flex items-center justify-center shrink-0 relative overflow-hidden">
+            <div className="h-10 w-10 rounded bg-surface-subtle flex items-center justify-center shrink-0 relative overflow-hidden">
               <Image
                 src={imageUrl || ''}
                 alt={product.name}
@@ -547,7 +547,7 @@ export function ProductListView() {
     const hasVariants = variants.length > 0;
 
     return (
-      <div className="p-4 bg-muted/20 border-t border-b overflow-hidden">
+      <div className="p-4 bg-surface-subtle border-t border-b overflow-hidden">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <Package className="h-3 w-3" />
@@ -565,7 +565,7 @@ export function ProductListView() {
           <div className="rounded-md border bg-background overflow-hidden shadow-sm">
             <div className="overflow-x-auto">
               <NativeTable className="w-full text-sm border-collapse">
-                <thead className="bg-muted/50 border-b">
+                <thead className="bg-background border-b">
                   <tr>
                     <th className="h-10 px-4 text-left align-middle font-semibold text-muted-foreground">
                       Variant Name

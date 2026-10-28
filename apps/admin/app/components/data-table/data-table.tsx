@@ -264,7 +264,7 @@ export function DataTable<T>({
                       ))}
                     </TableRow>
                     {isExpanded && renderSubRow && (
-                      <TableRow className="bg-muted/30 hover:bg-muted/30 border-b-0">
+                      <TableRow className="bg-surface-subtle hover:bg-surface-subtle border-b-0">
                         <TableCell colSpan={columns.length} className="p-0 border-b-0">
                           <div className="animate-in slide-in-from-top-2 duration-200">
                             {renderSubRow(item)}

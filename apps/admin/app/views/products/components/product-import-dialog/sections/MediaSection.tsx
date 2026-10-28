@@ -71,7 +71,7 @@ export function MediaSection({
             {imageUrls.slice(0, 8).map((url, index) => (
               <div
                 key={`${url}-${index}`}
-                className="group relative aspect-square overflow-hidden rounded-lg border bg-muted"
+                className="group relative aspect-square overflow-hidden rounded-lg border bg-surface-subtle"
               >
                 <Image
                   src={url}

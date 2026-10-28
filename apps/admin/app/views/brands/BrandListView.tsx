@@ -141,7 +141,7 @@ export function BrandListView() {
       sortable: true,
       cell: (brand) => (
         <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded bg-muted flex items-center justify-center shrink-0 overflow-hidden">
+          <div className="h-10 w-10 rounded bg-surface-subtle flex items-center justify-center shrink-0 overflow-hidden">
             {brand.logo_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={brand.logo_url} alt={brand.name} className="h-10 w-10 object-cover" />
@@ -230,7 +230,7 @@ export function BrandListView() {
     <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
       <Link
         href={`/brands/${brand.id}`}
-        className="relative block aspect-square w-full overflow-hidden bg-muted/20 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
+        className="relative block aspect-square w-full overflow-hidden bg-surface-subtle focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
         aria-label={`View ${brand.name}`}
       >
         {brand.logo_url ? (

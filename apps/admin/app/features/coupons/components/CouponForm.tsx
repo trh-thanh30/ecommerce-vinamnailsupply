@@ -384,7 +384,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   {quantityTierFields.map((field, index) => (
                     <div
                       key={field.id}
-                      className="grid min-w-0 grid-cols-1 gap-3 rounded-md bg-muted/30 p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
+                      className="grid min-w-0 grid-cols-1 gap-3 rounded-md bg-surface-subtle p-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
                     >
                       <div className="flex items-center justify-between border-b border-border/60 pb-2 md:hidden">
                         <span className="text-sm font-medium text-foreground">

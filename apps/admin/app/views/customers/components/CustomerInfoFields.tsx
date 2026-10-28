@@ -237,7 +237,7 @@ function LoyaltyToggle<T extends CustomerCreateFormValues | CustomerUpdateFormVa
   form: UseFormReturn<T>;
 }) {
   return (
-    <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
+    <label className="flex items-start gap-3 rounded-lg border bg-surface-subtle p-4">
       <Controller
         name={'loyalty_enabled' as Path<T>}
         control={form.control}
@@ -306,7 +306,7 @@ function AvatarImageUpload({
   };
 
   return (
-    <div className="flex flex-col items-center gap-4 rounded-lg border bg-muted/20 p-4 sm:flex-row sm:items-center sm:justify-start">
+    <div className="flex flex-col items-center gap-4 rounded-lg border bg-surface-subtle p-4 sm:flex-row sm:items-center sm:justify-start">
       <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-background">
         {imageUrl ? (
           <Image

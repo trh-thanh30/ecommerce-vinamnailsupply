@@ -69,7 +69,7 @@ export function ThumbnailUploadDialog({ open, onOpenChange }: ThumbnailUploadDia
 
         <div className="flex flex-col items-center justify-center gap-6 py-4">
           {!preview ? (
-            <label className="flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed rounded-xl cursor-pointer bg-muted/5 hover:bg-muted/10 border-muted-foreground/20 hover:border-primary/50 transition-all duration-300">
+            <label className="flex flex-col items-center justify-center w-full h-[450px] border-2 border-dashed rounded-xl cursor-pointer bg-surface-subtle hover:bg-muted/10 border-muted-foreground/20 hover:border-primary/50 transition-all duration-300">
               <div className="flex flex-col items-center justify-center pt-5 pb-6">
                 <div className="p-4 bg-muted rounded-full mb-4">
                   <Upload className="size-8 text-foreground" />
@@ -82,7 +82,7 @@ export function ThumbnailUploadDialog({ open, onOpenChange }: ThumbnailUploadDia
               <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
             </label>
           ) : (
-            <div className="relative w-full h-[450px] rounded-xl overflow-hidden border bg-muted/10">
+            <div className="relative w-full h-[450px] rounded-xl overflow-hidden border bg-surface-subtle">
               <Image src={preview} alt="Preview" fill className="object-contain" unoptimized />
               <Button
                 size="icon"
@@ -96,7 +96,7 @@ export function ThumbnailUploadDialog({ open, onOpenChange }: ThumbnailUploadDia
           )}
 
           {file && (
-            <div className="w-full flex items-center gap-3 p-3 bg-muted/30 rounded-lg border">
+            <div className="w-full flex items-center gap-3 p-3 bg-surface-subtle rounded-lg border">
               <div className="p-2 bg-background rounded border">
                 <ImageIcon className="size-4 text-muted-foreground" />
               </div>

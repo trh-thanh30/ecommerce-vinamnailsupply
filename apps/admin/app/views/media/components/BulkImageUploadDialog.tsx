@@ -253,7 +253,7 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">
-                  <div className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-medium uppercase text-muted-foreground">
+                  <div className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] gap-3 border-b bg-background px-3 py-2 text-xs font-medium uppercase text-muted-foreground">
                     <span>Preview</span>
                     <span>File</span>
                     <span>Asset link</span>
@@ -269,7 +269,7 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
                           href={row.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="relative block h-12 w-12 overflow-hidden rounded-md border bg-muted"
+                          className="relative block h-12 w-12 overflow-hidden rounded-md border bg-surface-subtle"
                           title={`Open ${row.fileName}`}
                         >
                           <Image

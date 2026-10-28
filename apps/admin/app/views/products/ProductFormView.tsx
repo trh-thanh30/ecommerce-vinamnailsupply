@@ -716,7 +716,10 @@ export function ProductFormView({
                     </div>
                   )}
                   {previewImages.map((url, i) => (
-                    <div key={i} className="aspect-square rounded-lg bg-muted relative group">
+                    <div
+                      key={i}
+                      className="aspect-square rounded-lg bg-surface-subtle relative group"
+                    >
                       <Image
                         src={
                           url.startsWith('/') || url.startsWith('http') || url.startsWith('blob:')

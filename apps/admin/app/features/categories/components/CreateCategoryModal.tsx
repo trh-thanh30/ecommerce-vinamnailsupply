@@ -139,7 +139,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
 
           <div className="space-y-2">
             <Label htmlFor="category_image">Category Image</Label>
-            <div className="flex min-h-36 w-full flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-5">
+            <div className="flex min-h-36 w-full flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-surface-subtle px-4 py-5">
               {imagePreview ? (
                 <div className="relative h-36 w-full overflow-hidden rounded-md border bg-background">
                   <Image
@@ -191,7 +191,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
               />
             </div>
             {imageFile && (
-              <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2 text-xs">
+              <div className="flex items-center gap-2 rounded-md border bg-surface-subtle px-3 py-2 text-xs">
                 <ImageIcon className="h-4 w-4 text-muted-foreground" />
                 <span className="min-w-0 flex-1 truncate">{imageFile.name}</span>
                 <span className="text-muted-foreground">

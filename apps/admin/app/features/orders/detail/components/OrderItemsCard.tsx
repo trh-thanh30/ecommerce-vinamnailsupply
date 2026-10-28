@@ -58,7 +58,7 @@ function OrderItemMobileCard({ item }: { item: OrderItem }) {
 
   return (
     <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
-      <div className="relative aspect-square w-full overflow-hidden bg-muted/20">
+      <div className="relative aspect-square w-full overflow-hidden bg-surface-subtle">
         {item.image_url ? (
           <Image
             src={item.image_url}

@@ -188,7 +188,7 @@ export function OrderActivityTimeline({ activities }: { activities: OrderActivit
                             className={`grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none ${expandedActivityKeys.has(activity.key) ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
                           >
                             <div className="min-h-0 overflow-hidden">
-                              <div className="mt-2 grid gap-2 rounded-xl bg-muted/40 p-2 md:grid-cols-2">
+                              <div className="mt-2 grid gap-2 rounded-xl bg-surface-subtle p-2 md:grid-cols-2">
                                 <ProductSnapshotList
                                   label="Before"
                                   items={activity.itemChanges.before}

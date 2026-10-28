@@ -11,6 +11,7 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --color-background: var(--background);
+  --color-surface-subtle: var(--surface-subtle);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
@@ -49,6 +50,7 @@
 :root {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
+  --surface-subtle: #f8fafc;
   --foreground: oklch(0.145 0 0);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.145 0 0);
@@ -74,6 +76,7 @@
 
 .dark {
   --background: oklch(0.145 0 0);
+  --surface-subtle: oklch(0.18 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
   --card-foreground: oklch(0.985 0 0);
@@ -148,7 +151,7 @@ input:is(:autofill, :-webkit-autofill) {
   border-top-left-radius: var(--radius-md);
   border-top-right-radius: var(--radius-md);
   border-color: var(--border) !important;
-  background-color: var(--muted);
+  background-color: var(--surface-subtle);
 }
 .rich-text-editor .ql-container {
   border-bottom-left-radius: var(--radius-md);

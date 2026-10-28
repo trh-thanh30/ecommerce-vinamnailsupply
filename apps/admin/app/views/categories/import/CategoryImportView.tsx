@@ -494,11 +494,11 @@ function CategoryImportMobileCard({
         </Badge>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+        <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
           <div className="text-muted-foreground">Parent</div>
           <div className="truncate font-medium">{item.category.parent_path || 'Root'}</div>
         </div>
-        <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+        <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
           <div className="text-muted-foreground">Image</div>
           <div className="truncate font-medium">{item.category.image_url || '-'}</div>
         </div>

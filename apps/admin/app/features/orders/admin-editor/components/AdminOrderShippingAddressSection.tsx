@@ -70,7 +70,7 @@ export function AdminOrderShippingAddressSection({
         <CardTitle className="text-base ">Shipping & Payment</CardTitle>
       </CardHeader>
       <CardContent className="md:space-y-6 space-y-4 md:p-6 p-3.5">
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 rounded-md bg-muted/30 p-1.5">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2 rounded-md bg-surface-subtle p-1.5">
           <button
             type="button"
             disabled={!canEditFulfillment}
@@ -106,7 +106,7 @@ export function AdminOrderShippingAddressSection({
         </div>
 
         {form.fulfillment_method === 'SHIPPING' ? (
-          <div className="rounded-md border bg-muted/20 p-4">
+          <div className="rounded-md border bg-surface-subtle p-4">
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="text-sm font-semibold">Shipping address</h3>

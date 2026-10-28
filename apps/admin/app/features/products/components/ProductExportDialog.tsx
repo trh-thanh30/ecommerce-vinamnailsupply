@@ -112,7 +112,10 @@ export function ProductExportDialog({
             {EXPORT_FIELD_GROUPS.map((group) => {
               const Icon = group.icon;
               return (
-                <div key={group.title} className="space-y-3 rounded-lg border bg-muted/20 p-4">
+                <div
+                  key={group.title}
+                  className="space-y-3 rounded-lg border bg-surface-subtle p-4"
+                >
                   <h4 className="text-sm font-semibold text-primary/95 flex items-center gap-2">
                     <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
                     {group.title}

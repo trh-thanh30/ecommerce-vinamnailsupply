@@ -91,7 +91,7 @@ export function OverviewView() {
 
       {/* Footer Placeholder for extra analytics */}
       <div className="mt-4 pt-6 border-t">
-        <div className="rounded-md border border-dashed flex items-center justify-center bg-muted/20 min-h-30">
+        <div className="rounded-md border border-dashed flex items-center justify-center bg-surface-subtle min-h-30">
           <div className="flex flex-col items-center gap-2 text-muted-foreground">
             <p className="text-sm font-medium italic">Advanced reporting coming soon...</p>
             <p className="text-xs">Individual product performance and customer segments.</p>

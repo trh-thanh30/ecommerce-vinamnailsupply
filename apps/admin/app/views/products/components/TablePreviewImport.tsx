@@ -560,19 +560,19 @@ export function PreviewTable({
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs min-[420px]:grid-cols-4">
-                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
                   <div className="text-muted-foreground">Brand</div>
                   <div className="truncate font-medium">{item.product.brand_name || '-'}</div>
                 </div>
-                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
                   <div className="text-muted-foreground">Category</div>
                   <div className="truncate font-medium">{item.product.category_path || '-'}</div>
                 </div>
-                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
                   <div className="text-muted-foreground">Price</div>
                   <div className="font-medium">{formatImportPrice(item.product.base_price)}</div>
                 </div>
-                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
                   <div className="text-muted-foreground">Variants</div>
                   <div className="font-medium">{item.variants.length}</div>
                 </div>

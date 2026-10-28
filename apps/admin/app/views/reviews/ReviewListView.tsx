@@ -331,7 +331,7 @@ export function ReviewListView() {
   ];
 
   const renderSubRow = (review: Review) => (
-    <div className="grid gap-4 border-t bg-muted/20 p-4 lg:grid-cols-[1.3fr_0.7fr]">
+    <div className="grid gap-4 border-t bg-surface-subtle p-4 lg:grid-cols-[1.3fr_0.7fr]">
       <div className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -402,7 +402,7 @@ export function ReviewListView() {
         </Button>
       </DialogTrigger>
       <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-lg">
-        <DialogHeader className="shrink-0 border-b bg-muted/20 px-5 pb-4 pt-6 pr-11 text-left">
+        <DialogHeader className="shrink-0 border-b bg-background px-5 pb-4 pt-6 pr-11 text-left">
           <DialogTitle className="line-clamp-2 text-base font-semibold leading-6">
             {review.title || 'Untitled review'}
           </DialogTitle>
@@ -456,17 +456,17 @@ export function ReviewListView() {
           ) : null}
 
           <div className="grid gap-2 text-xs sm:grid-cols-2">
-            <div className="rounded-lg border bg-muted/30 px-3 py-3">
+            <div className="rounded-lg border bg-surface-subtle px-3 py-3">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Product</p>
               <p className="mt-1 font-semibold">{review.product?.name ?? 'N/A'}</p>
               <p className="mt-1 text-muted-foreground">{review.product?.sku ?? 'No SKU'}</p>
             </div>
-            <div className="rounded-lg border bg-muted/30 px-3 py-3">
+            <div className="rounded-lg border bg-surface-subtle px-3 py-3">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Customer</p>
               <p className="mt-1 font-semibold">{review.customer?.username ?? 'N/A'}</p>
               <p className="mt-1 text-muted-foreground">{review.customer?.email ?? 'N/A'}</p>
             </div>
-            <div className="rounded-lg border bg-muted/30 px-3 py-3 sm:col-span-2">
+            <div className="rounded-lg border bg-surface-subtle px-3 py-3 sm:col-span-2">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Order item</p>
               <p className="mt-1 font-semibold">{review.order_item?.name ?? 'N/A'}</p>
               <p className="mt-1 text-muted-foreground">
@@ -484,7 +484,7 @@ export function ReviewListView() {
 
     return (
       <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-        <div className="border-b bg-muted/20 px-4 py-3">
+        <div className="border-b bg-background px-4 py-3">
           <div className="flex items-start justify-between gap-4 text-xs">
             <div className="flex min-w-0 flex-col items-start gap-1">
               <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
@@ -521,17 +521,17 @@ export function ReviewListView() {
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-lg bg-muted/40 px-3 py-2">
+            <div className="rounded-lg bg-surface-subtle px-3 py-2">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Product</p>
               <p className="mt-1 truncate font-semibold">{review.product?.name ?? 'N/A'}</p>
             </div>
-            <div className="rounded-lg bg-muted/40 px-3 py-2">
+            <div className="rounded-lg bg-surface-subtle px-3 py-2">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Customer</p>
               <p className="mt-1 truncate font-semibold">{review.customer?.username ?? 'N/A'}</p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/20 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-surface-subtle px-3 py-2">
             <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
               Actions
             </span>

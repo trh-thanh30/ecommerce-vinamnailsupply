@@ -372,7 +372,7 @@ function PolicyCard({
 }) {
   return (
     <Card>
-      <CardHeader className="border-b bg-muted/20">
+      <CardHeader className="border-b bg-background">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="mt-0.5 shrink-0 text-foreground">{icon}</div>

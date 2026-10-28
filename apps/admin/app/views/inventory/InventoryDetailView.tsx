@@ -116,7 +116,7 @@ export function InventoryDetailView() {
         {/* Left column - Product Info */}
 
         <Card className="min-w-0 h-fit overflow-hidden border-border/70 shadow-none">
-          <div className="relative aspect-square w-full overflow-hidden bg-muted/20">
+          <div className="relative aspect-square w-full overflow-hidden bg-surface-subtle">
             <Image
               fill
               src={imageUrl}
@@ -351,7 +351,7 @@ export function InventoryDetailView() {
                   <div className="hidden max-w-full overflow-x-auto md:block">
                     <NativeTable className="w-full text-sm border-collapse">
                       <thead>
-                        <tr className="bg-muted/50 border-b border-border text-left">
+                        <tr className="bg-background border-b border-border text-left">
                           <th className="px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
                             Date / Time
                           </th>

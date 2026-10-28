@@ -347,14 +347,14 @@ export function LoyaltyPointsSettingsView() {
               <CardDescription>Choose when an order is eligible to add points.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="rounded-lg border bg-muted/20 p-4">
+              <div className="rounded-lg border bg-surface-subtle p-4">
                 <p className="text-sm font-medium">Award points after order is delivered</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Customers earn points only after the order reaches the delivered status.
                 </p>
               </div>
 
-              <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
+              <label className="flex items-start gap-3 rounded-lg border bg-surface-subtle p-4">
                 <Checkbox
                   checked={settings.awardAfterPayment}
                   disabled={disabled}
@@ -472,7 +472,7 @@ export function LoyaltyPointsSettingsView() {
                 </div>
               </div>
 
-              <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
+              <label className="flex items-start gap-3 rounded-lg border bg-surface-subtle p-4">
                 <Checkbox
                   checked={settings.allowCouponStacking}
                   disabled={disabled}
@@ -501,7 +501,7 @@ export function LoyaltyPointsSettingsView() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <label className="flex items-center justify-between rounded-lg border bg-muted/20 p-4">
+              <label className="flex items-center justify-between rounded-lg border bg-surface-subtle p-4">
                 <span className="space-y-1">
                   <span className="block text-sm font-medium">Enable all registered customers</span>
                   <span className="block text-xs text-muted-foreground">
@@ -566,7 +566,7 @@ export function LoyaltyPointsSettingsView() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 bg-muted/30 p-3 rounded-lg border border-border/50">
+                        <div className="grid grid-cols-2 gap-3 bg-surface-subtle p-3 rounded-lg border border-border/50">
                           <div className="flex flex-col min-w-0">
                             <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                               Phone
@@ -599,7 +599,7 @@ export function LoyaltyPointsSettingsView() {
             <CardDescription>Example based on a sample order.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-lg border bg-muted/20 p-4">
+            <div className="rounded-lg border bg-surface-subtle p-4">
               <p className="text-xs font-semibold uppercase text-muted-foreground">Sample order</p>
               <p className="mt-1 text-2xl font-bold">
                 {currencyFormatter.format(preview.sampleOrderValue)}
