@@ -49,6 +49,11 @@ test('the most specific child route is selected for imports and detail routes', 
     ['/categories/import', '/categories/import'],
     ['/categories/category-1', '/categories'],
     ['/reviews/reports/report-1', '/reviews/reports'],
+    ['/settings/storefront', '/settings/storefront'],
+    ['/settings/storefront/homepage-sections', '/settings/storefront/homepage-sections'],
+    ['/settings/banner', '/settings/banner'],
+    ['/settings/invoice', '/settings/invoice'],
+    ['/settings/loyalty-points', '/settings/loyalty-points'],
   ])
     assert.equal(getActiveSidebarHref(pathname), expected, pathname);
 });
@@ -101,6 +106,7 @@ test('all original navigation destinations remain available once', () => {
       '/wholesale-applications',
       '/settings/profile',
       '/settings/storefront',
+      '/settings/storefront/homepage-sections',
       '/settings/banner',
       '/settings/loyalty-points',
       '/settings/invoice',

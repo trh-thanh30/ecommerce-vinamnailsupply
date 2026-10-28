@@ -100,13 +100,24 @@ export const sidebarGroups: SidebarGroup[] = [
     ],
   },
   {
-    label: 'System',
+    label: 'Settings',
     items: [
       { label: 'Profile', href: '/settings/profile', icon: Settings },
-      { label: 'Storefront', href: '/settings/storefront', icon: ShoppingCart },
-      { label: 'Banners', href: '/settings/banner', icon: ImageIcon },
+      {
+        label: 'Storefront',
+        icon: ShoppingCart,
+        children: [
+          { label: 'General settings', href: '/settings/storefront', icon: Settings },
+          {
+            label: 'Homepage sections',
+            href: '/settings/storefront/homepage-sections',
+            icon: LayoutDashboard,
+          },
+          { label: 'Banners', href: '/settings/banner', icon: ImageIcon },
+        ],
+      },
+      { label: 'Invoice settings', href: '/settings/invoice', icon: Receipt },
       { label: 'Loyalty points', href: '/settings/loyalty-points', icon: HandCoins },
-      { label: 'Invoice', href: '/settings/invoice', icon: Receipt },
     ],
   },
 ];
