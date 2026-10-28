@@ -1,17 +1,11 @@
 import {
   http,
   type Asset,
-  type CreateHomepageProductSectionPayload,
   type InvoiceSetting,
   type StorefrontSetting,
-  type HomepageProductSection,
   type HomepageProductSectionResolution,
   type PreviewHomepageProductSectionPayload,
-  type ReplaceHomepageProductSectionPinsPayload,
   type SaveStorefrontHomepagePayload,
-  type ReorderHomepageProductSectionsPayload,
-  type UpdateHomepageProductSectionSourcePayload,
-  type UpdateHomepageProductSectionPayload,
   type UpdateInvoiceSettingPayload,
   type UpdateStorefrontSettingPayload,
 } from '@repo/shared';
@@ -72,70 +66,11 @@ export const settingsApi = {
     return data.data;
   },
 
-  updateHomepageProductSection: async (
-    id: string,
-    payload: UpdateHomepageProductSectionPayload,
-  ): Promise<HomepageProductSection> => {
-    const { data } = await http.patch<{ data: HomepageProductSection }>(
-      `/settings/storefront/homepage-sections/${id}`,
-      payload,
-    );
-    return data.data;
-  },
-
-  createHomepageProductSection: async (
-    payload: CreateHomepageProductSectionPayload,
-  ): Promise<HomepageProductSection> => {
-    const { data } = await http.post<{ data: HomepageProductSection }>(
-      '/settings/storefront/homepage-sections',
-      payload,
-    );
-    return data.data;
-  },
-
   previewHomepageProductSection: async (
     payload: PreviewHomepageProductSectionPayload,
   ): Promise<HomepageProductSectionResolution> => {
     const { data } = await http.post<{ data: HomepageProductSectionResolution }>(
       '/settings/storefront/homepage-sections/preview',
-      payload,
-    );
-    return data.data;
-  },
-
-  deleteHomepageProductSection: async (id: string): Promise<{ id: string }> => {
-    const { data } = await http.delete<{ data: { id: string } }>(
-      `/settings/storefront/homepage-sections/${id}`,
-    );
-    return data.data;
-  },
-
-  reorderHomepageProductSections: async (
-    payload: ReorderHomepageProductSectionsPayload,
-  ): Promise<ReorderHomepageProductSectionsPayload> => {
-    const { data } = await http.put<{
-      data: ReorderHomepageProductSectionsPayload;
-    }>('/settings/storefront/homepage-sections/order', payload);
-    return data.data;
-  },
-
-  replaceHomepageProductSectionPins: async (
-    id: string,
-    payload: ReplaceHomepageProductSectionPinsPayload,
-  ): Promise<HomepageProductSection> => {
-    const { data } = await http.put<{ data: HomepageProductSection }>(
-      `/settings/storefront/homepage-sections/${id}/pinned-products`,
-      payload,
-    );
-    return data.data;
-  },
-
-  updateHomepageProductSectionSource: async (
-    id: string,
-    payload: UpdateHomepageProductSectionSourcePayload,
-  ): Promise<HomepageProductSection> => {
-    const { data } = await http.put<{ data: HomepageProductSection }>(
-      `/settings/storefront/homepage-sections/${id}/source`,
       payload,
     );
     return data.data;

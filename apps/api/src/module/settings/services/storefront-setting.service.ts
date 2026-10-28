@@ -3,13 +3,8 @@ import type { User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import type { ProductPricingUser } from 'app/module/product/use-cases/product-business-rules';
 import type {
-  CreateHomepageProductSectionDto,
   PreviewHomepageProductSectionDto,
-  ReorderHomepageProductSectionsDto,
-  ReplaceHomepageProductSectionPinsDto,
   SaveStorefrontHomepageDto,
-  UpdateHomepageProductSectionDto,
-  UpdateHomepageProductSectionSourceDto,
   UpdateStorefrontHeroBannersDto,
   UpdateStorefrontSettingDto,
 } from '../dto/storefront-setting.dto';
@@ -24,13 +19,14 @@ import {
 import { StorefrontSettingReaderService } from './storefront-setting-reader.service';
 import { normalizeStorefrontPayload } from '../utils/storefront-setting.utils';
 import { StorefrontHomepageEditorService } from './storefront-homepage-editor.service';
+import { StorefrontCacheService } from './storefront-cache.service';
 
 export {
   DEFAULT_STOREFRONT_SETTING,
   DEFAULT_STOREFRONT_SETTING_ID,
 } from '../constants/storefront-setting.constants';
 
-/** Keeps the existing API while delegating behavior to focused services. */
+/** Facade for storefront reads, atomic homepage saves, and banner updates. */
 @Injectable()
 export class StorefrontSettingService {
   constructor(
@@ -40,6 +36,7 @@ export class StorefrontSettingService {
     private readonly sections: HomepageProductSectionService,
     private readonly banners: StorefrontBannerService,
     private readonly homepageEditor: StorefrontHomepageEditorService,
+    private readonly cache: StorefrontCacheService,
   ) {}
 
   getHomepage(pricingUser?: ProductPricingUser | null) {
@@ -88,6 +85,7 @@ export class StorefrontSettingService {
         payload.mini_banners,
       );
     }
+    await this.cache.invalidate();
     return this.reader.getSetting();
   }
 
@@ -95,45 +93,14 @@ export class StorefrontSettingService {
     return this.homepageEditor.save(dto);
   }
 
-  updateHeroBanners(dto: UpdateStorefrontHeroBannersDto) {
-    return this.banners.updateHeroBanners(dto);
+  async updateHeroBanners(dto: UpdateStorefrontHeroBannersDto) {
+    const setting = await this.banners.updateHeroBanners(dto);
+    await this.cache.invalidate();
+    return setting;
   }
 
   uploadHeroBannerImage(user: User, file: Express.Multer.File) {
     return this.banners.uploadHeroBannerImage(user, file);
-  }
-
-  updateHomepageProductSection(
-    sectionId: string,
-    dto: UpdateHomepageProductSectionDto,
-  ) {
-    return this.sections.update(sectionId, dto);
-  }
-
-  createHomepageProductSection(dto: CreateHomepageProductSectionDto) {
-    return this.sections.create(dto);
-  }
-
-  deleteHomepageProductSection(sectionId: string) {
-    return this.sections.delete(sectionId);
-  }
-
-  reorderHomepageProductSections(dto: ReorderHomepageProductSectionsDto) {
-    return this.sections.reorder(dto);
-  }
-
-  replaceHomepageProductSectionPins(
-    sectionId: string,
-    dto: ReplaceHomepageProductSectionPinsDto,
-  ) {
-    return this.sections.replacePins(sectionId, dto);
-  }
-
-  updateHomepageProductSectionSource(
-    sectionId: string,
-    dto: UpdateHomepageProductSectionSourceDto,
-  ) {
-    return this.sections.updateSource(sectionId, dto);
   }
 
   previewHomepageProductSection(

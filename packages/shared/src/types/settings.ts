@@ -232,26 +232,6 @@ export interface HomepageProductSection {
   updated_at: Date | string;
 }
 
-export type UpdateHomepageProductSectionPayload = Pick<
-  HomepageProductSection,
-  'title' | 'product_limit' | 'is_active'
->;
-
-export type CreateHomepageProductSectionPayload = Pick<
-  HomepageProductSection,
-  | 'title'
-  | 'category_id'
-  | 'category_sort'
-  | 'include_descendants'
-  | 'product_limit'
-  | 'is_active'
-  | 'pinned_product_ids'
-> & { selection_mode: 'MANUAL' | 'CATEGORY' };
-
-export interface ReplaceHomepageProductSectionPinsPayload {
-  pinned_product_ids: string[];
-}
-
 export type HomepageProductSectionProductOrigin = 'PINNED' | 'ALGORITHM' | 'CATEGORY';
 
 export type HomepageProductSectionResolutionInput = Pick<
@@ -294,19 +274,6 @@ export type PreviewHomepageProductSectionPayload = Omit<
   HomepageProductSectionResolutionInput,
   'category'
 >;
-
-export interface ReorderHomepageProductSectionsPayload {
-  section_ids: string[];
-}
-
-export type UpdateHomepageProductSectionSourcePayload =
-  | { selection_mode: 'DEFAULT_ALGORITHM' | 'MANUAL' }
-  | {
-      selection_mode: 'CATEGORY';
-      category_id: string;
-      category_sort: HomepageProductSectionCategorySort;
-      include_descendants: boolean;
-    };
 
 export interface StorefrontSetting {
   id: string;

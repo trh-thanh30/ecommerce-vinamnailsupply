@@ -1,11 +1,7 @@
 import {
   Body,
   Controller,
-  Delete,
   Get,
-  Param,
-  ParseUUIDPipe,
-  Patch,
   Post,
   Put,
   UploadedFile,
@@ -18,13 +14,8 @@ import { Roles } from 'app/common/decorators/roles.decorator';
 import { User } from 'app/common/decorators/user.decorator';
 import { UpdateInvoiceSettingDto } from '../dto/invoice-setting.dto';
 import {
-  CreateHomepageProductSectionDto,
   PreviewHomepageProductSectionDto,
-  ReorderHomepageProductSectionsDto,
-  ReplaceHomepageProductSectionPinsDto,
   SaveStorefrontHomepageDto,
-  UpdateHomepageProductSectionSourceDto,
-  UpdateHomepageProductSectionDto,
   UpdateStorefrontHeroBannersDto,
   UpdateStorefrontSettingDto,
 } from '../dto/storefront-setting.dto';
@@ -56,12 +47,6 @@ export class SettingsController {
     return this.storefrontSettingService.saveHomepage(dto);
   }
 
-  @Post('storefront/homepage-sections')
-  @Roles([user_role.ADMIN])
-  createHomepageProductSection(@Body() dto: CreateHomepageProductSectionDto) {
-    return this.storefrontSettingService.createHomepageProductSection(dto);
-  }
-
   @Post('storefront/homepage-sections/preview')
   @Roles([user_role.ADMIN])
   previewHomepageProductSection(
@@ -71,53 +56,6 @@ export class SettingsController {
     return this.storefrontSettingService.previewHomepageProductSection(dto, {
       role: user.role,
     });
-  }
-
-  @Put('storefront/homepage-sections/order')
-  @Roles([user_role.ADMIN])
-  reorderHomepageProductSections(
-    @Body() dto: ReorderHomepageProductSectionsDto,
-  ) {
-    return this.storefrontSettingService.reorderHomepageProductSections(dto);
-  }
-
-  @Patch('storefront/homepage-sections/:id')
-  @Roles([user_role.ADMIN])
-  updateHomepageProductSection(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateHomepageProductSectionDto,
-  ) {
-    return this.storefrontSettingService.updateHomepageProductSection(id, dto);
-  }
-
-  @Put('storefront/homepage-sections/:id/pinned-products')
-  @Roles([user_role.ADMIN])
-  replaceHomepageProductSectionPins(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: ReplaceHomepageProductSectionPinsDto,
-  ) {
-    return this.storefrontSettingService.replaceHomepageProductSectionPins(
-      id,
-      dto,
-    );
-  }
-
-  @Put('storefront/homepage-sections/:id/source')
-  @Roles([user_role.ADMIN])
-  updateHomepageProductSectionSource(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateHomepageProductSectionSourceDto,
-  ) {
-    return this.storefrontSettingService.updateHomepageProductSectionSource(
-      id,
-      dto,
-    );
-  }
-
-  @Delete('storefront/homepage-sections/:id')
-  @Roles([user_role.ADMIN])
-  deleteHomepageProductSection(@Param('id', ParseUUIDPipe) id: string) {
-    return this.storefrontSettingService.deleteHomepageProductSection(id);
   }
 
   @Put('storefront/banners')

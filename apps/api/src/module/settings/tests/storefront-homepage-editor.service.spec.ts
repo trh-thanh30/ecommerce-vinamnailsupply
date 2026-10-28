@@ -99,4 +99,92 @@ describe('StorefrontHomepageEditorService', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
     expect(cache.invalidate).not.toHaveBeenCalled();
   });
+
+  it('creates, orders, pins, and removes custom sections in the same transaction', async () => {
+    const { service, prisma, transactionClient } = buildService();
+    const payload = createPayload();
+    const customId = '00000000-0000-4000-8000-000000000099';
+    const productId = '00000000-0000-4000-8000-000000000011';
+    payload.homepage_product_sections.splice(1, 0, {
+      id: customId,
+      title: 'Featured colours',
+      selection_mode: 'MANUAL',
+      fallback_strategy: 'NONE',
+      category_id: null,
+      category_sort: 'LATEST',
+      include_descendants: true,
+      product_limit: 5,
+      is_active: true,
+      pinned_product_ids: [productId],
+    });
+
+    prisma.product.count.mockResolvedValue(1);
+
+    await service.save(payload);
+
+    expect(
+      transactionClient.homepageProductSection.deleteMany,
+    ).toHaveBeenCalledWith({
+      where: {
+        storefront_setting_id: 'default',
+        fallback_strategy: 'NONE',
+        id: { notIn: payload.homepage_product_sections.map(({ id }) => id) },
+      },
+    });
+    expect(
+      transactionClient.homepageProductSection.upsert,
+    ).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        create: expect.objectContaining({
+          id: customId,
+          key: `custom-${customId}`,
+          fallback_strategy: 'NONE',
+          position: 1,
+          pinned_products: {
+            deleteMany: {},
+            create: [{ product_id: productId, position: 0 }],
+          },
+        }),
+      }),
+    );
+    expect(prisma.product.count).toHaveBeenCalledWith({
+      where: { id: { in: [productId] }, is_deleted: false },
+    });
+  });
+
+  it('does not invalidate cache when the database transaction fails', async () => {
+    const { service, prisma, cache } = buildService();
+    prisma.$transaction.mockRejectedValueOnce(new Error('database failed'));
+
+    await expect(service.save(createPayload())).rejects.toThrow(
+      'database failed',
+    );
+    expect(cache.invalidate).not.toHaveBeenCalled();
+  });
+
+  it('rejects changing a protected system fallback', async () => {
+    const { service, prisma } = buildService();
+    const payload = createPayload();
+    payload.homepage_product_sections[0]!.fallback_strategy = 'NONE';
+
+    await expect(service.save(payload)).rejects.toThrow(
+      'System homepage section algorithms cannot be changed',
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('rejects missing products before opening the transaction', async () => {
+    const { service, prisma } = buildService();
+    const payload = createPayload();
+    payload.homepage_product_sections[0]!.pinned_product_ids = [
+      '00000000-0000-4000-8000-000000000011',
+    ];
+    prisma.product.count.mockResolvedValue(0);
+
+    await expect(service.save(payload)).rejects.toThrow(
+      'One or more selected products do not exist',
+    );
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
 });

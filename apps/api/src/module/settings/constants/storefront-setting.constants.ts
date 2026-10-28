@@ -12,7 +12,6 @@ export const DEFAULT_STOREFRONT_SETTING_ID = 'default';
 export const STOREFRONT_BANNER_FOLDER = 'storefront-banners';
 export const CAMPAIGN_BANNER_COUNT = 2;
 export const MINI_BANNER_COUNT = 3;
-export const MAX_HOMEPAGE_PRODUCT_SECTIONS = 12;
 export const STOREFRONT_HOMEPAGE_CACHE_TTL_SECONDS = 120;
 export const STOREFRONT_HOMEPAGE_CACHE_PREFIX = 'storefront:homepage:v1';
 

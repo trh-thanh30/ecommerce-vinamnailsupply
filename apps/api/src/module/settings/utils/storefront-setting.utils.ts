@@ -177,18 +177,3 @@ export function hasCampaignBanners(banners: unknown): boolean {
 export function hasMiniBanners(banners: unknown): boolean {
   return Array.isArray(banners) && banners.length === MINI_BANNER_COUNT;
 }
-
-export function getLegacyLimitField(
-  fallback: string,
-):
-  | 'home_best_sellers_limit'
-  | 'home_latest_products_limit'
-  | 'home_most_viewed_limit'
-  | null {
-  const fields = {
-    BEST_SELLERS: 'home_best_sellers_limit',
-    LATEST_PRODUCTS: 'home_latest_products_limit',
-    MOST_VIEWED: 'home_most_viewed_limit',
-  } as const;
-  return fields[fallback as keyof typeof fields] ?? null;
-}
