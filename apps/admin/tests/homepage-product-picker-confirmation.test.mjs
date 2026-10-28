@@ -195,6 +195,10 @@ test('pinning an existing automatic product and adding with space skip confirmat
   const full = setup(['a', 'b'].map((id) => ({ product: product(id), origin: 'ALGORITHM' })));
   full.find('ProductCard', ({ product }) => product.id === 'a').props.onAction();
   assert.deepEqual(full.changes, [['a']]);
+  assert.equal(
+    full.find('ProductCard', ({ product }) => product.id === 'a').props.actionLabel,
+    'Undo addition',
+  );
   assert.equal(full.find('AlertDialog').props.open, false);
   const underfilled = setup([{ product: product('a'), origin: 'CATEGORY' }]);
   underfilled.find('ProductCard', ({ product }) => product.id === 'new').props.onAction();

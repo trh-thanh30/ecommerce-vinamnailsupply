@@ -65,8 +65,7 @@ export function HomepageSectionProductCard({
       : typeof count === 'number' && Number.isFinite(count)
         ? count.toLocaleString('en-GB')
         : '—';
-  const isPinAction =
-    action === 'add' && !excluded && (!pendingStatus || pendingStatus === 'addition');
+  const isPinAction = action === 'add' && !excluded && !pendingStatus;
   const isUndoAction = Boolean(pendingStatus && actionLabel && !isPinAction && !willBeReplaced);
 
   return (
