@@ -45,9 +45,9 @@ test('admin previews homepage cards and pins products from an infinite card pick
         'views',
         'settings',
         'components',
-        'HomepageProductSectionsSection.tsx',
+        'HomepageProductSectionEditor.tsx',
       ),
-      readRepoFile('apps', 'admin', 'app', 'views', 'settings', 'StorefrontSettingsView.tsx'),
+      readRepoFile('apps', 'admin', 'app', 'views', 'settings', 'HomepageSectionsSettingsView.tsx'),
       readRepoFile('apps', 'admin', 'app', 'features', 'settings', 'api', 'settings.api.ts'),
       readRepoFile('apps', 'admin', 'app', 'schema', 'settings.schema.ts'),
     ]);

@@ -17,9 +17,9 @@ test('admin configures automatic category products for a homepage section', asyn
       'views',
       'settings',
       'components',
-      'HomepageProductSectionsSection.tsx',
+      'HomepageProductSectionEditor.tsx',
     ),
-    readRepoFile('apps', 'admin', 'app', 'views', 'settings', 'StorefrontSettingsView.tsx'),
+    readRepoFile('apps', 'admin', 'app', 'views', 'settings', 'HomepageSectionsSettingsView.tsx'),
     readRepoFile('apps', 'admin', 'app', 'features', 'settings', 'api', 'settings.api.ts'),
     readRepoFile(
       'apps',

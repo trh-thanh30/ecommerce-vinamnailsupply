@@ -1,11 +1,15 @@
-import { StorefrontSettingFormValues } from '@/app/schema/settings.schema';
+import {
+  type HomepageSectionsSettingFormValues,
+  type StorefrontGeneralSettingFormValues,
+  type StorefrontSettingFormValues,
+} from '@/app/schema/settings.schema';
 import {
   DEFAULT_HOMEPAGE_PRODUCT_SECTIONS,
   DEFAULT_STOREFRONT_SETTING_VALUES,
   type StorefrontSetting,
   type StorefrontSocialLink,
 } from '@repo/shared';
-import { type useForm } from 'react-hook-form';
+import { type FieldValues, type UseFormReturn } from 'react-hook-form';
 
 export const SOCIAL_PLATFORMS: StorefrontSocialLink['platform'][] = [
   'instagram',
@@ -68,8 +72,29 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
   };
 }
 
-export function fieldError(
-  form: ReturnType<typeof useForm<StorefrontSettingFormValues>>,
+export function getHomepageSectionsDefaultValues(
+  setting?: StorefrontSetting,
+): HomepageSectionsSettingFormValues {
+  return {
+    homepage_product_sections: getDefaultValues(setting).homepage_product_sections,
+  };
+}
+
+export function getStorefrontGeneralDefaultValues(
+  setting?: StorefrontSetting,
+): StorefrontGeneralSettingFormValues {
+  const values = getDefaultValues(setting);
+  return {
+    header_category_ids: values.header_category_ids,
+    hero_banners: values.hero_banners,
+    campaign_banners: values.campaign_banners,
+    mini_banners: values.mini_banners,
+    footer_config: values.footer_config,
+  };
+}
+
+export function fieldError<TFieldValues extends FieldValues>(
+  form: UseFormReturn<TFieldValues>,
   name: string,
 ) {
   const parts = name.split('.');

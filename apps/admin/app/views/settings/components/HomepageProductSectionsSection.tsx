@@ -1,37 +1,23 @@
 'use client';
 
-import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
-import { CategorySelect } from '@/app/features/categories/components/CategorySelect';
+import { type HomepageSectionsSettingFormValues } from '@/app/schema/settings.schema';
 import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
-import { Checkbox } from '@repo/ui/checkbox';
-import { Input } from '@repo/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import {
-  ArrowDown,
-  ArrowUp,
-  Eye,
-  EyeOff,
-  FolderTree,
-  LockKeyhole,
-  Plus,
-  Trash2,
-} from 'lucide-react';
-import { Controller, useFieldArray, type UseFormReturn } from 'react-hook-form';
-import { Field } from './StorefrontFormField';
-import { HomepageSectionProductPreview } from './HomepageSectionProductPreview';
-import { fieldError } from './storefront-setting-form.utils';
+import { Eye, EyeOff, FolderTree, LockKeyhole, Plus } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useFieldArray, type UseFormReturn } from 'react-hook-form';
+import { HomepageProductSectionEditor } from './HomepageProductSectionEditor';
 
 interface HomepageProductSectionsSectionProps {
-  form: UseFormReturn<StorefrontSettingFormValues>;
+  form: UseFormReturn<HomepageSectionsSettingFormValues>;
   disabled: boolean;
 }
 
-const ALGORITHM_LABELS = {
-  LATEST_PRODUCTS: 'Newest products first',
-  MOST_VIEWED: 'Highest view count first',
-  BEST_SELLERS: 'Highest sold count first',
+const SOURCE_LABELS = {
+  DEFAULT_ALGORITHM: 'Algorithm',
+  MANUAL: 'Manual products',
+  CATEGORY: 'Category + manual',
 } as const;
 
 export function HomepageProductSectionsSection({
@@ -39,14 +25,26 @@ export function HomepageProductSectionsSection({
   disabled,
 }: HomepageProductSectionsSectionProps) {
   const sections = form.watch('homepage_product_sections');
+  const [selectedSectionId, setSelectedSectionId] = useState<string>();
   const { append, move, remove } = useFieldArray({
     control: form.control,
     name: 'homepage_product_sections',
   });
 
+  const selectedIndex = sections.findIndex((section) => section.id === selectedSectionId);
+  const activeIndex = selectedIndex >= 0 ? selectedIndex : 0;
+  const activeSection = sections[activeIndex];
+
+  useEffect(() => {
+    if (sections.length > 0 && !sections.some((section) => section.id === selectedSectionId)) {
+      setSelectedSectionId(sections[0]?.id);
+    }
+  }, [sections, selectedSectionId]);
+
   const addSection = () => {
+    const id = crypto.randomUUID();
     append({
-      id: crypto.randomUUID(),
+      id,
       title: 'NEW PRODUCT SECTION',
       fallback_strategy: 'NONE',
       selection_mode: 'MANUAL',
@@ -57,15 +55,22 @@ export function HomepageProductSectionsSection({
       is_active: true,
       pinned_product_ids: [],
     });
+    setSelectedSectionId(id);
+  };
+
+  const removeSection = (index: number) => {
+    const nextSection = sections[index + 1] ?? sections[index - 1];
+    remove(index);
+    setSelectedSectionId(nextSection?.id);
   };
 
   return (
-    <Card>
-      <CardHeader className="gap-4 sm:flex-row sm:items-start sm:justify-between">
+    <Card className="overflow-visible">
+      <CardHeader className="gap-4 border-b sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1.5">
-          <CardTitle className="text-2xl font-medium">Homepage Product Sections</CardTitle>
+          <CardTitle className="text-2xl font-medium">Homepage product sections</CardTitle>
           <CardDescription>
-            Configure the system sections or add custom product sections to the homepage.
+            Select a section from the rail, then configure and preview it in the workspace.
           </CardDescription>
         </div>
         <Button
@@ -79,241 +84,90 @@ export function HomepageProductSectionsSection({
           Add section
         </Button>
       </CardHeader>
-      <CardContent>
-        <div className="space-y-4">
-          {sections.map((section, index) => {
-            const isCustom = section.fallback_strategy === 'NONE';
-            const titlePath = `homepage_product_sections.${index}.title` as const;
-            const limitPath = `homepage_product_sections.${index}.product_limit` as const;
-            const activePath = `homepage_product_sections.${index}.is_active` as const;
-            const productIdsPath = `homepage_product_sections.${index}.pinned_product_ids` as const;
-            const modePath = `homepage_product_sections.${index}.selection_mode` as const;
-            const categoryPath = `homepage_product_sections.${index}.category_id` as const;
-            const categorySortPath = `homepage_product_sections.${index}.category_sort` as const;
-            const descendantsPath =
-              `homepage_product_sections.${index}.include_descendants` as const;
 
-            return (
-              <fieldset
-                key={section.id}
-                disabled={disabled}
-                className="grid gap-5 rounded-xl border border-border bg-muted/20 p-4 disabled:opacity-60 lg:grid-cols-[minmax(15rem,0.8fr)_minmax(0,1.8fr)]"
-              >
-                <input type="hidden" {...form.register(`homepage_product_sections.${index}.id`)} />
-                <input
-                  type="hidden"
-                  {...form.register(`homepage_product_sections.${index}.fallback_strategy`)}
-                />
+      <CardContent className="p-0">
+        <div className="min-h-144">
+          <div className="border-b bg-muted/10 p-2.5">
+            <div className="mb-1.5 flex items-center justify-between px-0.5">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Section order
+              </p>
+              <Badge variant="secondary" className="h-5 px-2 text-[10px] tabular-nums">
+                {sections.length}/12
+              </Badge>
+            </div>
+            <div
+              role="tablist"
+              aria-label="Homepage product sections"
+              className="flex snap-x gap-1.5 overflow-x-auto pb-0.5"
+            >
+              {sections.map((section, index) => {
+                const selected = index === activeIndex;
+                const isCustom = section.fallback_strategy === 'NONE';
 
-                <div>
-                  <div className="mb-5 flex items-start justify-between gap-3">
-                    <div className="space-y-1">
-                      <Badge variant="outline" className="gap-1.5 font-normal">
-                        {isCustom ? (
-                          <FolderTree className="h-3 w-3" />
-                        ) : (
-                          <LockKeyhole className="h-3 w-3" />
-                        )}
-                        {isCustom ? 'Custom section' : 'System section'}
-                      </Badge>
-                      <p className="text-xs text-muted-foreground">
-                        {section.fallback_strategy === 'NONE'
-                          ? 'Choose products manually or from a category'
-                          : ALGORITHM_LABELS[section.fallback_strategy]}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="min-w-6 text-center text-xs tabular-nums text-muted-foreground">
-                        {index + 1}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        disabled={index === 0}
-                        onClick={() => move(index, index - 1)}
-                        aria-label={`Move ${section.title} up`}
-                      >
-                        <ArrowUp className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        disabled={index === sections.length - 1}
-                        onClick={() => move(index, index + 1)}
-                        aria-label={`Move ${section.title} down`}
-                      >
-                        <ArrowDown className="h-4 w-4" />
-                      </Button>
-                      {section.is_active ? (
-                        <Eye className="h-4 w-4 text-emerald-600" aria-label="Visible" />
-                      ) : (
-                        <EyeOff className="h-4 w-4 text-muted-foreground" aria-label="Hidden" />
-                      )}
-                      {isCustom && (
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-destructive hover:text-destructive"
-                          onClick={() => remove(index)}
-                          aria-label={`Remove ${section.title}`}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    <Field label="Section name" error={fieldError(form, titlePath)}>
-                      <Input maxLength={80} {...form.register(titlePath)} />
-                    </Field>
-
-                    <Field label="Products shown" error={fieldError(form, limitPath)}>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={60}
-                        {...form.register(limitPath, { valueAsNumber: true })}
-                      />
-                    </Field>
-
-                    <Controller
-                      control={form.control}
-                      name={modePath}
-                      render={({ field }) => (
-                        <Field label="Product source">
-                          <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {!isCustom && (
-                                <SelectItem value="DEFAULT_ALGORITHM">Default algorithm</SelectItem>
-                              )}
-                              <SelectItem value="MANUAL">Manual selection</SelectItem>
-                              <SelectItem value="CATEGORY">Category products</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </Field>
-                      )}
-                    />
-
-                    <Controller
-                      control={form.control}
-                      name={activePath}
-                      render={({ field }) => (
-                        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2.5 text-sm font-medium">
-                          Show on homepage
-                          <Checkbox
-                            checked={field.value}
-                            onCheckedChange={(value) => field.onChange(Boolean(value))}
-                          />
-                        </label>
-                      )}
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  {section.selection_mode === 'CATEGORY' && (
-                    <div className="space-y-4 rounded-xl border bg-background p-4">
-                      <div className="flex items-start gap-3">
-                        <span className="rounded-lg bg-primary/10 p-2 text-primary">
-                          <FolderTree className="h-4 w-4" />
+                return (
+                  <button
+                    key={section.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-controls="homepage-section-editor"
+                    onClick={() => setSelectedSectionId(section.id)}
+                    className={[
+                      'w-[12.5rem] shrink-0 snap-start rounded-md border px-2.5 py-2 text-left transition-colors sm:w-[13.5rem]',
+                      selected
+                        ? 'border-foreground/50 bg-muted/50 text-foreground'
+                        : 'border-border bg-background hover:border-foreground/50 hover:bg-muted/50',
+                    ].join(' ')}
+                  >
+                    <span className="flex items-center justify-between gap-1.5">
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        <span className="text-[10px] tabular-nums text-muted-foreground">
+                          {String(index + 1).padStart(2, '0')}
                         </span>
-                        <div>
-                          <p className="text-sm font-medium">Automatic category products</p>
-                          <p className="text-xs text-muted-foreground">
-                            The category fills spaces left after manually pinned products.
-                          </p>
-                        </div>
-                      </div>
-
-                      <Controller
-                        control={form.control}
-                        name={categoryPath}
-                        render={({ field }) => (
-                          <Field label="Category" error={fieldError(form, categoryPath)}>
-                            <CategorySelect
-                              value={field.value}
-                              onChange={field.onChange}
-                              placeholder="Select an active category"
-                              disabled={disabled}
-                              activeOnly
-                              aria-invalid={Boolean(fieldError(form, categoryPath))}
-                            />
-                          </Field>
+                        {isCustom ? (
+                          <FolderTree className="h-3 w-3 shrink-0" />
+                        ) : (
+                          <LockKeyhole className="h-3 w-3 shrink-0" />
                         )}
-                      />
+                        <span className="truncate text-xs font-medium">
+                          {section.title || 'Untitled section'}
+                        </span>
+                      </span>
+                      {section.is_active ? (
+                        <Eye className="h-3 w-3 shrink-0 text-emerald-600" />
+                      ) : (
+                        <EyeOff className="h-3 w-3 shrink-0 text-muted-foreground" />
+                      )}
+                    </span>
+                    <span className="mt-1 flex items-center justify-between pl-7 text-[10px] text-muted-foreground">
+                      <span>{SOURCE_LABELS[section.selection_mode]}</span>
+                      <span className="tabular-nums">{section.product_limit} products</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-                      <Controller
-                        control={form.control}
-                        name={categorySortPath}
-                        render={({ field }) => (
-                          <Field label="Product order">
-                            <Select value={field.value} onValueChange={field.onChange}>
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="LATEST">Newest first</SelectItem>
-                                <SelectItem value="MOST_VIEWED">Most viewed first</SelectItem>
-                                <SelectItem value="BEST_SELLERS">Best selling first</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </Field>
-                        )}
-                      />
-
-                      <Controller
-                        control={form.control}
-                        name={descendantsPath}
-                        render={({ field }) => (
-                          <label className="flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3">
-                            <Checkbox
-                              checked={field.value}
-                              onCheckedChange={(value) => field.onChange(Boolean(value))}
-                            />
-                            <span>
-                              <span className="block text-sm font-medium">
-                                Include subcategories
-                              </span>
-                              <span className="block text-xs text-muted-foreground">
-                                Include products assigned to all descendant categories.
-                              </span>
-                            </span>
-                          </label>
-                        )}
-                      />
-                    </div>
-                  )}
-
-                  <Controller
-                    control={form.control}
-                    name={productIdsPath}
-                    render={({ field }) => (
-                      <HomepageSectionProductPreview
-                        selectionMode={section.selection_mode}
-                        fallbackStrategy={section.fallback_strategy}
-                        categoryId={section.category_id}
-                        categorySort={section.category_sort}
-                        includeDescendants={section.include_descendants}
-                        productLimit={section.product_limit}
-                        pinnedProductIds={field.value}
-                        onPinnedProductIdsChange={field.onChange}
-                        disabled={disabled}
-                      />
-                    )}
-                  />
-                </div>
-              </fieldset>
-            );
-          })}
+          <div id="homepage-section-editor" role="tabpanel" className="min-w-0 p-4 lg:p-6">
+            {activeSection ? (
+              <HomepageProductSectionEditor
+                key={activeSection.id}
+                form={form}
+                section={activeSection}
+                index={activeIndex}
+                sectionCount={sections.length}
+                disabled={disabled}
+                onMove={move}
+                onRemove={removeSection}
+              />
+            ) : (
+              <div className="flex min-h-[28rem] items-center justify-center text-sm text-muted-foreground">
+                Add a section to begin configuring the homepage.
+              </div>
+            )}
+          </div>
         </div>
       </CardContent>
     </Card>

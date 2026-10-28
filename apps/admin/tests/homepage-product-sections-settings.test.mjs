@@ -7,8 +7,20 @@ import { fileURLToPath } from 'node:url';
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
 const readRepoFile = (...segments) => readFile(path.join(repoRoot, ...segments), 'utf8');
 
-test('admin edits system homepage sections without exposing their algorithms', async () => {
-  const [schema, form, sectionEditor, api, controller, revalidationRoute] = await Promise.all([
+test('admin edits system homepage sections in a dedicated single-section workspace', async () => {
+  const [
+    schema,
+    storefrontForm,
+    sectionsForm,
+    workspace,
+    sectionEditor,
+    settingsView,
+    unsavedWarning,
+    page,
+    api,
+    controller,
+    revalidationRoute,
+  ] = await Promise.all([
     readRepoFile('apps', 'admin', 'app', 'schema', 'settings.schema.ts'),
     readRepoFile(
       'apps',
@@ -26,7 +38,37 @@ test('admin edits system homepage sections without exposing their algorithms', a
       'views',
       'settings',
       'components',
+      'HomepageSectionsSettingForm.tsx',
+    ),
+    readRepoFile(
+      'apps',
+      'admin',
+      'app',
+      'views',
+      'settings',
+      'components',
       'HomepageProductSectionsSection.tsx',
+    ),
+    readRepoFile(
+      'apps',
+      'admin',
+      'app',
+      'views',
+      'settings',
+      'components',
+      'HomepageProductSectionEditor.tsx',
+    ),
+    readRepoFile('apps', 'admin', 'app', 'views', 'settings', 'HomepageSectionsSettingsView.tsx'),
+    readRepoFile('apps', 'admin', 'app', 'hooks', 'use-unsaved-changes-warning.ts'),
+    readRepoFile(
+      'apps',
+      'admin',
+      'app',
+      '(dashboard)',
+      'settings',
+      'storefront',
+      'homepage-sections',
+      'page.tsx',
     ),
     readRepoFile('apps', 'admin', 'app', 'features', 'settings', 'api', 'settings.api.ts'),
     readRepoFile(
@@ -43,13 +85,32 @@ test('admin edits system homepage sections without exposing their algorithms', a
 
   assert.match(schema, /homepage_product_sections/);
   assert.match(schema, /\.int\(\)\.min\(1\)\.max\(60\)/);
-  assert.match(form, /HomepageProductSectionsSection/);
+  assert.doesNotMatch(storefrontForm, /<HomepageProductSectionsSection/);
+  assert.match(storefrontForm, /href="\/settings\/storefront\/homepage-sections"/);
+  assert.match(sectionsForm, /HomepageProductSectionsSection/);
+  assert.match(sectionsForm, /SettingsSaveBar/);
+  assert.match(sectionsForm, /useUnsavedChangesWarning/);
+  assert.match(workspace, /selectedSectionId/);
+  assert.match(workspace, /HomepageProductSectionEditor/);
+  assert.match(workspace, /Section order/);
+  assert.match(workspace, /role="tablist"/);
+  assert.match(workspace, /overflow-x-auto/);
+  assert.match(workspace, /w-\[12\.5rem\]/);
+  assert.doesNotMatch(workspace, /sticky top-24/);
+  assert.match(workspace, /border-foreground\/50 bg-muted\/50 text-foreground/);
+  assert.doesNotMatch(workspace, /bg-foreground text-background/);
+  assert.match(workspace, /role="tabpanel"/);
+  assert.doesNotMatch(workspace, /lg:grid-cols-\[17rem/);
   assert.match(sectionEditor, /Section name/);
   assert.match(sectionEditor, /Products shown/);
   assert.match(sectionEditor, /Show on homepage/);
   assert.match(sectionEditor, /System section/);
   assert.doesNotMatch(sectionEditor, /name=.*fallback_strategy/);
   assert.doesNotMatch(sectionEditor, /Delete/);
+  assert.match(settingsView, /homepage_product_sections: data\.homepage_product_sections/);
+  assert.match(unsavedWarning, /beforeunload/);
+  assert.match(unsavedWarning, /You have unsaved changes/);
+  assert.match(page, /HomepageSectionsSettingsView/);
   assert.match(api, /settings\/storefront\/homepage/);
   assert.match(controller, /@Roles\(\[user_role\.ADMIN\]\)/);
   assert.match(revalidationRoute, /revalidateTag\('storefront-setting'\)/);

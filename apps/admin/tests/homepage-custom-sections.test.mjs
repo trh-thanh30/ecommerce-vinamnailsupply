@@ -8,7 +8,7 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../
 const readRepoFile = (...segments) => readFile(path.join(repoRoot, ...segments), 'utf8');
 
 test('admin can add, configure, save, and remove custom homepage sections', async () => {
-  const [schema, editor, view, api] = await Promise.all([
+  const [schema, workspace, editor, view, api] = await Promise.all([
     readRepoFile('apps', 'admin', 'app', 'schema', 'settings.schema.ts'),
     readRepoFile(
       'apps',
@@ -19,18 +19,27 @@ test('admin can add, configure, save, and remove custom homepage sections', asyn
       'components',
       'HomepageProductSectionsSection.tsx',
     ),
-    readRepoFile('apps', 'admin', 'app', 'views', 'settings', 'StorefrontSettingsView.tsx'),
+    readRepoFile(
+      'apps',
+      'admin',
+      'app',
+      'views',
+      'settings',
+      'components',
+      'HomepageProductSectionEditor.tsx',
+    ),
+    readRepoFile('apps', 'admin', 'app', 'views', 'settings', 'HomepageSectionsSettingsView.tsx'),
     readRepoFile('apps', 'admin', 'app', 'features', 'settings', 'api', 'settings.api.ts'),
   ]);
 
   assert.match(schema, /'BEST_SELLERS', 'NONE'/);
   assert.match(schema, /maximum of 12 homepage sections/);
-  assert.match(editor, /Add section/);
-  assert.match(editor, /fallback_strategy: 'NONE'/);
+  assert.match(workspace, /Add section/);
+  assert.match(workspace, /fallback_strategy: 'NONE'/);
   assert.match(editor, /Custom section/);
-  assert.match(editor, /remove\(index\)/);
-  assert.match(editor, /move\(index, index - 1\)/);
-  assert.match(editor, /move\(index, index \+ 1\)/);
+  assert.match(workspace, /remove\(index\)/);
+  assert.match(editor, /onMove\(index, index - 1\)/);
+  assert.match(editor, /onMove\(index, index \+ 1\)/);
   assert.match(view, /saveStorefrontHomepage\.mutateAsync/);
   assert.match(api, /saveStorefrontHomepage/);
   assert.match(api, /settings\/storefront\/homepage/);

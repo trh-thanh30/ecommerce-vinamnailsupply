@@ -2,7 +2,7 @@
 
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
 import { useCategoryTree } from '@/app/features/categories/hooks/use-categories';
-import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
+import { type StorefrontGeneralSettingFormValues } from '@/app/schema/settings.schema';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { type UseFormReturn } from 'react-hook-form';
 import { HeaderNavbarPreview } from './HeaderNavbarPreview';
@@ -10,7 +10,7 @@ import { Field } from './StorefrontFormField';
 import { fieldError } from './storefront-setting-form.utils';
 
 interface StorefrontHeaderSectionProps {
-  form: UseFormReturn<StorefrontSettingFormValues>;
+  form: UseFormReturn<StorefrontGeneralSettingFormValues>;
   disabled: boolean;
 }
 

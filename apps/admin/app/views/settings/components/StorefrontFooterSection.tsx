@@ -1,6 +1,6 @@
 'use client';
 
-import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
+import { type StorefrontGeneralSettingFormValues } from '@/app/schema/settings.schema';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
@@ -11,7 +11,7 @@ import { Field, Textarea } from './StorefrontFormField';
 import { SOCIAL_PLATFORMS, fieldError } from './storefront-setting-form.utils';
 
 interface StorefrontFooterSectionProps {
-  form: UseFormReturn<StorefrontSettingFormValues>;
+  form: UseFormReturn<StorefrontGeneralSettingFormValues>;
   disabled: boolean;
 }
 

@@ -210,3 +210,11 @@ export const storefrontSettingSchema = z.object({
 });
 
 export type StorefrontSettingFormValues = z.infer<typeof storefrontSettingSchema>;
+export const homepageSectionsSettingSchema = storefrontSettingSchema.pick({
+  homepage_product_sections: true,
+});
+export const storefrontGeneralSettingSchema = storefrontSettingSchema.omit({
+  homepage_product_sections: true,
+});
+export type HomepageSectionsSettingFormValues = z.infer<typeof homepageSectionsSettingSchema>;
+export type StorefrontGeneralSettingFormValues = z.infer<typeof storefrontGeneralSettingSchema>;
