@@ -2,6 +2,17 @@
 
 import { CategorySelect } from '@/app/features/categories/components/CategorySelect';
 import { type HomepageSectionsSettingFormValues } from '@/app/schema/settings.schema';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@repo/ui/alert-dialog';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
@@ -110,16 +121,39 @@ export function HomepageProductSectionEditor({
                   <ArrowDown className="h-4 w-4" />
                 </Button>
                 {isCustom && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => onRemove(index)}
-                    aria-label={`Remove ${section.title}`}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="text-destructive hover:text-destructive"
+                        disabled={disabled}
+                        aria-label={`Remove ${section.title}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Delete this section?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Remove “{section.title || 'Untitled section'}” from the homepage? This
+                          change takes effect after you save sections. Products will not be deleted.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          disabled={disabled}
+                          className="bg-destructive text-white hover:bg-destructive/90"
+                          onClick={() => onRemove(index)}
+                        >
+                          Delete section
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 )}
               </div>
             }

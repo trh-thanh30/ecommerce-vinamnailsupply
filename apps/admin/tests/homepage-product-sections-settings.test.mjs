@@ -111,7 +111,9 @@ test('admin edits system homepage sections in a dedicated single-section workspa
   assert.match(sectionEditor, /SelectTrigger className="h-10 w-full"/);
   assert.doesNotMatch(sectionEditor, /0\.65fr/);
   assert.doesNotMatch(sectionEditor, /name=.*fallback_strategy/);
-  assert.doesNotMatch(sectionEditor, /Delete/);
+  assert.match(sectionEditor, /isCustom && \(\s*<AlertDialog>/);
+  assert.match(sectionEditor, /<AlertDialogCancel>Cancel<\/AlertDialogCancel>/);
+  assert.match(sectionEditor, /<AlertDialogAction[\s\S]*?onClick=\{\(\) => onRemove\(index\)\}/);
   assert.match(settingsView, /homepage_product_sections: data\.homepage_product_sections/);
   assert.match(unsavedWarning, /beforeunload/);
   assert.match(unsavedWarning, /You have unsaved changes/);
