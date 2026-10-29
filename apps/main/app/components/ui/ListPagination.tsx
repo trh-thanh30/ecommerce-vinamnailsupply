@@ -14,6 +14,8 @@ type ListPaginationProps = {
   currentPage: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  scrollBehavior?: ScrollBehavior;
+  scrollOnClick?: boolean;
   scrollTargetId?: string;
 };
 
@@ -22,6 +24,8 @@ function renderPageItems(
   totalPages: number,
   onPageChange: (page: number) => void,
   scrollTargetId?: string,
+  scrollBehavior?: ScrollBehavior,
+  scrollOnClick?: boolean,
 ) {
   const items = [];
 
@@ -32,6 +36,8 @@ function renderPageItems(
           <PaginationLink
             onClick={() => onPageChange(i)}
             isActive={currentPage === i}
+            scrollBehavior={scrollBehavior}
+            scrollOnClick={scrollOnClick}
             scrollTargetId={scrollTargetId}
           >
             {i}
@@ -54,6 +60,8 @@ export default function ListPagination({
   currentPage,
   totalPages,
   onPageChange,
+  scrollBehavior = 'smooth',
+  scrollOnClick = true,
   scrollTargetId,
 }: ListPaginationProps) {
   if (totalPages <= 1) {
@@ -71,17 +79,28 @@ export default function ListPagination({
             <PaginationPrevious
               onClick={() => onPageChange(Math.max(1, currentPage - 1))}
               disabled={currentPage === 1}
+              scrollBehavior={scrollBehavior}
+              scrollOnClick={scrollOnClick}
               scrollTargetId={scrollTargetId}
               className={currentPage === 1 ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'}
             />
           </PaginationItem>
 
-          {renderPageItems(currentPage, totalPages, onPageChange, scrollTargetId)}
+          {renderPageItems(
+            currentPage,
+            totalPages,
+            onPageChange,
+            scrollTargetId,
+            scrollBehavior,
+            scrollOnClick,
+          )}
 
           <PaginationItem>
             <PaginationNext
               onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
               disabled={currentPage === totalPages}
+              scrollBehavior={scrollBehavior}
+              scrollOnClick={scrollOnClick}
               scrollTargetId={scrollTargetId}
               className={
                 currentPage === totalPages ? 'opacity-30 cursor-not-allowed' : 'cursor-pointer'

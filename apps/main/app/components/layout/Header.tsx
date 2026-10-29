@@ -18,7 +18,7 @@ export default function Header({
     <header
       className={`relative z-50 transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
         isScrolled
-          ? 'h-24 xl:h-18 bg-white/95 backdrop-blur-md shadow-xs border-b border-[#f2ede8]'
+          ? 'h-24 xl:h-18 bg-white/95 backdrop-blur-md shadow-sm shadow-primary-50'
           : 'h-24 bg-white border-b border-[#f2ede8]'
       }`}
     >
@@ -30,13 +30,7 @@ export default function Header({
             <SearchBar variant="icon" />
           </div>
 
-          <div
-            className={`flex items-center justify-center transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
-              isScrolled
-                ? 'scale-100 xl:scale-75 origin-center xl:origin-left'
-                : 'scale-100 origin-center xl:origin-left'
-            }`}
-          >
+          <div className="flex scale-100 origin-center items-center justify-center xl:origin-left">
             <LogoHeader />
           </div>
 

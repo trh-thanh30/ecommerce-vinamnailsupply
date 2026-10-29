@@ -1,5 +1,5 @@
 'use client';
-import FormWholesale from '@/app/(shop)/product-category/components/FormWholesale';
+import FormWholesale from '@/app/components/wholesale/FormWholesale';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import StarRating from '@/app/components/ui/StarRating';

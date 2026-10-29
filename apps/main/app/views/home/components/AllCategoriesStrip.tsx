@@ -71,75 +71,76 @@ export default function AllCategoriesStrip() {
         icon={Tags}
         actionHref="/product-category"
         actionLabel="View all"
+        controls={
+          <div className="flex items-center gap-1 sm:hidden">
+            <button
+              type="button"
+              aria-label="Previous categories"
+              onClick={() => scrollCategories('left')}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-primary-100 text-primary-400 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-500"
+            >
+              <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
+            </button>
+            <button
+              type="button"
+              aria-label="Next categories"
+              onClick={() => scrollCategories('right')}
+              className="flex h-7 w-7 items-center justify-center rounded-full border border-primary-100 text-primary-400 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-500"
+            >
+              <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
+            </button>
+          </div>
+        }
         spacing="none"
       />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="relative">
-          <button
-            type="button"
-            aria-label="Previous categories"
-            onClick={() => scrollCategories('left')}
-            className="absolute left-0 top-1/2 z-10 -translate-x-1/2 -translate-y-1/2 text-primary-400 transition hover:text-primary-500 sm:hidden"
+        <div
+          ref={scrollContainerRef}
+          className="custom-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-6 lg:gap-4"
+        >
+          <Link
+            href="/product-category"
+            className="group flex min-h-63 w-[calc((100%_-_0.75rem)/2)] shrink-0 snap-start flex-col items-center justify-center rounded-md border border-primary-100 shadow-sm shadow-primary-50  px-4 text-center  transition hover:-translate-y-0.5 hover:border-primary-200 hover:bg-primary-50 sm:hidden"
           >
-            <ChevronLeft className="h-8 w-8" strokeWidth={2.5} />
-          </button>
-          <button
-            type="button"
-            aria-label="Next categories"
-            onClick={() => scrollCategories('right')}
-            className="absolute right-0 top-1/2 z-10 translate-x-1/2 -translate-y-1/2 text-primary-400 transition hover:text-primary-500 sm:hidden"
-          >
-            <ChevronRight className="h-8 w-8" strokeWidth={2.5} />
-          </button>
+            <span className="flex h-12 w-12 items-center justify-center rounded-full border border-primary-100 bg-white text-primary-400">
+              <Tags className="h-5 w-5" />
+            </span>
+            <span className="mt-4 text-sm font-medium uppercase text-primary-400">View All</span>
+            <span className="mt-1 text-xs uppercase text-primary-400/70">Categories</span>
+          </Link>
 
-          <div
-            ref={scrollContainerRef}
-            className="custom-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto px-2 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6 lg:gap-4"
-          >
-            <Link
-              href="/product-category"
-              className="group flex min-h-63 w-[calc((100%-1.25rem)/2)] shrink-0 snap-start flex-col items-center justify-center rounded-md border border-primary-100 bg-primary-50/40 px-4 text-center shadow-[0_1px_4px_rgba(24,24,27,0.08)] transition hover:-translate-y-0.5 hover:border-primary-200 hover:bg-primary-50 sm:hidden"
-            >
-              <span className="flex h-12 w-12 items-center justify-center rounded-full border border-primary-100 bg-white text-primary-400">
-                <Tags className="h-5 w-5" />
-              </span>
-              <span className="mt-4 text-sm font-medium uppercase text-primary-400">View All</span>
-              <span className="mt-1 text-xs uppercase text-primary-400/70">Categories</span>
-            </Link>
+          {categoryCards.map((category) => {
+            const imageUrl =
+              category.thumbnail_url || category.image_url || '/images/vinam-no-image-card.svg';
+            const productCount = formatProductCount(category._count?.products);
+            const isPlaceholderImage = !category.thumbnail_url && !category.image_url;
 
-            {categoryCards.map((category) => {
-              const imageUrl =
-                category.thumbnail_url || category.image_url || '/images/vinam-no-image-card.svg';
-              const productCount = formatProductCount(category._count?.products);
-              const isPlaceholderImage = !category.thumbnail_url && !category.image_url;
-
-              return (
-                <Link
-                  key={category.id}
-                  href={`/product-category/${category.slug}`}
-                  className="group flex min-h-63 w-[calc((100%-1.25rem)/2)] shrink-0 snap-start flex-col overflow-hidden rounded-md border border-zinc-100 bg-white shadow-[0_1px_4px_rgba(24,24,27,0.08)] transition hover:-translate-y-0.5 hover:border-zinc-200 hover:shadow-md sm:min-h-64 sm:w-auto sm:shrink md:min-h-72"
-                >
-                  <div className="relative flex-1 bg-white">
-                    <Image
-                      src={imageUrl}
-                      alt={category.name}
-                      fill
-                      sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
-                      className={`transition duration-700 group-hover:scale-105 ${
-                        isPlaceholderImage ? 'object-cover' : 'object-contain p-2'
-                      }`}
-                    />
-                  </div>
-                  <div className="px-4 pb-6 pt-2 text-center">
-                    <p className="line-clamp-2 text-sm font-medium uppercase text-zinc-900 transition group-hover:text-primary-400">
-                      {category.name}
-                    </p>
-                    <p className="mt-1 text-xs uppercase text-zinc-600">{productCount}</p>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
+            return (
+              <Link
+                key={category.id}
+                href={`/product-category/${category.slug}`}
+                className="group flex min-h-63 w-[calc((100%_-_0.75rem)/2)] shrink-0 snap-start flex-col overflow-hidden rounded-md border border-primary-100 bg-white shadow-sm shadow-primary-50 transition hover:-translate-y-0.5 hover:border-primary-200  sm:min-h-64 sm:w-auto sm:shrink md:min-h-72"
+              >
+                <div className="relative flex-1 bg-white">
+                  <Image
+                    src={imageUrl}
+                    alt={category.name}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 16vw"
+                    className={`transition duration-700 group-hover:scale-105 ${
+                      isPlaceholderImage ? 'object-cover' : 'object-contain p-2'
+                    }`}
+                  />
+                </div>
+                <div className="flex h-20 shrink-0 flex-col items-center justify-center border-t border-primary-100 px-4 py-2 text-center">
+                  <p className="line-clamp-2 flex min-h-10 items-center justify-center text-sm font-medium uppercase leading-5 text-gray-800 transition group-hover:text-primary-500">
+                    {category.name}
+                  </p>
+                  <p className="mt-1 text-xs font-medium uppercase text-gray-400">{productCount}</p>
+                </div>
+              </Link>
+            );
+          })}
         </div>
       </div>
     </section>

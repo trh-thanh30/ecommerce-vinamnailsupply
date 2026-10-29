@@ -17,6 +17,7 @@ import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useBrandBySlug, useBrands } from '@/app/hooks/useBrand';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import { useProducts } from '@/app/hooks/useProduct';
+import { useTopLoaderOnFetch } from '@/app/hooks/useTopLoaderOnFetch';
 import { cn, getGridClasses } from '@/lib/utils';
 import BrandNavigator from './components/BrandNavigator';
 
@@ -95,6 +96,8 @@ export default function BrandView({ slug }: { slug: string }) {
     },
     { enabled: !!brandData?.id && !isBrandError },
   );
+
+  useTopLoaderOnFetch(isFetching);
 
   const currentProducts = productsData?.data || [];
   const totalItems = productsData?.pagination.total || 0;

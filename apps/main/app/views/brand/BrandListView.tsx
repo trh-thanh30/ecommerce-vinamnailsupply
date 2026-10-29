@@ -14,6 +14,7 @@ import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useBrands } from '@/app/hooks/useBrand';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import { useProducts } from '@/app/hooks/useProduct';
+import { useTopLoaderOnFetch } from '@/app/hooks/useTopLoaderOnFetch';
 import { cn, getGridClasses } from '@/lib/utils';
 import BrandNavigator from './components/BrandNavigator';
 
@@ -85,6 +86,8 @@ export default function BrandListView() {
     min_base_price: advancedFilters.minPrice ?? undefined,
     max_base_price: advancedFilters.maxPrice ?? undefined,
   });
+
+  useTopLoaderOnFetch(isFetching);
 
   const currentProducts = productsData?.data || [];
   const totalItems = productsData?.pagination.total || 0;
