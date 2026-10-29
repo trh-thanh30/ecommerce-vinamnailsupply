@@ -265,6 +265,23 @@ export class CustomerRepository {
         : {}),
     };
 
+    // Match the displayed name before applying pagination to either counts or rows.
+    const placeholderCustomers = await this.prisma.$queryRaw<{ id: string }[]>`
+      SELECT c.id
+      FROM customer c
+      LEFT JOIN "user" u ON u.id = c.user_id
+      WHERE COALESCE(NULLIF(u.full_name, ''), c.username)
+        ~* ${'^[[:space:]]*guest[[:space:]]*$'}
+    `;
+    const visibleWhere: Prisma.CustomerWhereInput = placeholderCustomers.length
+      ? {
+          AND: [
+            finalWhere,
+            { id: { notIn: placeholderCustomers.map(({ id }) => id) } },
+          ],
+        }
+      : finalWhere;
+
     const normalizedOrderBy = (Array.isArray(orderBy) ? orderBy : [orderBy])
       .filter((item) => item && Object.keys(item).length > 0)
       .map((item: CustomerListOrderBy) => {
@@ -289,20 +306,24 @@ export class CustomerRepository {
 
     const priorityBuckets: Prisma.CustomerWhereInput[] = [
       {
-        AND: [finalWhere, { user: { is_verified: true } }],
+        AND: [visibleWhere, { user: { is_verified: true } }],
       },
       {
         AND: [
-          finalWhere,
+          visibleWhere,
           { user_id: { not: null } },
           { user: { is_verified: false } },
         ],
       },
       {
-        AND: [finalWhere, { user_id: null }, guestHasProfileInfoWhere],
+        AND: [visibleWhere, { user_id: null }, guestHasProfileInfoWhere],
       },
       {
-        AND: [finalWhere, { user_id: null }, { NOT: guestHasProfileInfoWhere }],
+        AND: [
+          visibleWhere,
+          { user_id: null },
+          { NOT: guestHasProfileInfoWhere },
+        ],
       },
     ];
 
