@@ -1,4 +1,4 @@
-import { User } from '@/app/(shop)/store/useAuthStore';
+import type { User } from '@/app/(shop)/store/useAuthStore';
 import { useStorefrontSetting } from '@/app/hooks/useStorefrontSetting';
 import { useCreateWholesaleApplication } from '@/app/hooks/useWholesaleApplication';
 import {
@@ -108,7 +108,7 @@ export default function FormWholesale({
   const isSubmitting = createWholesaleApplication.isPending;
   return (
     <Dialog open={showWholesaleModal} onOpenChange={setShowWholesaleModal}>
-      <DialogContent className="w-full max-w-full sm:max-w-xl h-full sm:h-auto max-h-screen sm:max-h-[90vh] p-6 rounded-none border-0 sm:border border-zinc-200 bg-white shadow-2xl overflow-y-auto">
+      <DialogContent className="w-full max-w-full sm:max-w-2xl h-full sm:h-auto max-h-screen sm:max-h-[90vh] p-6 rounded-none border-0 sm:border border-zinc-200 bg-white shadow-2xl overflow-y-auto">
         <DialogHeader className="flex flex-col items-center text-center space-y-3 pb-2">
           <div className="w-12 h-12 rounded-full bg-primary-50 flex items-center justify-center text-primary-400 border border-primary-100/30">
             <HelpCircle className="w-5 h-5" />

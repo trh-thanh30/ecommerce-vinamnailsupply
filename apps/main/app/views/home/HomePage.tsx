@@ -9,6 +9,7 @@ import HeroBanner from '@/app/views/home/components/HeroBanner';
 import { HomeSectionGroup } from '@/app/views/home/components/HomeSection';
 import HomepageProductSectionSlot from '@/app/views/home/components/HomepageProductSectionSlot';
 import MiniHero from '@/app/views/home/components/MiniHero';
+import WholesaleSalonCta from '@/app/views/home/components/WholesaleSalonCta';
 import type { StorefrontHomepageData } from '@repo/shared';
 
 // ─── Page ────────────────────────────────────────────────────────────────────
@@ -61,12 +62,12 @@ export default function HomePage({
           />
         )}
 
-        {/* 7 ─ Mini hero banners */}
+        {/* 8 ─ Mini hero banners */}
         <DeferredHomeSection fallback={<div className="min-h-55" />}>
           <MiniHero initialStorefrontSetting={storefrontSetting} />
         </DeferredHomeSection>
 
-        {/* 8 ─ Remaining configured product sections */}
+        {/* 9 ─ Remaining configured product sections */}
         {visibleProductSections.slice(2).map(({ section, products }) => (
           <HomepageProductSectionSlot
             key={section.id}
@@ -75,6 +76,8 @@ export default function HomePage({
             isLoading={isProductSectionLoading}
           />
         ))}
+        {/* 7 ─ Salon wholesale CTA */}
+        <WholesaleSalonCta />
       </HomeSectionGroup>
     </main>
   );
