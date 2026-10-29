@@ -4,7 +4,7 @@ import { summarizePayments } from '@repo/shared/core';
 import { NotFoundError } from 'app/common/response';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { ConfirmAdminOrderDto } from '../dto/confirm-admin-order.dto';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import {
   assertCanUpdateOrderStatus,
   assertPaymentReadyForFulfillment,

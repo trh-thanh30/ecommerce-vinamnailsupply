@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
-import { TaxCategoryRepository } from './repository/tax-category.repository';
+import { TaxCategoryRepository } from './repositories/tax-category.repository';
 import { TaxCategoryController } from './tax-category.controller';
 import { TaxCategoryService } from './tax-category.service';
 import { AssertActiveTaxCategoryUseCase } from './use-cases/assert-active-tax-category.use-case';

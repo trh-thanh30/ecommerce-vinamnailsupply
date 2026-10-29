@@ -1,3 +1,5 @@
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import {
@@ -10,7 +12,7 @@ import { IssueList } from '@/app/views/products/components/IssueList';
 import { ImportMappingPanel, MappingPanel } from '@/app/views/products/components/MappingPanel';
 import { formatImportStatus, statusVariant } from '@/app/views/products/utils';
 import { ApiError, formatGBP, useDropdown, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
 import {
@@ -21,7 +23,7 @@ import {
   DialogTitle,
 } from '@repo/ui/dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { UseMutationResult } from '@tanstack/react-query';
 import { CheckCircle2, CheckSquare, ChevronDown, Pencil, RotateCcw, Square } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -252,9 +254,9 @@ export function ImportPreviewTable<TItem extends ImportPreviewItem, TMapping ext
               Open setting mapping
             </Button>
             <Select value={status} onValueChange={handleStatusChange}>
-              <SelectTrigger className="h-10 w-full min-w-36 sm:w-40">
+              <TableFilterSelect className="w-full min-w-36 sm:w-40">
                 <SelectValue />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL">All statuses ({items.length})</SelectItem>
                 <SelectItem value="valid">Valid ({statusCounts.valid})</SelectItem>
@@ -460,7 +462,9 @@ export function PreviewTable({
       {
         header: 'Product',
         className: 'min-w-[220px] font-medium',
-        cell: (item) => item.product.name || 'Unnamed',
+        cell: (item) => (
+          <span className="font-medium text-foreground">{item.product.name || 'Unnamed'}</span>
+        ),
       },
       {
         header: 'SKU',
@@ -491,16 +495,17 @@ export function PreviewTable({
         header: 'Actions',
         className: 'text-right',
         cell: (item) => (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={isReadOnly}
-            onClick={() => onEdit(item)}
-            title="Edit product draft"
-          >
-            <Pencil className="h-4 w-4" />
-          </Button>
+          <DesktopTableActions
+            label="Row actions"
+            actions={[
+              {
+                label: 'Edit product draft',
+                onSelect: () => onEdit(item),
+                icon: <Pencil className="h-4 w-4" />,
+                disabled: isReadOnly,
+              },
+            ]}
+          />
         ),
       },
     ],
@@ -555,19 +560,19 @@ export function PreviewTable({
               </div>
 
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs min-[420px]:grid-cols-4">
-                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
                   <div className="text-muted-foreground">Brand</div>
                   <div className="truncate font-medium">{item.product.brand_name || '-'}</div>
                 </div>
-                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
                   <div className="text-muted-foreground">Category</div>
                   <div className="truncate font-medium">{item.product.category_path || '-'}</div>
                 </div>
-                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
                   <div className="text-muted-foreground">Price</div>
                   <div className="font-medium">{formatImportPrice(item.product.base_price)}</div>
                 </div>
-                <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+                <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
                   <div className="text-muted-foreground">Variants</div>
                   <div className="font-medium">{item.variants.length}</div>
                 </div>
@@ -670,9 +675,9 @@ export function PreviewTable({
               Open setting mapping
             </Button>
             <Select value={status} onValueChange={handleStatusChange}>
-              <SelectTrigger className="h-10 w-full min-w-36 sm:w-40">
+              <TableFilterSelect className="w-full min-w-36 sm:w-40">
                 <SelectValue />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL">All statuses ({session.items.length})</SelectItem>
                 <SelectItem value="valid">Valid ({session.summary.valid_products})</SelectItem>

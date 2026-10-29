@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { BcryptService } from 'app/common/helpers/bcrypt.util';
+import { BcryptService } from 'app/common/utils/bcrypt.util';
 import { BadRequestError, UnauthorizedError } from 'app/common/response';
 import { ChangePasswordDto } from 'app/module/auth/dto/change-password.dto';
 import { UsersService } from 'app/module/user/user.service';

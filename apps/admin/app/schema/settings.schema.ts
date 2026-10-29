@@ -113,9 +113,65 @@ const socialLinkSchema = z.object({
 });
 
 export const storefrontSettingSchema = z.object({
-  home_best_sellers_limit: z.coerce.number().int().min(1).max(60),
-  home_latest_products_limit: z.coerce.number().int().min(1).max(60),
-  home_most_viewed_limit: z.coerce.number().int().min(1).max(60),
+  homepage_product_sections: z
+    .array(
+      z
+        .object({
+          id: z.string().uuid(),
+          title: z.string().trim().min(1, 'Section name is required').max(80, 'Too long'),
+          fallback_strategy: z.enum(['LATEST_PRODUCTS', 'MOST_VIEWED', 'BEST_SELLERS', 'NONE']),
+          selection_mode: z.enum(['DEFAULT_ALGORITHM', 'MANUAL', 'CATEGORY']),
+          category_id: z.string().uuid().nullable(),
+          category_sort: z.enum(['LATEST', 'MOST_VIEWED', 'BEST_SELLERS']),
+          include_descendants: z.boolean(),
+          product_limit: z.coerce.number().int().min(1).max(60),
+          is_active: z.boolean(),
+          pinned_product_ids: z.array(z.string().uuid()).max(60),
+          excluded_product_ids: z.array(z.string().uuid()).max(60),
+        })
+        .superRefine((section, context) => {
+          if (
+            section.fallback_strategy === 'NONE' &&
+            section.selection_mode === 'DEFAULT_ALGORITHM'
+          ) {
+            context.addIssue({
+              code: 'custom',
+              path: ['selection_mode'],
+              message: 'Custom sections require manual or category products',
+            });
+          }
+
+          if (section.selection_mode === 'CATEGORY' && !section.category_id) {
+            context.addIssue({
+              code: 'custom',
+              path: ['category_id'],
+              message: 'Select a category',
+            });
+          }
+
+          if (section.pinned_product_ids.length > section.product_limit) {
+            context.addIssue({
+              code: 'custom',
+              path: ['pinned_product_ids'],
+              message: 'Pinned products cannot exceed the product limit',
+            });
+          }
+
+          if (
+            section.pinned_product_ids.some((productId) =>
+              section.excluded_product_ids.includes(productId),
+            )
+          ) {
+            context.addIssue({
+              code: 'custom',
+              path: ['excluded_product_ids'],
+              message: 'A product cannot be both manual and excluded',
+            });
+          }
+        }),
+    )
+    .min(3, 'All three system sections are required')
+    .max(12, 'A maximum of 12 homepage sections is allowed'),
   header_category_ids: z.array(z.string()),
   hero_banners: z.array(
     z.object({
@@ -167,3 +223,11 @@ export const storefrontSettingSchema = z.object({
 });
 
 export type StorefrontSettingFormValues = z.infer<typeof storefrontSettingSchema>;
+export const homepageSectionsSettingSchema = storefrontSettingSchema.pick({
+  homepage_product_sections: true,
+});
+export const storefrontGeneralSettingSchema = storefrontSettingSchema.omit({
+  homepage_product_sections: true,
+});
+export type HomepageSectionsSettingFormValues = z.infer<typeof homepageSectionsSettingSchema>;
+export type StorefrontGeneralSettingFormValues = z.infer<typeof storefrontGeneralSettingSchema>;

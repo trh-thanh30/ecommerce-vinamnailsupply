@@ -3,8 +3,8 @@ import { type ConfigType } from '@nestjs/config';
 import { User } from '@prisma/client';
 import { cookieConfig } from 'app/config';
 import { NextFunction, Request, Response } from 'express';
-import { AuthTokenService } from 'module/auth/service/auth-token.service';
-import { CustomerService } from 'module/customer/customer.service';
+import { AuthTokenService } from 'module/auth/services/auth-token.service';
+import { CustomerService } from 'module/customer/services/customer.service';
 import { validate as isUuid, v4 as uuidv4 } from 'uuid';
 
 @Injectable()

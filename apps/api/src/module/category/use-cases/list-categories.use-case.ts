@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { CategoryRepository } from '../repository/category.repository';
+import { CategoryRepository } from '../repositories/category.repository';
 
 @Injectable()
 export class ListCategoriesUseCase {

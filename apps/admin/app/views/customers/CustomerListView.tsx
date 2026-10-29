@@ -1,5 +1,8 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
+import { Badge } from '@/app/components/Badge';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -7,15 +10,22 @@ import type { Customer } from '@/app/features/customers/api/customer.api';
 import { useCustomers, useDeleteCustomer } from '@/app/features/customers/hooks/use-customers';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, useToast } from '@repo/shared';
+import { formatDate, STORE_TIME_ZONE, useToast } from '@repo/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { ArrowUpDown, Calendar, Edit, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
+
+const customerCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: STORE_TIME_ZONE,
+});
 
 export function CustomerListView() {
   const {
@@ -58,12 +68,9 @@ export function CustomerListView() {
   const sortSelect = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
       <Select value={customerRole} onValueChange={setCustomerRole}>
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[170px] [&>span]:truncate">
-          <div className="flex min-w-0 items-center gap-2">
-            <UserRound className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <SelectValue placeholder="Customer role" />
-          </div>
-        </SelectTrigger>
+        <TableFilterSelect icon={UserRound} className="w-full sm:w-[170px]">
+          <SelectValue placeholder="Customer role" />
+        </TableFilterSelect>
         <SelectContent>
           <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground">
             All roles
@@ -91,12 +98,9 @@ export function CustomerListView() {
           }
         }}
       >
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[210px] [&>span]:truncate">
-          <div className="flex min-w-0 items-center gap-2">
-            <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <SelectValue placeholder="Sort customers" />
-          </div>
-        </SelectTrigger>
+        <TableFilterSelect icon={ArrowUpDown} className="w-full sm:w-[210px]">
+          <SelectValue placeholder="Sort customers" />
+        </TableFilterSelect>
         <SelectContent>
           <SelectItem value="created_at__desc" className="text-xs font-medium">
             <div className="flex items-center gap-2">
@@ -162,9 +166,11 @@ export function CustomerListView() {
               />
               <AvatarFallback>{fallbackId}</AvatarFallback>
             </Avatar>
-            <div className="flex flex-col">
-              <span className="font-medium">{customer.user?.full_name || customer.username}</span>
-              <span className="text-xs text-muted-foreground">{customer.email}</span>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-foreground">
+                {customer.user?.full_name || customer.username}
+              </span>
+              <span className="text-xs text-foreground/70">{customer.email}</span>
             </div>
           </div>
         );
@@ -173,6 +179,7 @@ export function CustomerListView() {
     {
       header: 'Username',
       accessorKey: 'username',
+      cell: (customer) => <span className="font-medium text-foreground">{customer.username}</span>,
       sortable: true,
     },
     {
@@ -188,16 +195,9 @@ export function CustomerListView() {
         const isVerified = Boolean(customer.user?.is_verified);
 
         return (
-          <span
-            className={cn(
-              'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold',
-              isVerified
-                ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                : 'bg-muted text-muted-foreground',
-            )}
-          >
+          <Badge variant={isVerified ? 'success' : 'secondary'}>
             {isVerified ? 'Verified' : 'Unverified'}
-          </span>
+          </Badge>
         );
       },
     },
@@ -205,7 +205,7 @@ export function CustomerListView() {
       header: 'Tier',
       accessorKey: 'customer_tier',
       cell: (customer) => (
-        <span className="text-xs font-medium uppercase tracking-wide">
+        <span className="text-xs font-normal uppercase tracking-wide">
           {customer.customer_tier || 'MEMBER'}
         </span>
       ),
@@ -215,7 +215,7 @@ export function CustomerListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (customer) => (
-        <span className="text-muted-foreground">
+        <span className="text-foreground/70">
           {formatDate(customer.created_at, { showTime: true })}
         </span>
       ),
@@ -224,44 +224,42 @@ export function CustomerListView() {
       header: 'Actions',
       className: 'text-right',
       cell: (customer) => (
-        <div className="flex items-center justify-end gap-2">
-          <Link href={`/customers/edit/${customer.id}`}>
-            <Button variant="ghost" size="icon" className="hover:cursor-pointer">
-              <Edit className="h-4 w-4" />
-            </Button>
-          </Link>
-
-          <ConfirmDialog
-            title="Delete Customer"
-            description={
-              <>
-                Are you sure you want to delete the customer &quot;
-                <strong>{customer.user?.full_name || customer.username}</strong>
-                &quot;? This action cannot be undone.
-              </>
-            }
-            trigger={
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-destructive hover:text-destructive hover:cursor-pointer"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
-            }
-            onConfirm={() => {
-              deleteCustomer.mutate(customer.id, {
-                onSuccess: () => {
-                  toastSuccess('Customer deleted successfully');
-                },
-                onError: (error) => {
-                  toastError(error.message || 'Failed to delete customer');
-                },
-              });
-            }}
-            confirmText="Delete Customer"
-          />
-        </div>
+        <DesktopTableActions
+          label="Row actions"
+          actions={[
+            {
+              label: 'Edit',
+              href: `/customers/edit/${customer.id}`,
+              icon: <Edit className="h-4 w-4" />,
+            },
+            {
+              label: 'Delete Customer',
+              onSelect: () => {
+                deleteCustomer.mutate(customer.id, {
+                  onSuccess: () => {
+                    toastSuccess('Customer deleted successfully');
+                  },
+                  onError: (error) => {
+                    toastError(error.message || 'Failed to delete customer');
+                  },
+                });
+              },
+              destructive: true,
+              confirm: {
+                title: 'Delete Customer',
+                description: (
+                  <>
+                    Are you sure you want to delete the customer &quot;
+                    <strong>{customer.user?.full_name || customer.username}</strong>
+                    &quot;? This action cannot be undone.
+                  </>
+                ),
+                confirmText: 'Delete Customer',
+              },
+              icon: <Trash2 className="h-4 w-4" />,
+            },
+          ]}
+        />
       ),
     },
   ];
@@ -320,85 +318,72 @@ export function CustomerListView() {
                 'C';
 
               return (
-                <div className="overflow-hidden rounded-xl border bg-background shadow-sm">
-                  <div className="p-4 space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage
-                            src={customer.user?.avatar_url || ''}
-                            alt={customer.user?.full_name || customer.username}
-                          />
-                          <AvatarFallback>{fallbackId}</AvatarFallback>
-                        </Avatar>
-                        <div className="flex flex-col min-w-0">
-                          <span className="font-bold text-base truncate">
-                            {customer.user?.full_name || customer.username}
-                          </span>
-                          <span className="text-xs text-muted-foreground truncate">
-                            {customer.email}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 bg-muted/30 p-3 rounded-lg border border-border/50">
-                      <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                          Username
-                        </span>
-                        <span className="text-sm font-medium mt-0.5 truncate">
-                          {customer.username}
-                        </span>
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                          Customer Tier
-                        </span>
-                        <span className="text-sm font-semibold text-primary mt-0.5">
-                          {customer.customer_tier || 'MEMBER'}
-                        </span>
-                      </div>
-                      <div className="flex flex-col col-span-2">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                          Email Verified
-                        </span>
-                        <span className="mt-0.5 text-sm font-semibold">
-                          {customer.user?.is_verified ? 'Verified' : 'Unverified'}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3 rounded-lg border border-dashed border-border/70 px-3 py-3">
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                          Phone
-                        </span>
-                        <span className="mt-0.5 truncate text-xs font-medium">
-                          {customer.phone || '—'}
-                        </span>
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                          Created
-                        </span>
-                        <span className="mt-0.5 text-xs font-medium">
-                          {formatDate(customer.created_at)}
-                        </span>
-                      </div>
+                <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+                  <div className="flex min-w-0 items-start gap-3 p-3 pb-0">
+                    <Avatar className="h-10 w-10 shrink-0">
+                      <AvatarImage
+                        src={customer.user?.avatar_url || ''}
+                        alt={customer.user?.full_name || customer.username}
+                      />
+                      <AvatarFallback>{fallbackId}</AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold leading-5 text-foreground [overflow-wrap:anywhere]">
+                        {customer.user?.full_name || customer.username}
+                      </p>
+                      <p className="mt-1 text-xs leading-5 text-muted-foreground [overflow-wrap:anywhere]">
+                        {customer.email}
+                      </p>
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-end gap-2 border-t bg-muted/5 px-4 py-2.5">
-                    <Link href={`/customers/edit/${customer.id}`}>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="h-8 px-4 text-xs font-semibold hover:cursor-pointer"
-                      >
+                  <dl className="grid grid-cols-2 gap-3 p-3">
+                    <div className="min-w-0 space-y-1">
+                      <dt className="text-xs text-muted-foreground">Username</dt>
+                      <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                        {customer.username}
+                      </dd>
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <dt className="text-xs text-muted-foreground">Customer tier</dt>
+                      <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                        {customer.customer_tier || 'MEMBER'}
+                      </dd>
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <dt className="text-xs text-muted-foreground">Phone</dt>
+                      <dd className="text-xs font-medium leading-5 text-foreground [overflow-wrap:anywhere]">
+                        {customer.phone || '—'}
+                      </dd>
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <dt className="text-xs text-muted-foreground">Created</dt>
+                      <dd className="text-xs font-medium leading-5 text-foreground">
+                        <time
+                          dateTime={new Date(customer.created_at).toISOString()}
+                          title={formatDate(customer.created_at, { showTime: true })}
+                        >
+                          {customerCreatedDateFormatter.format(new Date(customer.created_at))}
+                        </time>
+                      </dd>
+                    </div>
+                  </dl>
+                  <div className="flex flex-wrap items-center gap-1 border-t border-border/70 px-3 py-2">
+                    <p className="mr-auto inline-flex min-w-0 items-center gap-1.5 text-xs font-normal text-muted-foreground">
+                      <Badge variant={customer.user?.is_verified ? 'success' : 'secondary'}>
+                        {customer.user?.is_verified ? 'Email verified' : 'Email unverified'}
+                      </Badge>
+                    </p>
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="h-10 shrink-0 gap-1.5 px-2"
+                    >
+                      <Link href={`/customers/edit/${customer.id}`}>
+                        <Edit className="h-4 w-4" />
                         Edit
-                      </Button>
-                    </Link>
+                      </Link>
+                    </Button>
                     <ConfirmDialog
                       title="Delete Customer"
                       description={`Are you sure you want to delete "${customer.user?.full_name || customer.username}"?`}
@@ -406,7 +391,8 @@ export function CustomerListView() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-destructive hover:bg-destructive/10 hover:cursor-pointer"
+                          className="h-10 w-10 shrink-0 text-destructive hover:bg-destructive/10"
+                          aria-label={`Delete ${customer.user?.full_name || customer.username}`}
                         >
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -419,7 +405,7 @@ export function CustomerListView() {
                       confirmText="Delete"
                     />
                   </div>
-                </div>
+                </article>
               );
             }}
           />

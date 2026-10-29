@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { NotFoundError } from 'app/common/response';
-import { WishlistRepository } from '../repository/wishlist.repository';
+import { WishlistRepository } from '../repositories/wishlist.repository';
 
 @Injectable()
 export class RemoveAllWishlistUseCase {

@@ -102,7 +102,7 @@ export function StorefrontMiniBannerForm({
         <form onSubmit={handleSubmit} className="space-y-5">
           <div className="space-y-4">
             {items.map((banner, index) => (
-              <div key={banner.id || index} className="rounded-lg border bg-muted/10 p-4">
+              <div key={banner.id || index} className="rounded-lg border bg-background p-4">
                 <div className="mb-4">
                   <p className="text-sm font-semibold">Mini banner {index + 1}</p>
                   <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
@@ -202,7 +202,7 @@ function MiniImageField({
 
   return (
     <div className="grid gap-3 rounded-md border bg-background p-3">
-      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md border bg-muted/20">
+      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-md border bg-surface-subtle">
         {value ? (
           <>
             {isImageLoading && (

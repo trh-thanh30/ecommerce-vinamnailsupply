@@ -14,7 +14,7 @@ import { PaginatedResponse } from 'app/common/response';
 import { CreateAdminNotificationDto } from './dto/create-admin-notification.dto';
 import { ListAdminNotificationsDto } from './dto/list-admin-notifications.dto';
 import { ListNotificationsDto } from './dto/list-notifications.dto';
-import { NotificationService } from './service/notification.service';
+import { NotificationService } from './services/notification.service';
 
 type AuthUser = {
   id: string;

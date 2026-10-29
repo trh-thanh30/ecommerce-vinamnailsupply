@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CouponRepository } from '../repository/coupon.repository';
+import { CouponRepository } from '../repositories/coupon.repository';
 import { GetCouponUseCase } from './get-coupon.use-case';
 
 @Injectable()

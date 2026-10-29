@@ -1,119 +1,16 @@
 'use client';
 
-import { cn } from '@/lib/utils';
+import { cn } from '@repo/ui/lib/utils';
 import { Button } from '@repo/ui/button';
 import { useAtom } from 'jotai';
-import {
-  BanknoteArrowDown,
-  BanknoteArrowUp,
-  Bookmark,
-  Building2,
-  ChevronLeft,
-  ChevronRight,
-  CirclePile,
-  FileText,
-  HandCoins,
-  Image as ImageIcon,
-  LayoutDashboard,
-  MessageSquareText,
-  Package,
-  PackageSearch,
-  Receipt,
-  Settings,
-  ShoppingCart,
-  Tags,
-  TicketPercent,
-  Truck,
-  Upload,
-  Users,
-} from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 import { isSidebarCollapsedAtom, isSidebarMobileOpenAtom } from '../../store/sidebar';
-
-type SidebarItem = {
-  label: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-};
-
-type SidebarGroup = {
-  label: string;
-  items: SidebarItem[];
-};
-
-const sidebarGroups: SidebarGroup[] = [
-  {
-    label: 'Dashboard',
-    items: [{ label: 'Overview', href: '/', icon: LayoutDashboard }],
-  },
-  {
-    label: 'Catalog',
-    items: [
-      { label: 'Products', href: '/products', icon: Package },
-      { label: 'Import products', href: '/products/import', icon: Upload },
-      { label: 'Categories', href: '/categories', icon: Tags },
-      { label: 'Import categories', href: '/categories/import', icon: Upload },
-      { label: 'Brands', href: '/brands', icon: Bookmark },
-      { label: 'Media', href: '/media', icon: ImageIcon },
-    ],
-  },
-  {
-    label: 'Operations',
-    items: [
-      { label: 'Inventory', href: '/inventory', icon: CirclePile },
-      { label: 'Inventory Logs', href: '/inventory-logs', icon: PackageSearch },
-    ],
-  },
-  {
-    label: 'Sales',
-    items: [
-      { label: 'Orders', href: '/orders', icon: BanknoteArrowUp },
-      { label: 'Order refunds', href: '/order-refunds', icon: BanknoteArrowDown },
-      { label: 'Reviews', href: '/reviews', icon: MessageSquareText },
-      { label: 'Review reports', href: '/reviews/reports', icon: FileText },
-      { label: 'Coupons', href: '/coupons', icon: TicketPercent },
-      { label: 'VAT', href: '/vat', icon: Receipt },
-      { label: 'Shipping', href: '/shipping', icon: Truck },
-    ],
-  },
-  {
-    label: 'Customers',
-    items: [
-      { label: 'Customers', href: '/customers', icon: Users },
-      { label: 'Wholesale Applications', href: '/wholesale-applications', icon: Building2 },
-    ],
-  },
-  {
-    label: 'System',
-    items: [
-      { label: 'Profile', href: '/settings/profile', icon: Settings },
-      { label: 'Storefront', href: '/settings/storefront', icon: ShoppingCart },
-      { label: 'Banners', href: '/settings/banner', icon: ImageIcon },
-      { label: 'Loyalty points', href: '/settings/loyalty-points', icon: HandCoins },
-      { label: 'Invoice', href: '/settings/invoice', icon: Receipt },
-    ],
-  },
-];
-
-function doesPathMatch(pathname: string, href: string) {
-  if (
-    href === '/shipping' &&
-    (pathname === '/shipping-fees' || pathname.startsWith('/shipping-fees/'))
-  ) {
-    return true;
-  }
-  return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`);
-}
-
-function getActiveSidebarHref(pathname: string) {
-  return sidebarGroups
-    .flatMap((group) => group.items)
-    .filter((item) => doesPathMatch(pathname, item.href))
-    .sort((a, b) => b.href.length - a.href.length)[0]?.href;
-}
+import { getActiveSidebarHref, sidebarGroups } from './sidebar-navigation';
+import { SidebarNavItem } from './sidebar-nav-item';
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -130,9 +27,7 @@ export function Sidebar() {
     if (!isSidebarMobileOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsSidebarMobileOpen(false);
-      }
+      if (event.key === 'Escape') setIsSidebarMobileOpen(false);
     };
 
     window.addEventListener('keydown', handleKeyDown);
@@ -141,120 +36,78 @@ export function Sidebar() {
 
   return (
     <aside
+      aria-label="Admin sidebar"
       className={cn(
-        'fixed left-0 top-0 z-40 h-dvh max-h-dvh overflow-hidden overscroll-contain border-r bg-background transition-all duration-300 ease-in-out',
-        'w-72 -translate-x-full shadow-xl lg:translate-x-0 lg:shadow-none',
-        isSidebarMobileOpen && 'translate-x-0',
+        'fixed left-0 top-0 z-40 h-dvh max-h-dvh overflow-hidden overscroll-contain border-r border-slate-200 bg-white transition-[width,transform,visibility] duration-300 ease-in-out dark:border-slate-800 dark:bg-slate-950 motion-reduce:transition-none',
+        'invisible w-72 -translate-x-full shadow-xl lg:visible lg:translate-x-0 lg:shadow-none',
+        isSidebarMobileOpen && 'visible translate-x-0',
         isCollapsed ? 'lg:w-20' : 'lg:w-72',
       )}
     >
-      <div className="flex h-full min-h-0 flex-col px-3 py-4">
-        {/* Logo Section */}
-        <div className="relative mb-4 flex items-center justify-between px-2">
-          {!isCompact ? (
-            <Link href="/" className="mx-auto flex items-center justify-center">
-              <div className="relative h-20 w-60">
-                <Image
-                  src="/logo_black.png"
-                  alt="Admin logo"
-                  fill
-                  priority
-                  sizes="400px"
-                  className="object-contain"
-                />
-              </div>
-            </Link>
-          ) : (
-            <Link href="/" className="mx-auto flex items-center justify-center">
-              <div className="relative h-10 w-10">
-                <Image
-                  src="/logo_black.png"
-                  alt="Admin logo"
-                  fill
-                  priority
-                  sizes="40px"
-                  className="rounded-md object-contain"
-                />
-              </div>
-            </Link>
+      <div className="flex h-full min-h-0 flex-col">
+        <div
+          className={cn(
+            'flex shrink-0 items-center justify-center px-3',
+            isCompact ? 'h-20' : 'h-28',
           )}
+        >
+          <Link
+            href="/"
+            aria-label="Dashboard"
+            onClick={() => setIsSidebarMobileOpen(false)}
+            className="flex items-center justify-center rounded-md focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/25"
+          >
+            <Image
+              src="/logo_black.png"
+              alt="Admin logo"
+              width={isCompact ? 48 : 96}
+              height={isCompact ? 48 : 96}
+              priority
+              sizes={isCompact ? '48px' : '96px'}
+              className={isCompact ? 'h-12 w-12 object-contain' : 'h-24 w-24 object-contain'}
+            />
+          </Link>
         </div>
 
-        {/* Navigation Section */}
-        <nav className="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain pb-[calc(1rem+env(safe-area-inset-bottom))] pr-1">
-          {sidebarGroups.map((group, groupIndex) => (
-            <section
-              key={group.label}
-              aria-labelledby={`sidebar-${group.label.toLowerCase().replaceAll(' ', '-')}`}
-              className={cn(isCompact && groupIndex > 0 && 'border-t pt-3')}
-            >
+        <nav
+          aria-label="Main navigation"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]"
+        >
+          {sidebarGroups.map((group) => (
+            <section key={group.label} aria-label={group.label} className="space-y-1 pt-4">
               {!isCompact && (
-                <h2
-                  id={`sidebar-${group.label.toLowerCase().replaceAll(' ', '-')}`}
-                  className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground/70"
-                >
-                  {group.label}
-                </h2>
+                <h2 className="px-3 pb-1 text-xs font-medium text-slate-500">{group.label}</h2>
               )}
-
-              <div className="space-y-1">
-                {group.items.map((item) => {
-                  const isActive = item.href === activeHref;
-                  const ItemIcon = item.icon;
-
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      title={isCompact ? item.label : undefined}
-                      aria-current={isActive ? 'page' : undefined}
-                      className={cn(
-                        'group relative flex items-center rounded-lg text-sm font-medium transition-colors',
-                        isCompact ? 'justify-center px-2 py-2.5' : 'gap-3 px-3 py-2',
-                        isActive
-                          ? 'bg-foreground text-background shadow-sm'
-                          : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-                      )}
-                    >
-                      {isActive && (
-                        <span className="absolute -left-3 h-5 w-0.5 rounded-r bg-foreground" />
-                      )}
-                      <ItemIcon
-                        className={cn(
-                          'size-4 shrink-0',
-                          isActive
-                            ? 'text-background'
-                            : 'text-muted-foreground group-hover:text-foreground',
-                        )}
-                      />
-                      {!isCompact && <span className="truncate">{item.label}</span>}
-                    </Link>
-                  );
-                })}
-              </div>
+              {group.items.map((item) => (
+                <SidebarNavItem
+                  key={item.label}
+                  item={item}
+                  activeHref={activeHref}
+                  collapsed={isCompact}
+                  onNavigate={() => setIsSidebarMobileOpen(false)}
+                />
+              ))}
             </section>
           ))}
         </nav>
 
-        {/* Sidebar Collapse Toggle Button */}
-        <div className={cn('mt-4 pt-4 border-t ', isCompact ? 'px-0' : 'px-1')}>
+        <div className="hidden shrink-0 border-t border-slate-200 p-3 dark:border-slate-800 lg:block">
           <Button
             variant="ghost"
-            size="lg"
             onClick={() => setIsCollapsed(!isCollapsed)}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={isCollapsed ? 'Expand sidebar' : undefined}
             className={cn(
-              'hidden w-full items-center gap-3 transition-all duration-200 active:scale-95 lg:flex hover:cursor-pointer',
+              'flex h-9 w-full items-center gap-3 rounded-md text-sm font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-400 dark:hover:bg-slate-900 dark:hover:text-slate-50',
               isCollapsed ? 'justify-center px-0' : 'justify-start px-3',
             )}
           >
             {isCollapsed ? (
-              <ChevronRight className="size-4 text-gray-500 transition-all duration-300 hover:text-gray-800" />
+              <ChevronRight aria-hidden="true" className="h-4 w-4" />
             ) : (
               <>
-                <ChevronLeft className="size-4 text-gray-500 transition-all duration-300" />
-                <span className="truncate text-nowrap text-sm font-medium text-gray-500 transition-all duration-300">
-                  Collapse Sidebar
-                </span>
+                <ChevronLeft aria-hidden="true" className="h-4 w-4" />
+                <span className="truncate">Collapse Sidebar</span>
               </>
             )}
           </Button>

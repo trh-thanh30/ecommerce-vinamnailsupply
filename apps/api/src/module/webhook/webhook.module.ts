@@ -7,7 +7,7 @@ import { LoyaltyModule } from 'app/module/loyalty/loyalty.module';
 import { OrderModule } from 'app/module/order/order.module';
 import { OrderRefundModule } from 'app/module/order-refund/order-refund.module';
 import Stripe from 'stripe';
-import { WebhookRepository } from './repository/webhook.repository';
+import { WebhookRepository } from './repositories/webhook.repository';
 import { FulfillWebhookPaidOrderUseCase } from './use-cases/fulfill-webhook-paid-order.use-case';
 import { HandleCheckoutSessionCompletedUseCase } from './use-cases/handle-checkout-session-completed.use-case';
 import { HandlePaymentFailedUseCase } from './use-cases/handle-payment-failed.use-case';

@@ -248,16 +248,16 @@
     @apply border-border outline-ring/50;
   }
 
-  input:-webkit-autofill,
-  input:-webkit-autofill:hover,
-  input:-webkit-autofill:focus,
-  textarea:-webkit-autofill,
-  textarea:-webkit-autofill:hover,
-  textarea:-webkit-autofill:focus,
-  select:-webkit-autofill,
-  select:-webkit-autofill:hover,
-  select:-webkit-autofill:focus {
-    -webkit-box-shadow: 0 0 0 1000px #fff inset;
+  :is(input, textarea, select):is(:autofill, :-webkit-autofill) {
+    /* Keep Tailwind shadows/focus rings while masking the browser's autofill fill.
+       Important prevents shadow utilities from replacing the white inset layer. */
+    box-shadow:
+      var(--tw-inset-shadow, 0 0 #0000),
+      var(--tw-inset-ring-shadow, 0 0 #0000),
+      var(--tw-ring-offset-shadow, 0 0 #0000),
+      var(--tw-ring-shadow, 0 0 #0000),
+      var(--tw-shadow, 0 0 #0000),
+      inset 0 0 0 1000px #fff !important;
     -webkit-text-fill-color: #18181b;
     caret-color: #18181b;
   }

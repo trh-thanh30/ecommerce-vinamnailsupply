@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { NotificationController } from './notification.controller';
-import { NotificationRepository } from './repository/notification.repository';
-import { NotificationSchedulerService } from './service/notification-scheduler.service';
-import { NotificationService } from './service/notification.service';
+import { NotificationRepository } from './repositories/notification.repository';
+import { NotificationSchedulerService } from './services/notification-scheduler.service';
+import { NotificationService } from './services/notification.service';
 import { CreateAdminNotificationUseCase } from './use-cases/create-admin-notification.use-case';
 import { CreateSystemNotificationUseCase } from './use-cases/create-system-notification.use-case';
 import { GetUserNotificationUseCase } from './use-cases/get-user-notification.use-case';

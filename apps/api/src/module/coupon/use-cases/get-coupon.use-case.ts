@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { CouponRepository } from '../repository/coupon.repository';
+import { CouponRepository } from '../repositories/coupon.repository';
 
 @Injectable()
 export class GetCouponUseCase {

@@ -7,7 +7,7 @@ import {
 } from 'app/common/response';
 import { CreateSystemNotificationUseCase } from 'app/module/notification/use-cases/create-system-notification.use-case';
 import { CreateReviewReportDto } from '../dto/create-review-report.dto';
-import { ReviewReportRepository } from '../repository/review-report.repository';
+import { ReviewReportRepository } from '../repositories/review-report.repository';
 
 @Injectable()
 export class CreateReviewReportUseCase {

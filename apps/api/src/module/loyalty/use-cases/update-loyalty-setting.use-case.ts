@@ -4,7 +4,7 @@ import { UpdateLoyaltySettingDto } from '../dto/loyalty-setting.dto';
 import {
   LoyaltyRepository,
   type LoyaltySettingUpdateData,
-} from '../repository/loyalty.repository';
+} from '../repositories/loyalty.repository';
 
 @Injectable()
 export class UpdateLoyaltySettingUseCase {

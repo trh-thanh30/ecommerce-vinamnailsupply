@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Product, product_status, ProductVariant } from '@prisma/client';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
-import { ProductRepository } from './repository/product.repository';
+import { ProductRepository } from './repositories/product.repository';
 import { CreateProductUseCase } from './use-cases/create-product.use-case';
 import { ExportProductsUseCase } from './use-cases/export-products.use-case';
 import { GetGlobalProductStatsUseCase } from './use-cases/get-global-product-stats.use-case';
@@ -11,6 +11,7 @@ import { GetProductStatsUseCase } from './use-cases/get-product-stats.use-case';
 import { GetProductUseCase } from './use-cases/get-product.use-case';
 import { HardDeleteProductUseCase } from './use-cases/hard-delete-product.use-case';
 import { ListProductsUseCase } from './use-cases/list-products.use-case';
+import { ResolveHomepageProductSectionUseCase } from './use-cases/resolve-homepage-product-section.use-case';
 import { ListProductFeedUseCase } from './use-cases/list-product-feed.use-case';
 import { ListRelatedProductsUseCase } from './use-cases/list-related-products.use-case';
 import {
@@ -42,7 +43,27 @@ export class ProductService {
     private readonly getGlobalProductStatsUseCase: GetGlobalProductStatsUseCase,
     private readonly exportProductsUseCase: ExportProductsUseCase,
     private readonly recordProductViewUseCase: RecordProductViewUseCase,
+    private readonly resolveHomepageProductSectionUseCase: ResolveHomepageProductSectionUseCase,
   ) {}
+
+  findHomepageSectionProducts(
+    section: import('@repo/shared/core').HomepageProductSectionResolutionInput,
+    currentUser?: ProductPricingUser | null,
+  ) {
+    return this.resolveHomepageProductSection(section, currentUser).then(
+      (resolution) => resolution.items.map(({ product }) => product),
+    );
+  }
+
+  resolveHomepageProductSection(
+    section: import('@repo/shared/core').HomepageProductSectionResolutionInput,
+    currentUser?: ProductPricingUser | null,
+  ) {
+    return this.resolveHomepageProductSectionUseCase.execute(
+      section,
+      currentUser,
+    );
+  }
 
   create(
     dto: CreateProductDto,

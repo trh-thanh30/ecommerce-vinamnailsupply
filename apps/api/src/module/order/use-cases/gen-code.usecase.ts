@@ -1,6 +1,6 @@
 import type { Prisma } from '@prisma/client';
 import { Injectable } from '@nestjs/common';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderRepository } from '../repositories/order.repository';
 import type { OrderCodePrefix } from '../utils/order-code-prefix';
 
 export interface IGenerateCodeUseCase {

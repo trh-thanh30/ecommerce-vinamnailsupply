@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ImportIssue } from 'app/common/importing/import.types';
-import { toSlug } from 'common/helpers/string.util';
+import { toSlug } from 'common/utils/string.util';
 import { CategoryImportCatalogRepository } from '../committing/category-import-catalog.repository';
 import { CommitCategoryImportDto } from '../dto/category-import.dto';
 import { CategoryImportSessionRepository } from '../session/category-import-session.repository';

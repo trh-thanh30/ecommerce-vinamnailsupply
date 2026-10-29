@@ -5,7 +5,7 @@ import {
   Prisma,
 } from '@prisma/client';
 import { CreateAdminNotificationDto } from '../dto/create-admin-notification.dto';
-import { NotificationRepository } from '../repository/notification.repository';
+import { NotificationRepository } from '../repositories/notification.repository';
 import {
   buildTargetMetadata,
   normalizeNotificationTarget,

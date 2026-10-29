@@ -1,3 +1,4 @@
+import { Table, TableCell } from '@/app/components/data-table/Table';
 import { cn } from '@repo/ui/lib/utils';
 import {
   Pagination,
@@ -10,7 +11,7 @@ import {
 } from '@repo/ui/pagination';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import * as React from 'react';
 
@@ -153,7 +154,7 @@ export function DataTable<T>({
 
       <div
         className={cn(
-          'relative min-w-0 overflow-x-auto overflow-y-auto rounded-md border md:flex-1 md:min-h-0',
+          'relative min-w-0 overflow-x-auto overflow-y-auto rounded-md border border-slate-200 dark:border-slate-800 md:flex-1 md:min-h-0 md:max-h-144',
           renderMobileCard && 'hidden md:flex',
         )}
       >
@@ -168,7 +169,7 @@ export function DataTable<T>({
         </div>
 
         <Table
-          className="min-w-[980px] border-separate border-spacing-0"
+          className="w-max min-w-full table-auto border-collapse"
           wrapperClassName="overflow-visible"
         >
           <TableHeader className="bg-background">
@@ -177,7 +178,10 @@ export function DataTable<T>({
                 return (
                   <TableHead
                     key={index}
-                    className={cn('sticky top-0 z-10 bg-background shadow-sm', column.className)}
+                    className={cn(
+                      'sticky top-0 z-10 h-11 px-3 text-xs font-medium uppercase bg-background border-b border-slate-200 dark:border-slate-800',
+                      column.className,
+                    )}
                   >
                     <div
                       className={cn(
@@ -208,7 +212,10 @@ export function DataTable<T>({
               Array.from({ length: pageSize }).map((_, i) => (
                 <TableRow key={i}>
                   {columns.map((_, j) => (
-                    <TableCell key={j} className="whitespace-nowrap">
+                    <TableCell
+                      key={j}
+                      className="px-3 py-3 whitespace-nowrap border-b border-slate-200 dark:border-slate-800"
+                    >
                       <Skeleton className="h-6 w-full max-w-37.5" />
                     </TableCell>
                   ))}
@@ -243,7 +250,13 @@ export function DataTable<T>({
                       }}
                     >
                       {columns.map((column, j) => (
-                        <TableCell key={j} className={cn('whitespace-nowrap', column.className)}>
+                        <TableCell
+                          key={j}
+                          className={cn(
+                            'px-3 py-3 whitespace-nowrap border-b border-slate-200 dark:border-slate-800',
+                            column.className,
+                          )}
+                        >
                           {column.cell
                             ? column.cell(item)
                             : (item[column.accessorKey as keyof T] as React.ReactNode)}
@@ -251,7 +264,7 @@ export function DataTable<T>({
                       ))}
                     </TableRow>
                     {isExpanded && renderSubRow && (
-                      <TableRow className="bg-muted/30 hover:bg-muted/30 border-b-0">
+                      <TableRow className="bg-surface-subtle hover:bg-surface-subtle border-b-0">
                         <TableCell colSpan={columns.length} className="p-0 border-b-0">
                           <div className="animate-in slide-in-from-top-2 duration-200">
                             {renderSubRow(item)}

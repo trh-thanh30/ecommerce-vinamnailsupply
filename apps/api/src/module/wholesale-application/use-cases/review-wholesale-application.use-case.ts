@@ -6,7 +6,7 @@ import {
 } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'common/response';
 import { ReviewWholesaleApplicationDto } from '../dto/review-wholesale-application.dto';
-import { WholesaleApplicationRepository } from '../repository/wholesale-application.repository';
+import { WholesaleApplicationRepository } from '../repositories/wholesale-application.repository';
 
 @Injectable()
 export class ReviewWholesaleApplicationUseCase {

@@ -3,28 +3,26 @@
 import ProductCard from '@/app/components/products/ProductCard';
 import ProductGridSkeleton from '@/app/components/products/ProductGridSkeleton';
 import SectionDivider from '@/app/components/ui/SectionDivider';
-import { useProducts } from '@/app/hooks/useProduct';
-import type { StorefrontSetting } from '@repo/shared';
+import type { HomepageProductSection, Product } from '@repo/shared';
+import { resolveHomepageSectionActionHref } from '@/app/views/home/utils/homepage-section-link.utils';
 import { Sparkles } from 'lucide-react';
 import { HomeSection } from './HomeSection';
 
 export default function LatestProductsSection({
-  limit,
+  section,
+  products,
+  isLoading,
 }: {
-  limit: StorefrontSetting['home_latest_products_limit'];
+  section: HomepageProductSection;
+  products?: Product[];
+  isLoading: boolean;
 }) {
-  const { data, isLoading } = useProducts({
-    limit,
-    sort_by: 'created_at',
-    sort: 'desc',
-  });
-
   return (
     <HomeSection>
       <SectionDivider
-        title="LATEST PRODUCTS"
+        title={section.title}
         icon={Sparkles}
-        actionHref="/new-product"
+        actionHref={resolveHomepageSectionActionHref(section, '/new-product')}
         actionLabel="View all"
         spacing="none"
       />
@@ -32,7 +30,7 @@ export default function LatestProductsSection({
         <ProductGridSkeleton gridCols={5} className="mb-0!" />
       ) : (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ProductCard products={data?.data} />
+          <ProductCard products={products} />
         </div>
       )}
     </HomeSection>

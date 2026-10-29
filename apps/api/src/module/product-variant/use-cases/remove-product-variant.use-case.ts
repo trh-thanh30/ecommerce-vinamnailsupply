@@ -3,7 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { ProductVariantRepository } from '../repository/product-variant.repository';
+import { ProductVariantRepository } from '../repositories/product-variant.repository';
 
 @Injectable()
 export class RemoveProductVariantUseCase {

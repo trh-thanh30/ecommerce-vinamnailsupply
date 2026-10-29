@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { CartRepository } from '../repository/cart.repository';
+import { CartRepository } from '../repositories/cart.repository';
 
 @Injectable()
 export class RemoveSelectedItemsUseCase {

@@ -1,42 +1,63 @@
 'use client';
 
 import {
-  storefrontSettingSchema,
-  type StorefrontSettingFormValues,
+  storefrontGeneralSettingSchema,
+  type StorefrontGeneralSettingFormValues,
 } from '@/app/schema/settings.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type StorefrontSetting } from '@repo/shared';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { useUnsavedChangesWarning } from '@/app/hooks/use-unsaved-changes-warning';
+import { SettingsSaveBar } from './SettingsSaveBar';
 import { StorefrontFooterSection } from './StorefrontFooterSection';
 import { StorefrontHeaderSection } from './StorefrontHeaderSection';
-import { getDefaultValues } from './storefront-setting-form.utils';
+import { getStorefrontGeneralDefaultValues } from './storefront-setting-form.utils';
 
 interface StorefrontSettingFormProps {
   setting?: StorefrontSetting;
   isLoading: boolean;
   isPending: boolean;
-  onSubmit: (data: StorefrontSettingFormValues) => void;
+  savedAt?: number;
+  onSubmit: (data: StorefrontGeneralSettingFormValues) => void;
 }
 
 export function StorefrontSettingForm({
   setting,
   isLoading,
   isPending,
+  savedAt,
   onSubmit,
 }: StorefrontSettingFormProps) {
-  const form = useForm<StorefrontSettingFormValues>({
-    resolver: zodResolver(storefrontSettingSchema),
-    defaultValues: getDefaultValues(setting),
+  const form = useForm<StorefrontGeneralSettingFormValues>({
+    resolver: zodResolver(storefrontGeneralSettingSchema),
+    defaultValues: getStorefrontGeneralDefaultValues(setting),
   });
   const disabled = isLoading || isPending;
+  const isDirty = form.formState.isDirty;
+
+  useUnsavedChangesWarning(isDirty);
 
   useEffect(() => {
-    form.reset(getDefaultValues(setting));
+    form.reset(getStorefrontGeneralDefaultValues(setting));
   }, [form, setting]);
 
   return (
-    <form id="storefront-form" onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+    <form
+      id="storefront-form"
+      onSubmit={form.handleSubmit(onSubmit)}
+      className={isDirty || isPending ? 'space-y-6 pb-28' : 'space-y-6'}
+    >
+      <SettingsSaveBar
+        formId="storefront-form"
+        isDirty={isDirty}
+        isPending={isPending}
+        isLoading={isLoading}
+        onDiscard={() => form.reset(getStorefrontGeneralDefaultValues(setting))}
+        saveLabel="Save storefront"
+        savedAt={savedAt}
+      />
+
       <StorefrontHeaderSection form={form} disabled={disabled} />
       <StorefrontFooterSection form={form} disabled={disabled} />
     </form>

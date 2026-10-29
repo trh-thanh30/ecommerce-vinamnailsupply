@@ -1,3 +1,4 @@
+import { Badge } from '@/app/components/Badge';
 import { useAuth } from '@/app/features/auth/hooks/use-auth';
 import { EditInvoiceNumberDialog } from '@/app/features/orders/components/EditInvoiceNumberDialog';
 import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
@@ -45,17 +46,19 @@ export function OrderDetailHeader({
 
   return (
     <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-      <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
-        <Link href="/orders">
-          <Button
-            variant="outline"
-            size="icon"
-            className="shrink-0 rounded-full shadow-sm hover:bg-primary/5"
-          >
+      <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+        <Button
+          asChild
+          variant="ghost"
+          size="sm"
+          className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+        >
+          <Link href="/orders">
             <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </Link>
-        <div className="min-w-0">
+            Back to orders
+          </Link>
+        </Button>
+        <div className="w-full min-w-0">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
             <h1 className="truncate text-2xl font-semibold uppercase tracking-tighter sm:text-3xl">
               Order #{displayNumber}
@@ -83,9 +86,9 @@ export function OrderDetailHeader({
                     Refund status
                   </dt>
                   <dd>
-                    <span className="inline-flex h-6 w-fit items-center whitespace-nowrap rounded-full bg-emerald-50 px-3 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+                    <Badge variant="success" className="w-fit whitespace-nowrap">
                       {order.refund_status.replaceAll('_', ' ')}
-                    </span>
+                    </Badge>
                   </dd>
                 </div>
               ) : null}

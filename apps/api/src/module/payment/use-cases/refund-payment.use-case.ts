@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import Stripe from 'stripe';
-import { PaymentRepository } from '../repository/payment.repository';
+import { PaymentRepository } from '../repositories/payment.repository';
 
 @Injectable()
 export class RefundPaymentUseCase {

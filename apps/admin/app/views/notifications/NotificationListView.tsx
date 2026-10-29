@@ -1,4 +1,6 @@
 'use client';
+import { StatCard } from '@/app/components/stat-card';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -14,10 +16,9 @@ import {
   getNotificationTypeLabel,
 } from '@/app/utils/helper';
 import { formatDate, type Notification } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { BellRing, CalendarClock, Plus, Send } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
@@ -28,7 +29,7 @@ function ScopeBadge({ scope }: { scope: Notification['scope'] }) {
 
 function DeliveryBadge({ status }: { status: Notification['delivery_status'] }) {
   return (
-    <Badge variant={status === 'SENT' ? 'default' : 'secondary'}>
+    <Badge variant={status === 'SENT' ? 'success' : 'secondary'}>
       {getNotificationDeliveryStatusLabel(status)}
     </Badge>
   );
@@ -112,8 +113,8 @@ export function NotificationListView() {
       accessorKey: 'title',
       cell: (notification) => (
         <div className="max-w-80 space-y-1">
-          <p className="truncate text-sm font-semibold">{notification.title}</p>
-          <p className="line-clamp-2 text-xs text-muted-foreground">
+          <p className="truncate text-sm font-medium text-foreground">{notification.title}</p>
+          <p className="line-clamp-2 text-xs text-foreground/70">
             {getNotificationContentText(notification.content)}
           </p>
         </div>
@@ -123,7 +124,7 @@ export function NotificationListView() {
       header: 'Type',
       accessorKey: 'type',
       cell: (notification) => (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-normal text-foreground/70">
           {getNotificationTypeLabel(notification.type)}
         </span>
       ),
@@ -144,7 +145,7 @@ export function NotificationListView() {
       cell: (notification) => (
         <div className="space-y-1">
           <DeliveryBadge status={notification.delivery_status} />
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[11px] text-foreground/70">
             {notification._count?.recipients ?? 0} recipients
           </p>
         </div>
@@ -154,9 +155,9 @@ export function NotificationListView() {
       header: 'Created',
       accessorKey: 'created_at',
       cell: (notification) => (
-        <div className="space-y-1 text-sm">
-          <p className="font-medium">{formatDate(notification.created_at, { showTime: false })}</p>
-          <p className="text-xs text-muted-foreground">
+        <div className="space-y-1 text-xs">
+          <p className="font-normal">{formatDate(notification.created_at, { showTime: false })}</p>
+          <p className="text-xs text-foreground/70">
             {formatDate(notification.created_at, { showTime: true }).split(' ')[1]}
           </p>
         </div>
@@ -171,7 +172,7 @@ export function NotificationListView() {
     );
 
     return (
-      <div className="grid gap-4 border-t bg-muted/20 p-4 md:grid-cols-[1.2fr_0.8fr]">
+      <div className="grid gap-4 border-t bg-surface-subtle p-4 md:grid-cols-[1.2fr_0.8fr]">
         <div className="space-y-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -263,11 +264,11 @@ export function NotificationListView() {
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="rounded-lg bg-muted/40 px-3 py-2">
+          <div className="rounded-lg bg-surface-subtle px-3 py-2">
             <p className="uppercase tracking-[0.18em] text-muted-foreground">Type</p>
             <p className="mt-1 font-semibold">{getNotificationTypeLabel(notification.type)}</p>
           </div>
-          <div className="rounded-lg bg-muted/40 px-3 py-2">
+          <div className="rounded-lg bg-surface-subtle px-3 py-2">
             <p className="uppercase tracking-[0.18em] text-muted-foreground">Recipients</p>
             <p className="mt-1 font-semibold">{notification._count?.recipients ?? 0}</p>
           </div>
@@ -298,38 +299,21 @@ export function NotificationListView() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total</CardTitle>
-            <BellRing className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalItems}</div>
-            <p className="text-xs text-muted-foreground">All notifications</p>
-          </CardContent>
-        </Card>
+        <StatCard
+          title="Total"
+          value={totalItems}
+          icon={BellRing}
+          description="All notifications"
+        />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Sent</CardTitle>
-            <Send className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{sentCount}</div>
-            <p className="text-xs text-muted-foreground">Visible to recipients</p>
-          </CardContent>
-        </Card>
+        <StatCard title="Sent" value={sentCount} icon={Send} description="Visible to recipients" />
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Scheduled</CardTitle>
-            <CalendarClock className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{scheduledCount}</div>
-            <p className="text-xs text-muted-foreground">Waiting to be published</p>
-          </CardContent>
-        </Card>
+        <StatCard
+          title="Scheduled"
+          value={scheduledCount}
+          icon={CalendarClock}
+          description="Waiting to be published"
+        />
       </div>
 
       <DataTableCard
@@ -361,9 +345,9 @@ export function NotificationListView() {
                 }))
               }
             >
-              <SelectTrigger className="w-full sm:w-[160px]">
+              <TableFilterSelect className="w-full sm:w-[160px]">
                 <SelectValue placeholder="Status" />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL">All statuses</SelectItem>
                 <SelectItem value="SENT">Sent</SelectItem>
@@ -380,9 +364,9 @@ export function NotificationListView() {
                 }))
               }
             >
-              <SelectTrigger className="w-full sm:w-[160px]">
+              <TableFilterSelect className="w-full sm:w-[160px]">
                 <SelectValue placeholder="Audience" />
-              </SelectTrigger>
+              </TableFilterSelect>
               <SelectContent>
                 <SelectItem value="ALL_SCOPE">All audiences</SelectItem>
                 <SelectItem value="ALL">All users</SelectItem>

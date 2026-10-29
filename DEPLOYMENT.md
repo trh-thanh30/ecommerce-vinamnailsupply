@@ -243,6 +243,7 @@ Phần đầu file nên có:
 NODE_ENV=production
 TZ=Asia/Ho_Chi_Minh
 COMPOSE_PROJECT_NAME=ecommerce-production
+STOREFRONT_REVALIDATION_SECRET=replace-with-a-random-secret-of-at-least-32-characters
 ```
 
 Các nhóm biến quan trọng:
@@ -253,6 +254,8 @@ Các nhóm biến quan trọng:
 - Routing: storefront, API, admin và asset host.
 - Traefik: container name, network, HTTPS entrypoint và certificate resolver.
 - Auth: JWT secrets, invoice token secret và cookie settings.
+- Cache: `STOREFRONT_REVALIDATION_SECRET` ngẫu nhiên, tối thiểu 32 ký tự và
+  giống nhau trong API/storefront runtime.
 - Email, Stripe và các tích hợp production khác.
 - Grafana, log rotation và backup nếu các tính năng này được sử dụng.
 

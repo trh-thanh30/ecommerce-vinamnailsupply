@@ -91,13 +91,19 @@ export function NotificationFormView() {
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="mx-auto max-w-4xl space-y-6 pb-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/notifications">
-            <Button variant="outline" size="icon" className="h-8 w-8" type="button">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+          >
+            <Link href="/notifications">
               <ChevronLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <div>
+              Back to notifications
+            </Link>
+          </Button>
+          <div className="w-full min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight">Create Notification</h1>
             <p className="text-sm text-muted-foreground">
               Compose a message for all users, selected roles, or a custom user list.

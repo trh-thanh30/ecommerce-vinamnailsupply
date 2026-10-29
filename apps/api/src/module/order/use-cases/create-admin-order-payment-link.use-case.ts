@@ -5,7 +5,7 @@ import { BadRequestError, NotFoundError } from 'app/common/response';
 import { stripeConfig } from 'app/config';
 import { PAYMENT_LINK_REGENERATE_COOLDOWN_MS } from '@repo/shared/core';
 import Stripe from 'stripe';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 type PaymentLinkOrder = NonNullable<
   Awaited<ReturnType<OrderAdminRepository['findForPaymentLink']>>

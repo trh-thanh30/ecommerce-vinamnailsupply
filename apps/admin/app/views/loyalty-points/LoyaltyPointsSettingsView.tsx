@@ -1,6 +1,7 @@
 'use client';
 
 import { DataTable, type Column } from '@/app/components/data-table/data-table';
+import { TableSearch } from '@/app/components/data-table/table-filters';
 import type { Customer } from '@/app/features/customers/api/customer.api';
 import {
   useLoyaltyEligibleCustomers,
@@ -19,16 +20,7 @@ import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import {
-  Clock,
-  Coins,
-  ReceiptText,
-  RotateCcw,
-  Save,
-  Search,
-  ShieldCheck,
-  Users,
-} from 'lucide-react';
+import { Clock, Coins, ReceiptText, RotateCcw, Save, ShieldCheck, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 type ExpirationMode = 'NEVER' | 'AFTER_DAYS' | 'END_OF_YEAR';
@@ -230,16 +222,16 @@ export function LoyaltyPointsSettingsView() {
         header: 'Customer',
         cell: (customer) => (
           <div className="min-w-0">
-            <p className="truncate font-medium">
+            <p className="truncate font-medium text-foreground">
               {customer.user?.full_name || customer.username || customer.email}
             </p>
-            <p className="truncate text-xs text-muted-foreground">{customer.email}</p>
+            <p className="truncate text-xs text-foreground/70">{customer.email}</p>
           </div>
         ),
       },
       {
         header: 'Phone',
-        className: 'text-muted-foreground',
+        className: 'text-foreground/70',
         cell: (customer) => customer.phone || '-',
       },
       {
@@ -355,14 +347,14 @@ export function LoyaltyPointsSettingsView() {
               <CardDescription>Choose when an order is eligible to add points.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-5">
-              <div className="rounded-lg border bg-muted/20 p-4">
+              <div className="rounded-lg border bg-surface-subtle p-4">
                 <p className="text-sm font-medium">Award points after order is delivered</p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Customers earn points only after the order reaches the delivered status.
                 </p>
               </div>
 
-              <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
+              <label className="flex items-start gap-3 rounded-lg border bg-surface-subtle p-4">
                 <Checkbox
                   checked={settings.awardAfterPayment}
                   disabled={disabled}
@@ -480,7 +472,7 @@ export function LoyaltyPointsSettingsView() {
                 </div>
               </div>
 
-              <label className="flex items-start gap-3 rounded-lg border bg-muted/20 p-4">
+              <label className="flex items-start gap-3 rounded-lg border bg-surface-subtle p-4">
                 <Checkbox
                   checked={settings.allowCouponStacking}
                   disabled={disabled}
@@ -509,7 +501,7 @@ export function LoyaltyPointsSettingsView() {
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <label className="flex items-center justify-between rounded-lg border bg-muted/20 p-4">
+              <label className="flex items-center justify-between rounded-lg border bg-surface-subtle p-4">
                 <span className="space-y-1">
                   <span className="block text-sm font-medium">Enable all registered customers</span>
                   <span className="block text-xs text-muted-foreground">
@@ -524,15 +516,11 @@ export function LoyaltyPointsSettingsView() {
                 />
               </label>
 
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  placeholder="Search customers by name, email, or phone..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
+              <TableSearch
+                placeholder="Search customers by name, email, or phone..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+              />
 
               <div className="[&_table]:min-w-full">
                 <DataTable
@@ -578,7 +566,7 @@ export function LoyaltyPointsSettingsView() {
                           </div>
                         </div>
 
-                        <div className="grid grid-cols-2 gap-3 bg-muted/30 p-3 rounded-lg border border-border/50">
+                        <div className="grid grid-cols-2 gap-3 bg-surface-subtle p-3 rounded-lg border border-border/50">
                           <div className="flex flex-col min-w-0">
                             <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
                               Phone
@@ -611,7 +599,7 @@ export function LoyaltyPointsSettingsView() {
             <CardDescription>Example based on a sample order.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="rounded-lg border bg-muted/20 p-4">
+            <div className="rounded-lg border bg-surface-subtle p-4">
               <p className="text-xs font-semibold uppercase text-muted-foreground">Sample order</p>
               <p className="mt-1 text-2xl font-bold">
                 {currencyFormatter.format(preview.sampleOrderValue)}

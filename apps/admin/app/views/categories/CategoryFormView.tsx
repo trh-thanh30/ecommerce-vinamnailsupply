@@ -197,13 +197,19 @@ export function CategoryFormView({
         className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-            <Link href="/categories">
-              <Button variant="outline" size="icon-sm" className="h-8 w-8 shrink-0" type="button">
+          <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+            <Button
+              asChild
+              variant="ghost"
+              size="sm"
+              className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+            >
+              <Link href="/categories">
                 <ChevronLeft className="h-4 w-4" />
-              </Button>
-            </Link>
-            <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
+                Back to categories
+              </Link>
+            </Button>
+            <h2 className="w-full min-w-0 truncate text-xl font-semibold tracking-tight sm:text-2xl">
               {mode === 'create' ? 'Add Category' : 'Edit Category'}
             </h2>
           </div>
@@ -251,22 +257,24 @@ export function CategoryFormView({
               </div>
               <div className="space-y-2">
                 <Label htmlFor="category_image">Category Image</Label>
-                <div className="flex min-h-40 w-full flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-muted/10 px-4 py-6">
+                <div>
                   {imagePreview ? (
-                    <div className="relative h-40 w-full overflow-hidden rounded-md border bg-background">
-                      <Image
-                        src={imagePreview}
-                        alt="Category preview"
-                        fill
-                        className="object-contain"
-                        unoptimized
-                      />
-                      <div className="absolute right-2 top-2 flex items-center gap-2">
+                    <div className="w-full overflow-hidden rounded-lg border bg-background">
+                      <div className="relative aspect-square w-full bg-surface-subtle">
+                        <Image
+                          src={imagePreview}
+                          alt="Category preview"
+                          fill
+                          className="object-contain"
+                          unoptimized
+                        />
+                      </div>
+                      <div className="flex items-center justify-end gap-2 border-t p-2">
                         <Button
                           type="button"
                           size="sm"
                           variant="outline"
-                          className="h-8 bg-background/95 px-3"
+                          className="h-10 px-3"
                           onClick={() => imageInputRef.current?.click()}
                         >
                           Change
@@ -275,7 +283,8 @@ export function CategoryFormView({
                           type="button"
                           size="icon-sm"
                           variant="destructive"
-                          className="h-8 w-8"
+                          className="h-10 w-10"
+                          aria-label="Remove category image"
                           onClick={clearImage}
                         >
                           <X className="h-4 w-4" />
@@ -285,7 +294,7 @@ export function CategoryFormView({
                   ) : (
                     <button
                       type="button"
-                      className="flex cursor-pointer flex-col items-center gap-2 text-center"
+                      className="flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-muted-foreground/30 bg-surface-subtle px-4 py-6 text-center"
                       onClick={() => imageInputRef.current?.click()}
                     >
                       <Upload className="h-6 w-6 text-muted-foreground" />
@@ -303,7 +312,7 @@ export function CategoryFormView({
                   />
                 </div>
                 {imageFile && (
-                  <div className="flex items-center gap-2 rounded-md border bg-muted/20 px-3 py-2 text-xs">
+                  <div className="flex items-center gap-2 rounded-md border bg-surface-subtle px-3 py-2 text-xs">
                     <ImageIcon className="h-4 w-4 text-muted-foreground" />
                     <span className="min-w-0 flex-1 truncate">{imageFile.name}</span>
                     <span className="text-muted-foreground">

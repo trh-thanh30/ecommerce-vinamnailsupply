@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { PrismaModule } from 'app/database/prisma/prisma.module';
 import { ShippingSettingModule } from 'app/module/shipping-setting/shipping-setting.module';
-import { ShippingRepository } from './repository/shipping-fee.repository';
-import { ShippingService } from './service/shipping-fee.service';
+import { ShippingRepository } from './repositories/shipping-fee.repository';
+import { ShippingService } from './services/shipping-fee.service';
 import { ShippingController } from './shipping-fee.controller';
 import { GetShippingQuoteUseCase } from './use-cases/get-shipping-quote.use-case';
 

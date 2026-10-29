@@ -1,10 +1,9 @@
 'use client';
+import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Checkbox } from '@repo/ui/checkbox';
 import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import { Skeleton } from '@repo/ui/skeleton';
 import {
   Banknote,
   CheckCircle2,
@@ -75,7 +74,6 @@ export function OrderStats() {
         value: stats?.total.toLocaleString() ?? '—',
         icon: ShoppingCart,
         description: 'Orders across all statuses',
-        color: 'text-blue-600',
       },
       {
         key: 'revenue' as const,
@@ -85,7 +83,6 @@ export function OrderStats() {
           : '—',
         icon: Banknote,
         description: 'Combined order value',
-        color: 'text-emerald-600',
       },
       {
         key: 'pending' as const,
@@ -93,7 +90,6 @@ export function OrderStats() {
         value: stats?.pending.toLocaleString() ?? '—',
         icon: Clock,
         description: 'Awaiting first action',
-        color: 'text-amber-600',
       },
       {
         key: 'processing' as const,
@@ -101,7 +97,6 @@ export function OrderStats() {
         value: stats?.processing.toLocaleString() ?? '—',
         icon: Package,
         description: 'Currently being prepared',
-        color: 'text-indigo-600',
       },
       {
         key: 'shipping' as const,
@@ -109,7 +104,6 @@ export function OrderStats() {
         value: stats?.shipping.toLocaleString() ?? '—',
         icon: Truck,
         description: 'Out for delivery',
-        color: 'text-purple-600',
       },
       {
         key: 'delivered' as const,
@@ -117,7 +111,6 @@ export function OrderStats() {
         value: stats?.delivered.toLocaleString() ?? '—',
         icon: CheckCircle2,
         description: 'Successfully completed',
-        color: 'text-emerald-600',
       },
       {
         key: 'cancelled' as const,
@@ -125,7 +118,6 @@ export function OrderStats() {
         value: stats?.cancelled.toLocaleString() ?? '—',
         icon: XCircle,
         description: 'Orders that were terminated',
-        color: 'text-destructive',
       },
     ];
   }, [stats]);
@@ -194,7 +186,7 @@ export function OrderStats() {
                       onCheckedChange={() => toggleStat(stat.key)}
                       aria-label={`Show ${stat.title}`}
                     />
-                    <stat.icon className={`h-4 w-4 ${stat.color}`} />
+                    <stat.icon className="h-4 w-4 text-muted-foreground" />
                     <span className="font-medium">{stat.title}</span>
                   </label>
                 );
@@ -219,32 +211,16 @@ export function OrderStats() {
       <div className="grid min-w-0 gap-4 md:grid-cols-2 lg:grid-cols-4">
         {isLoading
           ? Array.from({ length: visibleStats.length }).map((_, index) => (
-              <Card key={index} className="min-w-0">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1">
-                  <Skeleton className="h-3 w-20" />
-                  <Skeleton className="h-4 w-4 rounded-full" />
-                </CardHeader>
-                <CardContent>
-                  <Skeleton className="mb-1 h-7 w-16" />
-                  <Skeleton className="h-3 w-32" />
-                </CardContent>
-              </Card>
+              <StatCardSkeleton key={index} />
             ))
           : displayedStats.map((stat) => (
-              <Card key={stat.key} className="min-w-0 transition-shadow hover:shadow-md">
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="min-w-0 truncate text-xs font-medium uppercase tracking-tight text-muted-foreground">
-                    {stat.title}
-                  </CardTitle>
-                  <stat.icon className={`h-4 w-4 ${stat.color}`} />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-xl font-bold">{stat.value}</div>
-                  <p className="mt-1 line-clamp-1 text-[10px] text-muted-foreground">
-                    {stat.description}
-                  </p>
-                </CardContent>
-              </Card>
+              <StatCard
+                key={stat.key}
+                title={stat.title}
+                value={stat.value}
+                icon={stat.icon}
+                description={stat.description}
+              />
             ))}
       </div>
     </div>

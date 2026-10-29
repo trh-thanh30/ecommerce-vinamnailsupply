@@ -1,3 +1,4 @@
+import { Badge } from '@/app/components/Badge';
 import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import type { AdminOrderPriceBook } from '@/app/features/orders/admin-editor/model/types';
 import { getPriceBookUnitPrice } from '@/app/features/orders/admin-editor/utils/price-book';
@@ -40,9 +41,7 @@ export function AdminOrderProductsSection({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-center gap-2">
             <CardTitle className="text-base">Products</CardTitle>
-            <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-              {items.length} item(s)
-            </span>
+            <Badge variant="secondary">{items.length} item(s)</Badge>
           </div>
 
           {controller.canShowField('price_book') ? (
@@ -85,7 +84,7 @@ export function AdminOrderProductsSection({
             onBlur={() => window.setTimeout(() => setIsProductMenuOpen(false), 150)}
           />
         ) : (
-          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+          <div className="rounded-md border border-slate-200 bg-surface-subtle px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
             Product lines are locked for this order lifecycle.
           </div>
         )}
@@ -148,7 +147,7 @@ export function AdminOrderProductsSection({
         </div>
 
         <div className="overflow-hidden rounded-md border">
-          <div className="hidden grid-cols-[minmax(180px,1fr)_88px_120px_120px_44px] gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-semibold uppercase text-muted-foreground md:grid">
+          <div className="hidden grid-cols-[minmax(180px,1fr)_88px_120px_120px_44px] gap-3 border-b bg-background px-3 py-2 text-xs font-semibold uppercase text-muted-foreground md:grid">
             <span>Product</span>
             <span className="text-right">Qty</span>
             <span className="text-right">Unit price</span>
@@ -169,7 +168,7 @@ export function AdminOrderProductsSection({
                 >
                   <div className="flex min-w-0 items-start justify-between gap-3 md:justify-start">
                     <div className="flex min-w-0 items-start gap-3">
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md border bg-muted">
+                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-md border bg-surface-subtle">
                         <Image
                           fill
                           sizes="48px"

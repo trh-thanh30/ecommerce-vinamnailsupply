@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AddCartItemDto } from '../dto/cart.dto';
-import { CartRepository } from '../repository/cart.repository';
+import { CartRepository } from '../repositories/cart.repository';
 import { assertAvailableQuantity } from './cart-business-rules';
 import { GetCartUseCase } from './get-cart.use-case';
 

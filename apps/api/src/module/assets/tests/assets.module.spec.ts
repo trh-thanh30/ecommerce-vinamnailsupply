@@ -6,7 +6,7 @@ import { ConfigModule } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
 import { storageConfig } from 'app/config';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { AuthTokenService } from 'app/module/auth/service/auth-token.service';
+import { AuthTokenService } from 'app/module/auth/services/auth-token.service';
 import { AssetsModule } from '../assets.module';
 import { AssetsService } from '../assets.service';
 import { UploadAssetService } from '../services/upload-asset.service';

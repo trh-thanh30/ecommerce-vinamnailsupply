@@ -6,8 +6,8 @@ import {
   type AdminProfileFormValues,
 } from '@/app/schema/settings.schema';
 import { useToast } from '@repo/shared';
+import { Card } from '@repo/ui/card';
 import { useRouter } from 'next/navigation';
-import { AccountSummary } from './components/AccountSummary';
 import { ChangePasswordForm } from './components/ChangePasswordForm';
 import { EditInfoForm } from './components/EditInfoForm';
 import { SettingsPageHeader } from './components/SettingsPageHeader';
@@ -51,20 +51,17 @@ export function ProfileSettingsView() {
         description="Manage your administrator account and security preferences."
       />
 
-      <div className="grid gap-6 xl:grid-cols-[0.9fr_1.6fr]">
-        <AccountSummary user={user} />
-        <div className="space-y-6">
-          <EditInfoForm
-            user={user}
-            isPending={updateProfile.isPending || updateAvatar.isPending}
-            onSubmit={handleInfoSubmit}
-          />
-          <ChangePasswordForm
-            isPending={changePassword.isPending || logout.isPending}
-            onSubmit={handlePasswordSubmit}
-          />
-        </div>
-      </div>
+      <Card className="divide-y overflow-hidden">
+        <EditInfoForm
+          user={user}
+          isPending={updateProfile.isPending || updateAvatar.isPending}
+          onSubmit={handleInfoSubmit}
+        />
+        <ChangePasswordForm
+          isPending={changePassword.isPending || logout.isPending}
+          onSubmit={handlePasswordSubmit}
+        />
+      </Card>
     </div>
   );
 }

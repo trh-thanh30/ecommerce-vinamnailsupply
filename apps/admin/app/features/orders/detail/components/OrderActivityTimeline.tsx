@@ -1,5 +1,6 @@
 'use client';
 
+import { Badge } from '@/app/components/Badge';
 import { formatCurrency, formatDate } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
@@ -21,9 +22,9 @@ function ProductSnapshotList({
         <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
           {label}
         </p>
-        <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium">
+        <Badge variant="secondary">
           {items.length} {items.length === 1 ? 'line' : 'lines'}
-        </span>
+        </Badge>
       </div>
       <div className="divide-y">
         {items.length ? (
@@ -115,7 +116,7 @@ export function OrderActivityTimeline({ activities }: { activities: OrderActivit
                     <span className="h-2.5 w-2.5 rounded-full bg-current" />
                   </span>
                   {index < activities.length - 1 ? (
-                    <span className="mt-1 h-full min-h-10 w-px bg-border" />
+                    <span className="mt-1 min-h-0 w-px flex-1 bg-border" />
                   ) : null}
                 </div>
                 <div className="min-w-0 flex-1 pb-1">
@@ -134,60 +135,74 @@ export function OrderActivityTimeline({ activities }: { activities: OrderActivit
                       className="-mt-1 shrink-0 rounded-full text-muted-foreground"
                     >
                       <ChevronDown
-                        className={`transition-transform ${isDetailsExpanded ? 'rotate-180' : ''}`}
+                        aria-hidden="true"
+                        className={`transition-transform duration-200 motion-reduce:transition-none ${isDetailsExpanded ? 'rotate-180' : ''}`}
                       />
                     </Button>
                   </div>
                   <div
                     id={`activity-details-${activity.key}`}
-                    className={isDetailsExpanded ? 'block' : 'hidden'}
+                    aria-hidden={!isDetailsExpanded}
+                    inert={!isDetailsExpanded}
+                    className={`grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none ${isDetailsExpanded ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
                   >
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                      {activity.description}
-                    </p>
-                    {activity.impacts?.length ? (
-                      <div className="mt-2 flex flex-wrap gap-1.5">
-                        {activity.impacts.map((impact) => (
-                          <span
-                            key={impact.label}
-                            className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"
+                    <div className="min-h-0 overflow-hidden">
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        {activity.description}
+                      </p>
+                      {activity.impacts?.length ? (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {activity.impacts.map((impact) => (
+                            <Badge key={impact.label} variant="warning">
+                              {impact.label}
+                            </Badge>
+                          ))}
+                        </div>
+                      ) : null}
+                      {activity.itemChanges ? (
+                        <div className="mt-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            aria-expanded={expandedActivityKeys.has(activity.key)}
+                            aria-controls={`activity-products-${activity.key}`}
+                            onClick={() => toggleProductChanges(activity.key)}
+                            className="h-7 rounded-full px-2.5 text-xs"
                           >
-                            {impact.label}
-                          </span>
-                        ))}
-                      </div>
-                    ) : null}
-                    {activity.itemChanges ? (
-                      <div className="mt-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          aria-expanded={expandedActivityKeys.has(activity.key)}
-                          onClick={() => toggleProductChanges(activity.key)}
-                          className="h-7 rounded-full px-2.5 text-xs"
-                        >
-                          <Eye className="h-3.5 w-3.5" />
-                          {expandedActivityKeys.has(activity.key)
-                            ? 'Hide product changes'
-                            : 'View product changes'}
-                          <ChevronDown
-                            className={`h-3.5 w-3.5 transition-transform ${
-                              expandedActivityKeys.has(activity.key) ? 'rotate-180' : ''
-                            }`}
-                          />
-                        </Button>
-                        {expandedActivityKeys.has(activity.key) ? (
-                          <div className="mt-2 grid gap-2 rounded-xl bg-muted/40 p-2 md:grid-cols-2">
-                            <ProductSnapshotList
-                              label="Before"
-                              items={activity.itemChanges.before}
+                            <Eye className="h-3.5 w-3.5" />
+                            {expandedActivityKeys.has(activity.key)
+                              ? 'Hide product changes'
+                              : 'View product changes'}
+                            <ChevronDown
+                              aria-hidden="true"
+                              className={`h-3.5 w-3.5 transition-transform duration-200 motion-reduce:transition-none ${
+                                expandedActivityKeys.has(activity.key) ? 'rotate-180' : ''
+                              }`}
                             />
-                            <ProductSnapshotList label="After" items={activity.itemChanges.after} />
+                          </Button>
+                          <div
+                            id={`activity-products-${activity.key}`}
+                            aria-hidden={!expandedActivityKeys.has(activity.key)}
+                            inert={!expandedActivityKeys.has(activity.key)}
+                            className={`grid transition-[grid-template-rows,opacity] duration-200 ease-in-out motion-reduce:transition-none ${expandedActivityKeys.has(activity.key) ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}
+                          >
+                            <div className="min-h-0 overflow-hidden">
+                              <div className="mt-2 grid gap-2 rounded-xl bg-surface-subtle p-2 md:grid-cols-2">
+                                <ProductSnapshotList
+                                  label="Before"
+                                  items={activity.itemChanges.before}
+                                />
+                                <ProductSnapshotList
+                                  label="After"
+                                  items={activity.itemChanges.after}
+                                />
+                              </div>
+                            </div>
                           </div>
-                        ) : null}
-                      </div>
-                    ) : null}
+                        </div>
+                      ) : null}
+                    </div>
                   </div>
                   <p className="mt-1 text-[11px] font-medium text-muted-foreground">
                     {formatDate(activity.timestamp, { showTime: true })}

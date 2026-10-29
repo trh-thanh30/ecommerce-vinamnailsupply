@@ -11,7 +11,7 @@ import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import { GuestId } from 'app/common/decorators/guest.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
 import { ForbiddenError } from 'app/common/response';
-import { CustomerService } from 'app/module/customer/customer.service';
+import { CustomerService } from 'app/module/customer/services/customer.service';
 import { CartService } from './cart.service';
 import { AddCartItemDto, UpdateCartItemDto } from './dto/cart.dto';
 

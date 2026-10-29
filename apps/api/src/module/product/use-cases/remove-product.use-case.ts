@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { user_role } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
-import { ProductRepository } from '../repository/product.repository';
+import { ProductRepository } from '../repositories/product.repository';
 import { canAccessInactiveProducts } from './product-business-rules';
 
 @Injectable()

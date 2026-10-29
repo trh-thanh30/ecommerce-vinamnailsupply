@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { User, review_report_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { ResolveReviewReportDto } from '../dto/resolve-review-report.dto';
-import { ReviewReportRepository } from '../repository/review-report.repository';
+import { ReviewReportRepository } from '../repositories/review-report.repository';
 
 @Injectable()
 export class ResolveReviewReportUseCase {

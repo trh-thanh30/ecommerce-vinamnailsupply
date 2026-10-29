@@ -1,3 +1,4 @@
+import { Badge } from '@/app/components/Badge';
 import type {
   OfflineCustomerErrors,
   OfflineCustomerState,
@@ -151,7 +152,7 @@ export function CustomerInfoDialogForm({
     <Dialog open={open} onOpenChange={onOpenChange}>
       {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col gap-0 overflow-hidden rounded-none border-0 p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-lg sm:border">
-        <DialogHeader className="shrink-0 border-b bg-muted/20 px-4 pb-3 pr-12 pt-5 text-left sm:px-6">
+        <DialogHeader className="shrink-0 border-b bg-background px-4 pb-3 pr-12 pt-5 text-left sm:px-6">
           <DialogTitle className="text-base font-semibold leading-6">{title}</DialogTitle>
           {description ? <p className="text-xs text-muted-foreground">{description}</p> : null}
         </DialogHeader>
@@ -210,9 +211,9 @@ export function CustomerInfoDialogForm({
                   ) : null}
                 </div>
                 {!addressRequired ? (
-                  <span className="w-fit rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
+                  <Badge variant="success" className="w-fit">
                     Optional
-                  </span>
+                  </Badge>
                 ) : null}
               </div>
               <Label>Search Address</Label>

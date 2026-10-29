@@ -1,6 +1,6 @@
 import { order_refund_summary_status, order_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { UpdateOrderCustomerInfoUseCase } from '../use-cases/update-order-customer-info.use-case';
 
 type RepositoryMock = {

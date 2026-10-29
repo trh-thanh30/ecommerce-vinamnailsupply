@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InvoiceTemplateRegistry } from '../invoice-template.registry';
-import type { InvoiceSetting, InvoiceTemplateOrder } from '../invoice.types';
+import type {
+  InvoiceSetting,
+  InvoiceTemplateOrder,
+} from '../types/invoice.types';
 import type {
   ProFormaInvoiceDocument,
   ProFormaInvoiceRenderContext,
-} from '../pro-forma-invoice.types';
+} from '../types/pro-forma-invoice.types';
 
 const PRO_FORMA_TITLE = 'PRO FORMA INVOICE';
 const PRO_FORMA_DISCLAIMER =

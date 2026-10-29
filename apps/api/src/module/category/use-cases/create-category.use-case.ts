@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Category } from '@prisma/client';
 import { ConflictError } from 'app/common/response';
-import { toSlug } from 'common/helpers/string.util';
+import { toSlug } from 'common/utils/string.util';
 import { CreateCategoryDto } from '../dto/create-category.dto';
-import { CategoryRepository } from '../repository/category.repository';
+import { CategoryRepository } from '../repositories/category.repository';
 import { CategoryBusinessRules } from './category-business-rules';
 
 @Injectable()

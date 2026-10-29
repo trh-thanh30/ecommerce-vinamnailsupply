@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { User } from '@prisma/client';
 import { CustomerListQuery } from '../customer.types';
-import { CustomerRepository } from '../repository/customer.repository';
+import { CustomerRepository } from '../repositories/customer.repository';
 import { assertAdminAccess } from './customer-business-rules';
 
 @Injectable()

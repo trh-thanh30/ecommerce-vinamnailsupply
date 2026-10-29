@@ -1,4 +1,4 @@
-import { CategoryRepository } from '../repository/category.repository';
+import { CategoryRepository } from '../repositories/category.repository';
 
 describe('CategoryRepository', () => {
   it('builds full category paths from the category tree', async () => {

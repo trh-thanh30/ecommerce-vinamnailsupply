@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ListNotificationsDto } from '../dto/list-notifications.dto';
-import { NotificationRepository } from '../repository/notification.repository';
+import { NotificationRepository } from '../repositories/notification.repository';
 
 @Injectable()
 export class ListUserNotificationsUseCase {

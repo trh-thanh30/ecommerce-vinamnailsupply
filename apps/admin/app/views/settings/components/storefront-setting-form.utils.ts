@@ -1,10 +1,15 @@
-import { StorefrontSettingFormValues } from '@/app/schema/settings.schema';
 import {
+  type HomepageSectionsSettingFormValues,
+  type StorefrontGeneralSettingFormValues,
+  type StorefrontSettingFormValues,
+} from '@/app/schema/settings.schema';
+import {
+  DEFAULT_HOMEPAGE_PRODUCT_SECTIONS,
   DEFAULT_STOREFRONT_SETTING_VALUES,
   type StorefrontSetting,
   type StorefrontSocialLink,
 } from '@repo/shared';
-import { type useForm } from 'react-hook-form';
+import { type FieldValues, type UseFormReturn } from 'react-hook-form';
 
 export const SOCIAL_PLATFORMS: StorefrontSocialLink['platform'][] = [
   'instagram',
@@ -15,11 +20,28 @@ export const SOCIAL_PLATFORMS: StorefrontSocialLink['platform'][] = [
 
 export function getDefaultValues(setting?: StorefrontSetting): StorefrontSettingFormValues {
   const values = setting ?? DEFAULT_STOREFRONT_SETTING_VALUES;
+  const homepageProductSections = (
+    setting?.homepage_product_sections?.length
+      ? setting.homepage_product_sections
+      : DEFAULT_HOMEPAGE_PRODUCT_SECTIONS
+  )
+    .sort((left, right) => left.position - right.position)
+    .map((section) => ({
+      id: section.id,
+      title: section.title,
+      fallback_strategy: section.fallback_strategy,
+      selection_mode: section.selection_mode,
+      category_id: section.category_id,
+      category_sort: section.category_sort,
+      include_descendants: section.include_descendants,
+      product_limit: section.product_limit,
+      is_active: section.is_active,
+      pinned_product_ids: section.pinned_product_ids,
+      excluded_product_ids: section.excluded_product_ids,
+    }));
 
   return {
-    home_best_sellers_limit: values.home_best_sellers_limit,
-    home_latest_products_limit: values.home_latest_products_limit,
-    home_most_viewed_limit: values.home_most_viewed_limit,
+    homepage_product_sections: homepageProductSections,
     header_category_ids: values.header_category_ids,
     hero_banners: values.hero_banners?.length
       ? values.hero_banners
@@ -51,8 +73,29 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
   };
 }
 
-export function fieldError(
-  form: ReturnType<typeof useForm<StorefrontSettingFormValues>>,
+export function getHomepageSectionsDefaultValues(
+  setting?: StorefrontSetting,
+): HomepageSectionsSettingFormValues {
+  return {
+    homepage_product_sections: getDefaultValues(setting).homepage_product_sections,
+  };
+}
+
+export function getStorefrontGeneralDefaultValues(
+  setting?: StorefrontSetting,
+): StorefrontGeneralSettingFormValues {
+  const values = getDefaultValues(setting);
+  return {
+    header_category_ids: values.header_category_ids,
+    hero_banners: values.hero_banners,
+    campaign_banners: values.campaign_banners,
+    mini_banners: values.mini_banners,
+    footer_config: values.footer_config,
+  };
+}
+
+export function fieldError<TFieldValues extends FieldValues>(
+  form: UseFormReturn<TFieldValues>,
   name: string,
 ) {
   const parts = name.split('.');

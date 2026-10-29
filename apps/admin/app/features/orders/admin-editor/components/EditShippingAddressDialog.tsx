@@ -10,7 +10,7 @@ import type { AdminOrderFormState } from '@/app/features/orders/admin-editor/mod
 import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@repo/ui/dialog';

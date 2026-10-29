@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { ShippingSettingRepository } from './repository/shipping-setting.repository';
+import { ShippingSettingRepository } from './repositories/shipping-setting.repository';
 import { ShippingSettingController } from './shipping-setting.controller';
 import { ShippingSettingService } from './shipping-setting.service';
 import { CreateShippingSettingUseCase } from './use-cases/create-shipping-setting.use-case';

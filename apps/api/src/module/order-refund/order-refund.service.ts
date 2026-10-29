@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { order_refund_status, order_refund_type } from '@prisma/client';
 import { RetryRefundUseCase } from 'app/module/order-refund/use-cases/retry-refund.use-case';
 import { FullRefundDto, PartialRefundDto } from './dto/order-refund.dto';
-import { OrderRefundRepository } from './repository/order-refund.repository';
+import { OrderRefundRepository } from './repositories/order-refund.repository';
 import { ConfirmManualRefundUseCase } from './use-cases/confirm-manual-refund.use-case';
 import { ListOrderRefundStatsUseCase } from './use-cases/list-order-refund-stats.use-case';
 import { RefundOutOfStockUseCase } from './use-cases/refund-out-of-stock.use-case';

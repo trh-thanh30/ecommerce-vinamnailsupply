@@ -306,13 +306,13 @@ export function OrderRefundFormView() {
               />
               <SummaryItem label="Customer" value={order.receiver_name || 'Walk-in customer'} />
               <SummaryItem label="Total" value={`£${Number(order.total_amount).toFixed(2)}`} />
-              <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+              <div className="space-y-2 rounded-lg border bg-surface-subtle p-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Status
                 </p>
                 <OrderStatusBadge status={order.status} />
               </div>
-              <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
+              <div className="space-y-2 rounded-lg border bg-surface-subtle p-3">
                 <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
                   Payment
                 </p>
@@ -399,7 +399,7 @@ export function OrderRefundFormView() {
                           checked={Boolean(selection)}
                           onCheckedChange={(checked) => toggleItem(item, Boolean(checked))}
                         />
-                        <div className="relative h-14 w-14 overflow-hidden rounded-md border bg-muted">
+                        <div className="relative h-14 w-14 overflow-hidden rounded-md border bg-surface-subtle">
                           {item.image_url ? (
                             <Image
                               src={item.image_url}
@@ -489,7 +489,7 @@ export function OrderRefundFormView() {
               </DialogHeader>
 
               <div className="space-y-4">
-                <div className="rounded-lg border bg-muted/20 p-4">
+                <div className="rounded-lg border bg-surface-subtle p-4">
                   <div className="flex items-center justify-between gap-4">
                     <span className="text-sm font-semibold text-muted-foreground">
                       Refund amount
@@ -588,7 +588,7 @@ export function OrderRefundFormView() {
 
 function SummaryItem({ label, value }: { label: string; value: string }) {
   return (
-    <div className="space-y-1 rounded-lg border bg-muted/20 p-3">
+    <div className="space-y-1 rounded-lg border bg-surface-subtle p-3">
       <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
         {label}
       </p>

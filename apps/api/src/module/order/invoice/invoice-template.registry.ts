@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { InvoiceTemplate, InvoiceTemplateKey } from './invoice.types';
+import type {
+  InvoiceTemplate,
+  InvoiceTemplateKey,
+} from './types/invoice.types';
 import { DefaultInvoiceTemplate } from './templates/default-invoice.template';
 import { ModernInvoiceTemplate } from './templates/modern-invoice.template';
 import { ReceiptInvoiceTemplate } from './templates/receipt-invoice.template';

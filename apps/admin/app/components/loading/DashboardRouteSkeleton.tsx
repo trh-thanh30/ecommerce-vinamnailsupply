@@ -1,4 +1,5 @@
 import { Skeleton } from '@repo/ui/skeleton';
+import { StatCardSkeleton } from '@/app/components/stat-card';
 
 export default function DashboardRouteSkeleton() {
   return (
@@ -17,14 +18,7 @@ export default function DashboardRouteSkeleton() {
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-hidden="true">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div key={index} className="rounded-xl border bg-background p-5 shadow-sm">
-            <div className="flex items-center justify-between gap-4">
-              <Skeleton className="h-4 w-24" />
-              <Skeleton className="size-9 rounded-lg" />
-            </div>
-            <Skeleton className="mt-5 h-8 w-28" />
-            <Skeleton className="mt-3 h-3 w-36" />
-          </div>
+          <StatCardSkeleton key={index} />
         ))}
       </section>
 

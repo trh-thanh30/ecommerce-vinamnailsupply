@@ -1,26 +1,29 @@
 'use client';
 
+import { Table, TableCell } from '@/app/components/data-table/Table';
 import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, Box } from 'lucide-react';
+import { formatCurrency } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { Tabs, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import { useTopProducts } from '../../../features/dashboard/hooks/use-dashboard';
 
 function ProductThumb({ image, name }: { image: string | null; name: string }) {
   return (
-    <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-muted/40 sm:h-11 sm:w-11 sm:rounded-2xl">
+    <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/70 bg-surface-subtle sm:h-11 sm:w-11 sm:rounded-2xl">
       {image ? (
         <Image
           src={image}
           alt={name}
-          width={44}
-          height={44}
-          className="h-full w-full object-cover"
+          width={56}
+          height={56}
+          sizes="(min-width: 640px) 44px, 56px"
+          className="h-full w-full object-contain"
         />
       ) : (
         <Box className="h-4 w-4 text-muted-foreground" />
@@ -35,8 +38,8 @@ export function TopSellingProducts() {
   const products = data?.products || [];
 
   return (
-    <Card className="flex h-full min-w-0 flex-col overflow-hidden border-muted/60 shadow-sm">
-      <CardHeader className="flex flex-col gap-3 border-b bg-muted/10 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+    <Card className="flex h-full min-w-0 flex-col overflow-hidden border-border/70 shadow-none">
+      <CardHeader className="flex flex-col gap-3 space-y-0 border-b p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-6 md:py-4">
         <div>
           <CardTitle className="text-lg font-semibold">Top Products</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -55,16 +58,16 @@ export function TopSellingProducts() {
             onValueChange={(v) => setSortBy(v as 'revenue' | 'sales')}
             className="mt-0"
           >
-            <TabsList className="h-8 border bg-background p-1">
+            <TabsList className="h-8 gap-1 bg-transparent p-0">
               <TabsTrigger
                 value="revenue"
-                className="h-6 px-2.5 text-[11px] font-bold uppercase tracking-wider"
+                className="h-8 px-2.5 text-xs font-medium data-[state=active]:bg-muted data-[state=active]:shadow-none"
               >
                 Revenue
               </TabsTrigger>
               <TabsTrigger
                 value="sales"
-                className="h-6 px-2.5 text-[11px] font-bold uppercase tracking-wider"
+                className="h-8 px-2.5 text-xs font-medium data-[state=active]:bg-muted data-[state=active]:shadow-none"
               >
                 Sales
               </TabsTrigger>
@@ -75,20 +78,17 @@ export function TopSellingProducts() {
 
       <CardContent className="min-w-0 flex-1 overflow-x-hidden p-3 sm:p-0">
         {isLoading ? (
-          <div className="space-y-2 sm:p-6">
+          <div className="divide-y divide-border/60 sm:space-y-2 sm:divide-y-0 sm:p-6">
             {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="rounded-2xl border border-border/70 p-4 sm:border-0 sm:p-0">
-                <div className="space-y-3 sm:hidden">
-                  <div className="flex items-center gap-3">
-                    <Skeleton className="h-11 w-11 rounded-2xl" />
-                    <div className="space-y-2">
-                      <Skeleton className="h-4 w-32" />
-                      <Skeleton className="h-3 w-16" />
+              <div key={i} className="py-4 sm:p-0">
+                <div className="flex min-w-0 items-start gap-2.5 sm:hidden">
+                  <Skeleton className="mt-1 h-3 w-3 shrink-0" />
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <Skeleton className="h-14 w-14 shrink-0 rounded-xl" />
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-3 w-3/4" />
                     </div>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <Skeleton className="h-4 w-14" />
-                    <Skeleton className="h-4 w-20" />
                   </div>
                 </div>
                 <div className="hidden sm:grid sm:grid-cols-[1.9fr_0.7fr_0.8fr] sm:items-center sm:gap-4">
@@ -105,39 +105,38 @@ export function TopSellingProducts() {
           </div>
         ) : (
           <>
-            <div className="space-y-2 sm:hidden">
+            <div className="divide-y divide-border/60 sm:hidden">
               {products.map((product, index) => (
                 <Link
                   key={product.productId}
                   href="/products"
-                  className="block min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background p-3 transition-colors hover:bg-muted/20"
+                  className="flex min-w-0 items-start gap-2.5 py-4 transition-colors hover:bg-muted/20"
                 >
-                  <div className="flex min-w-0 items-start gap-3">
-                    <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-foreground">
-                      #{index + 1}
-                    </div>
-                    <ProductThumb image={product.image} name={product.name} />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{product.name}</p>
-                    </div>
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <div className="rounded-lg bg-muted/30 px-3 py-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                        Sales
-                      </p>
-                      <p className="mt-1 font-mono text-xs font-bold sm:text-sm">
-                        {product.sales.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="rounded-lg bg-muted/30 px-3 py-2">
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                        Revenue
-                      </p>
-                      <p className="mt-1 font-mono text-xs font-bold sm:text-sm">
-                        ${product.revenue.toLocaleString()}
-                      </p>
-                    </div>
+                  <span className="mt-0.5 w-3 shrink-0 text-center text-[11px] font-medium tabular-nums text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <ProductThumb image={product.image} name={product.name} />
+                  <div className="min-w-0 flex-1">
+                    <p
+                      className="line-clamp-2 text-[13px] font-medium leading-5 [overflow-wrap:anywhere]"
+                      title={product.name}
+                    >
+                      {product.name}
+                    </p>
+                    <p className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                      <span>
+                        <span className="font-semibold tabular-nums text-foreground">
+                          {product.sales.toLocaleString('en-GB')}
+                        </span>{' '}
+                        sold
+                      </span>
+                      <span>
+                        <span className="sr-only">Revenue: </span>
+                        <span className="font-semibold tabular-nums text-foreground">
+                          {formatCurrency(product.revenue)}
+                        </span>
+                      </span>
+                    </p>
                   </div>
                 </Link>
               ))}
@@ -166,19 +165,21 @@ export function TopSellingProducts() {
                     >
                       <TableCell className="pl-6 py-4">
                         <Link href="/products" className="flex items-center gap-3">
-                          <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold text-foreground">
+                          <span className="w-5 shrink-0 text-xs font-normal tabular-nums text-foreground/70">
                             #{index + 1}
-                          </div>
+                          </span>
                           <ProductThumb image={product.image} name={product.name} />
-                          <span className="truncate text-sm font-semibold">{product.name}</span>
+                          <span className="truncate text-sm font-medium text-foreground">
+                            {product.name}
+                          </span>
                         </Link>
                       </TableCell>
-                      <TableCell className="py-4 text-center font-mono text-sm font-bold">
-                        {product.sales.toLocaleString()}
+                      <TableCell className="py-4 text-center text-sm font-normal tabular-nums">
+                        {product.sales.toLocaleString('en-GB')}
                       </TableCell>
                       <TableCell className="pr-6 py-4 text-right">
-                        <span className="font-mono text-sm font-bold">
-                          ${product.revenue.toLocaleString()}
+                        <span className="text-sm font-normal tabular-nums">
+                          {formatCurrency(product.revenue)}
                         </span>
                       </TableCell>
                     </TableRow>

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, customer_tier } from '@prisma/client';
-import { CartRepository } from '../repository/cart.repository';
+import { CartRepository } from '../repositories/cart.repository';
 import { ResolvedCart, attachResolvedPrices } from './cart-business-rules';
 import {
   CartPromotionService,

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 function clampSuggestionLimit(limit: number) {
   if (!Number.isFinite(limit)) return 8;

@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { CustomerModule } from 'app/module/customer/customer.module';
-import { WishlistRepository } from './repository/wishlist.repository';
+import { WishlistRepository } from './repositories/wishlist.repository';
 import { AddWishlistItemUseCase } from './use-cases/add-wishlist-item.use-case';
 import { ListWishlistUseCase } from './use-cases/list-wishlist.use-case';
 import { MergeWishlistUseCase } from './use-cases/merge-wishlist.use-case';

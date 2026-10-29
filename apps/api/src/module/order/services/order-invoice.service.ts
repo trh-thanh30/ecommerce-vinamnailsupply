@@ -8,7 +8,7 @@ import {
   UnauthorizedError,
 } from 'app/common/response';
 import { invoiceConfig } from 'app/config';
-import { InvoiceSettingService } from 'app/module/settings/invoice-setting.service';
+import { InvoiceSettingService } from 'app/module/settings/services/invoice-setting.service';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { InvoicePdfRendererService } from '../invoice/invoice-pdf-renderer.service';
 import { InvoiceTemplateRegistry } from '../invoice/invoice-template.registry';
@@ -16,12 +16,12 @@ import type {
   InvoiceOrder,
   InvoicePdfFormat,
   InvoiceSetting,
-} from '../invoice/invoice.types';
-import { resolveInvoicePdfFormatFromTemplate } from '../invoice/invoice.types';
+} from '../invoice/types/invoice.types';
+import { resolveInvoicePdfFormatFromTemplate } from '../invoice/types/invoice.types';
 import { sanitizeInvoiceFilenameSegment } from '@repo/shared/core';
 import { canCustomerDownloadInvoice } from '../helpers/invoice-lifecycle';
 import { getInvoiceCorrectionRevision } from '../helpers/invoice-correction';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderRepository } from '../repositories/order.repository';
 
 interface InvoiceTokenPayload {
   orderId: string;

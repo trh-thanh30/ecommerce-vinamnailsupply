@@ -2,9 +2,9 @@ import { Prisma, customer_tier } from '@prisma/client';
 import {
   resolveEffectivePrice,
   resolvePrice,
-} from 'app/common/helpers/price.util';
+} from 'app/common/utils/price.util';
 import { BadRequestError } from 'app/common/response';
-import { CartWithItems } from '../repository/cart.repository';
+import { CartWithItems } from '../repositories/cart.repository';
 
 type StockItem = {
   quantity: number;

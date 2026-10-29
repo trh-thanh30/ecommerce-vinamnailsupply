@@ -1,5 +1,7 @@
 'use client';
 
+import { Badge } from '@/app/components/Badge';
+
 import { commonApi, type UkAreaSuggestion } from '@/app/features/common/api/common.api';
 import {
   useCodPostcodes,
@@ -8,7 +10,6 @@ import {
   useUpdateCodPostcode,
 } from '@/app/features/shipping-fees/hooks/use-shipping-fees';
 import { useDebounce, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -137,25 +138,23 @@ export function CodPostcodePanel() {
 
   return (
     <div className="min-w-0">
-      <Card className="min-w-0">
-        <CardHeader>
+      <Card className="min-w-0 overflow-hidden border-border/70 shadow-none">
+        <CardHeader className="border-b p-3 md:p-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-emerald-500/10 text-emerald-700">
-              <Banknote className="h-5 w-5" />
+            <div className="mt-0.5 shrink-0 text-muted-foreground">
+              <Banknote className="h-4 w-4" aria-hidden="true" />
             </div>
-            <div>
-              <CardTitle>Cash on Delivery postcodes</CardTitle>
-              <CardDescription className="mt-1">
+            <div className="min-w-0">
+              <CardTitle className="text-base leading-6">Cash on Delivery postcodes</CardTitle>
+              <CardDescription className="mt-1 text-xs leading-5">
                 COD appears at checkout only when the delivery postcode matches an active entry.
               </CardDescription>
             </div>
           </div>
         </CardHeader>
-        <CardContent className="space-y-5">
+        <CardContent className="space-y-4 p-3 sm:p-4">
           <form onSubmit={submitManualPattern} className="space-y-2">
-            <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Add postcode coverage
-            </label>
+            <label className="text-xs text-muted-foreground">Add postcode coverage</label>
             <div className="flex items-start gap-2">
               <div ref={searchRef} className="relative min-w-0 grow">
                 {isSearching ? (
@@ -234,8 +233,8 @@ export function CodPostcodePanel() {
             </p>
           </form>
 
-          <div className="rounded-md border">
-            <div className="hidden grid-cols-[90px_minmax(0,1fr)_80px_88px] gap-3 border-b bg-muted/40 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:grid">
+          <div className="min-w-0 overflow-hidden rounded-xl border border-border/70">
+            <div className="hidden grid-cols-[90px_minmax(0,1fr)_80px_88px] gap-3 border-b bg-background px-4 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground md:grid">
               <span>Pattern</span>
               <span>Location</span>
               <span>Status</span>
@@ -257,31 +256,38 @@ export function CodPostcodePanel() {
               postcodes.map((postcode) => (
                 <div
                   key={postcode.id}
-                  className="grid items-center gap-3 border-b px-4 py-3 last:border-b-0 md:grid-cols-[90px_minmax(0,1fr)_80px_88px]"
+                  className="grid min-w-0 items-center gap-3 border-b px-3 py-3 last:border-b-0 md:grid-cols-[90px_minmax(0,1fr)_80px_88px] md:px-4 md:font-normal md:text-foreground/70"
                 >
-                  <div className="flex items-center justify-between gap-3 md:contents">
-                    <Badge variant="outline" className="w-fit font-mono text-sm">
+                  <div className="flex min-w-0 flex-col items-start gap-1 md:contents">
+                    <span className="font-mono text-sm font-semibold md:font-sans md:font-medium md:text-foreground">
                       {postcode.postcode_pattern}
-                    </Badge>
-                    <span className="truncate text-sm text-muted-foreground">
+                    </span>
+                    <span className="min-w-0 text-xs leading-5 text-muted-foreground md:text-foreground/70 [overflow-wrap:anywhere]">
                       {postcode.display_name || 'Manually added'}
                     </span>
                     <span
                       className={
                         postcode.is_active
-                          ? 'text-xs text-emerald-700'
-                          : 'text-xs text-muted-foreground'
+                          ? 'hidden text-xs text-emerald-700 md:inline'
+                          : 'hidden text-xs text-muted-foreground md:inline'
                       }
                     >
                       {postcode.is_active ? 'Active' : 'Inactive'}
                     </span>
                   </div>
-                  <div className="flex justify-end gap-1">
+                  <div className="-mx-3 flex items-center justify-end gap-1 border-t border-border/70 px-3 pt-2 md:mx-0 md:border-0 md:p-0">
+                    <span className="mr-auto inline-flex items-center gap-1.5 text-xs text-muted-foreground md:hidden">
+                      <Badge variant={postcode.is_active ? 'success' : 'warning'}>
+                        {postcode.is_active ? 'Active' : 'Inactive'}
+                      </Badge>
+                    </span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="icon"
                       title={postcode.is_active ? 'Set inactive' : 'Set active'}
+                      aria-label={`${postcode.is_active ? 'Set inactive' : 'Set active'} ${postcode.postcode_pattern}`}
+                      className="h-10 w-10 shrink-0"
                       disabled={updatePostcode.isPending}
                       onClick={() =>
                         updatePostcode.mutate(
@@ -319,6 +325,8 @@ export function CodPostcodePanel() {
                           variant="ghost"
                           size="icon"
                           disabled={deletePostcode.isPending}
+                          aria-label={`Delete ${postcode.postcode_pattern}`}
+                          className="h-10 w-10 shrink-0 hover:bg-destructive/10"
                         >
                           <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>

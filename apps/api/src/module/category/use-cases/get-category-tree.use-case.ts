@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CategoryRepository } from '../repository/category.repository';
+import { CategoryRepository } from '../repositories/category.repository';
 import { buildCategoryTree, CategoryTreeNode } from './category-tree.util';
 
 @Injectable()

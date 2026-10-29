@@ -218,13 +218,19 @@ export function CustomerFormView({
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <Link href="/customers">
-            <Button variant="outline" size="icon" className="h-8 w-8" type="button">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+          >
+            <Link href="/customers">
               <ChevronLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <h2 className="text-2xl font-semibold tracking-tight">
+              Back to customers
+            </Link>
+          </Button>
+          <h2 className="w-full min-w-0 text-2xl font-semibold tracking-tight">
             {isCreateMode ? 'Add Customer' : 'Edit Customer'}
           </h2>
         </div>

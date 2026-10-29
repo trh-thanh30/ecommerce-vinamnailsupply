@@ -5,7 +5,7 @@ import {
   createEmailFingerprint,
   maskEmail,
   redactEmails,
-} from 'common/helpers/email-security.util';
+} from 'common/utils/email-security.util';
 import {
   AuthRecoveryJobData,
   AuthRecoveryJobInput,

@@ -50,7 +50,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <AuthGuard>
-      <div className="fixed inset-0 flex overflow-hidden bg-muted/30">
+      <div className="fixed inset-0 flex overflow-hidden bg-surface-subtle">
         <Sidebar />
         {isSidebarMobileOpen && (
           <button

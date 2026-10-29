@@ -1,15 +1,25 @@
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
+import { Badge } from '@/app/components/Badge';
 import { type Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import { useCoupons, useDeleteCoupon } from '@/app/features/coupons/hooks/use-coupons';
 import { formatCouponValue } from '@/app/features/coupons/utils/format-coupon-value';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, useToast, type Coupon } from '@repo/shared';
+import { formatDate, STORE_TIME_ZONE, useToast, type Coupon } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
+import { cn } from '@repo/ui/lib/utils';
 import { Tag, Trash2, Edit } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
+
+const couponValidityDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: STORE_TIME_ZONE,
+});
 
 export function CouponTable() {
   const {
@@ -52,9 +62,9 @@ export function CouponTable() {
             <div className="h-8 w-8 rounded bg-muted flex items-center justify-center shrink-0">
               <Tag className="h-4 w-4 text-foreground" />
             </div>
-            <div className="flex flex-col">
-              <span className="font-semibold text-primary font-mono">{coupon.code}</span>
-              <span className="text-xs text-muted-foreground">{coupon.name}</span>
+            <div className="flex flex-col gap-1">
+              <span className="font-medium text-foreground">{coupon.code}</span>
+              <span className="text-xs text-foreground/70">{coupon.name}</span>
             </div>
           </div>
         ),
@@ -62,20 +72,12 @@ export function CouponTable() {
       {
         header: 'Type',
         accessorKey: 'type',
-        cell: (coupon) => (
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-            {coupon.type}
-          </span>
-        ),
+        cell: (coupon) => <Badge variant="pending">{coupon.type}</Badge>,
       },
       {
         header: 'Target',
         accessorKey: 'target',
-        cell: (coupon) => (
-          <span className="text-xs font-medium px-2 py-0.5 rounded-full bg-purple-100 text-purple-700">
-            {coupon.target}
-          </span>
-        ),
+        cell: (coupon) => <Badge variant="accent">{coupon.target}</Badge>,
       },
       {
         header: 'Value',
@@ -92,29 +94,26 @@ export function CouponTable() {
             return (
               <div className="grid min-w-[360px] grid-cols-3 gap-1.5">
                 {visibleTiers.map((tier) => (
-                  <span
+                  <Badge
                     key={tier.id ?? `${tier.min_quantity}-${tier.discount_value}`}
-                    className="inline-flex min-w-0 items-center justify-center gap-1 rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700"
+                    variant="secondary"
+                    className="min-w-0 justify-center gap-1"
                   >
                     <span className="truncate">{tier.min_quantity} items</span>
                     <span className="text-primary-300">/</span>
                     <span>{Number(tier.discount_value)}%</span>
-                  </span>
+                  </Badge>
                 ))}
                 {hiddenTierCount > 0 && (
-                  <span className="inline-flex items-center justify-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
+                  <Badge variant="secondary" className="justify-center">
                     +{hiddenTierCount} more
-                  </span>
+                  </Badge>
                 )}
               </div>
             );
           }
 
-          return (
-            <span className="inline-flex items-center rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700">
-              {formatCouponValue(coupon)}
-            </span>
-          );
+          return <Badge variant="secondary">{formatCouponValue(coupon)}</Badge>;
         },
       },
       {
@@ -122,7 +121,7 @@ export function CouponTable() {
         accessorKey: 'usage_count',
         cell: (coupon) => (
           <div className="flex flex-col">
-            <span className="text-sm font-medium">
+            <span className="text-sm font-normal">
               {coupon.usage_count} / {coupon.usage_limit ?? '∞'}
             </span>
             <div className="w-16 h-1 bg-muted rounded-full mt-1 overflow-hidden">
@@ -141,19 +140,15 @@ export function CouponTable() {
         accessorKey: 'is_active',
         sortable: true,
         cell: (coupon) => (
-          <span
-            className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-              coupon.is_active ? 'bg-emerald-100 text-gray-900-700' : 'bg-amber-100 text-amber-700'
-            }`}
-          >
+          <Badge variant={coupon.is_active ? 'success' : 'warning'}>
             {coupon.is_active ? 'Active' : 'Inactive'}
-          </span>
+          </Badge>
         ),
       },
       {
         header: 'Date Range',
         cell: (coupon) => (
-          <div className="flex flex-col text-[10px] text-muted-foreground">
+          <div className="flex flex-col text-xs text-foreground/70">
             <span>S: {coupon.start_at ? formatDate(coupon.start_at) : 'N/A'}</span>
             <span>E: {coupon.end_at ? formatDate(coupon.end_at) : 'N/A'}</span>
           </div>
@@ -163,28 +158,27 @@ export function CouponTable() {
         header: 'Actions',
         className: 'text-right',
         cell: (coupon) => (
-          <div className="flex items-center justify-end gap-2">
-            <Link href={`/coupons/${coupon.id}`}>
-              <Button variant="ghost" size="icon">
-                <Edit className="h-4 w-4" />
-              </Button>
-            </Link>
-            <ConfirmDialog
-              title="Delete Coupon"
-              description={`Are you sure you want to permanently delete coupon "${coupon.code}"? This action cannot be undone.`}
-              trigger={
-                <Button variant="ghost" size="icon" className="text-destructive">
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-              }
-              onConfirm={() => {
-                deleteCoupon.mutate(coupon.id, {
-                  onSuccess: () => toastSuccess('Coupon deleted successfully'),
-                });
-              }}
-              confirmText="Delete"
-            />
-          </div>
+          <DesktopTableActions
+            label="Row actions"
+            actions={[
+              { label: 'Edit', href: `/coupons/${coupon.id}`, icon: <Edit className="h-4 w-4" /> },
+              {
+                label: 'Delete Coupon',
+                onSelect: () => {
+                  deleteCoupon.mutate(coupon.id, {
+                    onSuccess: () => toastSuccess('Coupon deleted successfully'),
+                  });
+                },
+                destructive: true,
+                confirm: {
+                  title: 'Delete Coupon',
+                  description: `Are you sure you want to permanently delete coupon "${coupon.code}"? This action cannot be undone.`,
+                  confirmText: 'Delete',
+                },
+                icon: <Trash2 className="h-4 w-4" />,
+              },
+            ]}
+          />
         ),
       },
     ],
@@ -203,151 +197,139 @@ export function CouponTable() {
     const isTieredCoupon = coupon.rule_type === 'QUANTITY_TIER' && tiers.length > 0;
 
     return (
-      <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-        <div className="border-b border-border/70 bg-muted/20 px-4 py-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-start gap-2">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-background shadow-sm ring-1 ring-border/70">
-                  <Tag className="h-4 w-4 text-primary" />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate font-mono text-sm font-bold uppercase tracking-wider text-primary">
-                    {coupon.code}
-                  </p>
-                  <p className="mt-0.5 truncate text-sm font-semibold capitalize text-foreground">
-                    {coupon.name}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <span
-              className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                coupon.is_active
-                  ? 'bg-emerald-100 text-gray-900-700'
-                  : 'bg-amber-100 text-amber-700'
-              }`}
+      <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+        <div className="flex items-start gap-2 p-3 pb-0">
+          <Tag className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <div className="min-w-0">
+            <Link
+              href={`/coupons/${coupon.id}`}
+              className="font-mono text-sm font-semibold leading-5 text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary [overflow-wrap:anywhere]"
             >
-              {coupon.is_active ? 'Active' : 'Inactive'}
-            </span>
+              {coupon.code}
+            </Link>
+            <p
+              className="mt-1 line-clamp-2 text-sm leading-5 text-muted-foreground"
+              title={coupon.name}
+            >
+              {coupon.name}
+            </p>
           </div>
         </div>
 
-        <div className="p-4">
-          <div className="grid grid-cols-1 gap-2">
-            <div className="rounded-lg bg-muted/40 px-3 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                Discount
-              </p>
-              {isTieredCoupon ? (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {visibleTiers.map((tier) => (
-                    <span
-                      key={tier.id ?? `${tier.min_quantity}-${tier.discount_value}`}
-                      className="inline-flex items-center gap-1 rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700"
-                    >
-                      <span>{tier.min_quantity} items</span>
-                      <span className="text-primary-300">/</span>
-                      <span>{Number(tier.discount_value)}%</span>
-                    </span>
-                  ))}
-                  {hiddenTierCount > 0 && (
-                    <span className="inline-flex items-center rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-                      +{hiddenTierCount} more
-                    </span>
-                  )}
-                </div>
-              ) : (
-                <span className="mt-2 inline-flex items-center rounded-md border border-primary-100 bg-primary-50 px-2 py-1 text-xs font-medium text-primary-700">
-                  {formatCouponValue(coupon)}
-                </span>
-              )}
+        <dl className="space-y-3 p-3">
+          <div className="grid grid-cols-2 gap-3">
+            <div className={cn('min-w-0 space-y-1', isTieredCoupon && 'col-span-2')}>
+              <dt className="text-xs text-muted-foreground">Discount</dt>
+              <dd className="text-sm font-semibold tabular-nums text-foreground">
+                {isTieredCoupon ? (
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
+                    {visibleTiers.map((tier) => (
+                      <span key={tier.id ?? `${tier.min_quantity}-${tier.discount_value}`}>
+                        {tier.min_quantity} items / {Number(tier.discount_value)}%
+                      </span>
+                    ))}
+                    {hiddenTierCount > 0 && (
+                      <span className="font-normal text-muted-foreground">
+                        +{hiddenTierCount} more
+                      </span>
+                    )}
+                  </div>
+                ) : (
+                  formatCouponValue(coupon)
+                )}
+              </dd>
             </div>
-            <div className="rounded-lg bg-muted/40 px-3 py-2">
-              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-                Usage
-              </p>
-              <div className="mt-2 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between font-mono text-[10px] font-bold">
-                  <span>{coupon.usage_count}</span>
+            <div className={cn('min-w-0 space-y-1', isTieredCoupon && 'col-span-2')}>
+              <dt className="text-xs text-muted-foreground">Usage</dt>
+              <dd className="space-y-1.5">
+                <p className="text-sm font-medium tabular-nums text-foreground">
+                  {coupon.usage_count}{' '}
                   <span className="text-muted-foreground">/ {coupon.usage_limit ?? '∞'}</span>
-                </div>
-                {coupon.usage_limit && (
-                  <div className="h-1 w-full overflow-hidden rounded-full bg-muted-foreground/20">
+                </p>
+                {coupon.usage_limit ? (
+                  <div
+                    role="progressbar"
+                    aria-label="Coupon usage"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={usagePercent}
+                    className="h-1.5 w-full overflow-hidden rounded-full bg-muted-foreground/25"
+                  >
                     <div
-                      className="h-full bg-primary transition-all duration-500"
+                      className="h-full bg-primary transition-[width] duration-200 motion-reduce:transition-none"
                       style={{ width: `${usagePercent}%` }}
                     />
                   </div>
-                )}
-              </div>
+                ) : null}
+              </dd>
             </div>
           </div>
 
-          <div className="mt-3 rounded-lg border border-border/60 bg-background px-3 py-2.5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-              Rules
-            </p>
-            <div className="mt-2 grid gap-1.5 text-xs">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">Discount type</span>
-                <span className="font-semibold text-foreground">{coupon.type}</span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">Applies to</span>
-                <span className="font-semibold text-foreground">{coupon.target}</span>
-              </div>
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">Rule</span>
-                <span className="font-semibold text-foreground">
-                  {coupon.rule_type === 'QUANTITY_TIER' ? 'Quantity tiers' : 'Flat discount'}
-                </span>
-              </div>
-              {coupon.rule_type === 'QUANTITY_TIER' && (
-                <>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-muted-foreground">Extra coupon</span>
-                    <span
-                      className={`font-semibold ${
-                        coupon.allow_coupon_stacking ? 'text-emerald-600' : 'text-muted-foreground'
-                      }`}
-                    >
-                      {coupon.allow_coupon_stacking ? 'Allowed' : 'Not allowed'}
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-muted-foreground">Loyalty points</span>
-                    <span
-                      className={`font-semibold ${
-                        coupon.allow_loyalty_stacking ? 'text-emerald-600' : 'text-muted-foreground'
-                      }`}
-                    >
-                      {coupon.allow_loyalty_stacking ? 'Allowed' : 'Not allowed'}
-                    </span>
-                  </div>
-                </>
-              )}
+          <div className="space-y-2">
+            <div className="grid grid-cols-2 gap-3 text-xs leading-5">
+              <dt className="text-muted-foreground">Discount type</dt>
+              <dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">
+                {coupon.type}
+              </dd>
             </div>
-          </div>
-
-          <div className="mt-3 rounded-lg border border-dashed border-border/70 px-3 py-2">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted-foreground">
-              Validity Period
-            </p>
-            <div className="mt-1 flex items-center justify-between text-[11px] font-medium font-mono text-muted-foreground">
-              <span>{coupon.start_at ? formatDate(coupon.start_at) : 'No Start'}</span>
-              <span className="px-2 opacity-50">→</span>
-              <span>{coupon.end_at ? formatDate(coupon.end_at) : 'No Expiry'}</span>
+            <div className="grid grid-cols-2 gap-3 text-xs leading-5">
+              <dt className="text-muted-foreground">Applies to</dt>
+              <dd className="min-w-0 text-right font-medium [overflow-wrap:anywhere]">
+                {coupon.target}
+              </dd>
             </div>
+            <div className="grid grid-cols-2 gap-3 text-xs leading-5">
+              <dt className="text-muted-foreground">Rule</dt>
+              <dd className="text-right font-medium">
+                {coupon.rule_type === 'QUANTITY_TIER' ? 'Quantity tiers' : 'Flat discount'}
+              </dd>
+            </div>
+            {coupon.rule_type === 'QUANTITY_TIER' && (
+              <>
+                <div className="grid grid-cols-2 gap-3 text-xs leading-5">
+                  <dt className="text-muted-foreground">Extra coupon</dt>
+                  <dd className="text-right font-medium">
+                    {coupon.allow_coupon_stacking ? 'Allowed' : 'Not allowed'}
+                  </dd>
+                </div>
+                <div className="grid grid-cols-2 gap-3 text-xs leading-5">
+                  <dt className="text-muted-foreground">Loyalty points</dt>
+                  <dd className="text-right font-medium">
+                    {coupon.allow_loyalty_stacking ? 'Allowed' : 'Not allowed'}
+                  </dd>
+                </div>
+              </>
+            )}
           </div>
-        </div>
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Validity</dt>
+            <dd className="text-xs font-medium leading-5 text-foreground">
+              {coupon.start_at && coupon.end_at
+                ? couponValidityDateFormatter.formatRange(
+                    new Date(coupon.start_at),
+                    new Date(coupon.end_at),
+                  )
+                : coupon.start_at
+                  ? `From ${couponValidityDateFormatter.format(new Date(coupon.start_at))} · No expiry`
+                  : coupon.end_at
+                    ? `Until ${couponValidityDateFormatter.format(new Date(coupon.end_at))}`
+                    : 'No start · No expiry'}
+            </dd>
+          </div>
+        </dl>
 
-        <div className="flex items-center justify-end gap-2 border-t bg-muted/5 px-4 py-2.5">
-          <Link href={`/coupons/${coupon.id}`}>
-            <Button variant="outline" size="sm" className="h-8 px-4 text-xs font-semibold">
+        <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
+          <p className="mr-auto inline-flex items-center gap-1.5 text-xs font-normal text-muted-foreground">
+            <Badge variant={coupon.is_active ? 'success' : 'warning'}>
+              {coupon.is_active ? 'Active' : 'Inactive'}
+            </Badge>
+          </p>
+          <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
+            <Link href={`/coupons/${coupon.id}`}>
+              <Edit className="h-4 w-4" />
               Edit
-            </Button>
-          </Link>
+            </Link>
+          </Button>
           <ConfirmDialog
             title="Delete Coupon"
             description={`Are you sure you want to permanently delete coupon "${coupon.code}"? This action cannot be undone.`}
@@ -355,7 +337,8 @@ export function CouponTable() {
               <Button
                 variant="ghost"
                 size="icon"
-                className="h-8 w-8 text-destructive hover:bg-destructive/10"
+                className="h-10 w-10 shrink-0 text-destructive hover:bg-destructive/10"
+                aria-label={`Delete ${coupon.code}`}
               >
                 <Trash2 className="h-4 w-4" />
               </Button>
@@ -368,7 +351,7 @@ export function CouponTable() {
             confirmText="Delete"
           />
         </div>
-      </div>
+      </article>
     );
   };
 

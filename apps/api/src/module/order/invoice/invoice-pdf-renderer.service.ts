@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { invoiceConfig } from 'app/config';
 import { existsSync } from 'node:fs';
-import type { InvoicePdfFormat } from './invoice.types';
+import type { InvoicePdfFormat } from './types/invoice.types';
 
 @Injectable()
 export class InvoicePdfRendererService {

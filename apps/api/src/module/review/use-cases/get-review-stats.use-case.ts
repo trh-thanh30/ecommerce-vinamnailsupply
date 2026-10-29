@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { NotFoundError } from 'app/common/response';
-import { ReviewRepository } from '../repository/review.repository';
+import { ReviewRepository } from '../repositories/review.repository';
 
 @Injectable()
 export class GetReviewStatsUseCase {

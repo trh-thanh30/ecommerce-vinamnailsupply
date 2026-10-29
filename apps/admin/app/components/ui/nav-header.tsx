@@ -7,6 +7,7 @@ import {
   useUnreadNotificationCount,
 } from '@/app/features/notifications/hooks/use-notifications';
 import { useMounted } from '@/app/hooks/use-mounted';
+import { Badge } from '@/app/components/Badge';
 import {
   getNotificationCategory,
   getNotificationCategoryLabel,
@@ -22,13 +23,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import {
   Bell,
   BellRing,
-  Boxes,
+  CheckCheck,
   Loader2,
   LogOut,
   RefreshCw,
   Settings,
   Settings2,
-  ShoppingBag,
   X,
   UserCircle,
   UserCircle2,
@@ -40,11 +40,6 @@ type NotificationListProps = {
   items: InboxNotification[];
   emptyIcon: React.ComponentType<{ className?: string }>;
   emptyMessage: string;
-  icon: React.ComponentType<{ className?: string }>;
-  iconClassName: string;
-  unreadDotClassName: string;
-  unreadItemClassName: string;
-  withOrderBorders?: boolean;
   onClose: () => void;
   onMarkRead: (notificationId: string) => void;
   isLoading: boolean;
@@ -55,11 +50,6 @@ function NotificationList({
   items,
   emptyIcon: EmptyIcon,
   emptyMessage,
-  icon: ItemIcon,
-  iconClassName,
-  unreadDotClassName,
-  unreadItemClassName,
-  withOrderBorders = false,
   onClose,
   onMarkRead,
   isLoading,
@@ -73,7 +63,7 @@ function NotificationList({
           Loading notifications...
         </div>
       ) : items.length > 0 ? (
-        items.map((item, index) => (
+        items.map((item) => (
           <Link
             key={item.id}
             href={getNotificationHref(item)}
@@ -83,38 +73,32 @@ function NotificationList({
                 onMarkRead(item.notification_id);
               }
             }}
-            className={cn(
-              'flex items-start gap-3 px-4 py-3 transition-colors',
-              withOrderBorders && index !== items.length - 1
-                ? 'border-b border-b-gray-200 hover:bg-white'
-                : 'border-b hover:bg-accent/40',
-              item.status === 'UNREAD' && unreadItemClassName,
-            )}
+            className="flex w-full min-w-0 items-start gap-2 border-b border-slate-100 bg-background px-3 py-3 text-left transition-colors last:border-b-0 hover:bg-slate-50 dark:border-slate-900 dark:hover:bg-slate-900/60 sm:gap-3 sm:px-4"
           >
-            <div
+            <span
+              aria-label={item.status === 'UNREAD' ? 'Unread' : 'Read'}
               className={cn(
-                'mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full',
-                iconClassName,
+                'mt-2 size-2 shrink-0 rounded-full',
+                item.status === 'UNREAD' ? 'bg-blue-600' : 'bg-slate-300 dark:bg-slate-700',
               )}
-            >
-              <ItemIcon className="h-5 w-5" />
-            </div>
+            />
 
             <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-foreground">
-                {getNotificationTypeLabel(item.notification.type)}
-              </p>
-              <p className="mt-1 line-clamp-2 text-sm leading-6 text-muted-foreground">
+              <div className="flex min-w-0 flex-col items-start gap-1 sm:flex-row sm:justify-between sm:gap-2">
+                <p className="line-clamp-2 min-w-0 text-sm font-medium text-foreground sm:truncate">
+                  {item.notification.title || getNotificationTypeLabel(item.notification.type)}
+                </p>
+                <Badge variant="secondary" className="max-w-full shrink-0 truncate">
+                  {getNotificationTypeLabel(item.notification.type)}
+                </Badge>
+              </div>
+              <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
                 {getNotificationContentText(item.notification.content)}
               </p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="mt-1 text-xs text-slate-400">
                 {getNotificationTimeLabel(item.created_at)}
               </p>
             </div>
-
-            {item.status === 'UNREAD' ? (
-              <span className={cn('mt-2 h-2.5 w-2.5 shrink-0 rounded-full', unreadDotClassName)} />
-            ) : null}
           </Link>
         ))
       ) : (
@@ -220,56 +204,63 @@ export default function NavHeader() {
   const isNotificationLoading = isNotificationsLoading || isNotificationsFetching;
 
   const notificationActions = (
-    <div className="flex w-full flex-wrap items-center justify-end gap-3">
+    <div className="flex shrink-0 items-center gap-1">
       <Button
         variant="ghost"
-        size="sm"
-        className="h-8 gap-2 px-2 text-sm font-medium hover:cursor-pointer"
+        size="icon-sm"
+        className="gap-2 text-sm font-medium hover:cursor-pointer sm:w-auto sm:px-2"
+        title="Reload notifications"
         onClick={handleReloadNotifications}
         disabled={isNotificationsFetching}
       >
         <RefreshCw className={cn('h-4 w-4', isNotificationsFetching && 'animate-spin')} />
-        Reload
+        <span className="sr-only sm:not-sr-only">Reload</span>
       </Button>
       <Button
-        variant="link"
-        className="h-auto p-0 text-sm font-medium hover:cursor-pointer"
+        variant="ghost"
+        size="icon-sm"
+        className="gap-2 text-sm font-medium hover:cursor-pointer sm:w-auto sm:px-2"
+        title="Mark all as read"
         onClick={() => markAllAsRead.mutate()}
         disabled={unreadCount === 0 || markAllAsRead.isPending}
       >
-        {markAllAsRead.isPending ? 'Updating...' : 'Mark all as read'}
+        {markAllAsRead.isPending ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <CheckCheck className="h-4 w-4" aria-hidden="true" />
+        )}
+        <span className="sr-only sm:not-sr-only">
+          {markAllAsRead.isPending ? 'Updating...' : 'Mark all as read'}
+        </span>
       </Button>
     </div>
   );
 
   const notificationPanel = (
     <>
-      <div className="border-b bg-gray-50 px-4 py-4">
+      <div className="border-b bg-background px-4 py-3">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted-foreground">
-              Notification center
+          <div className="min-w-0 flex-1">
+            <h3 className="font-semibold text-foreground">Notifications</h3>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              {unreadCount} unread notifications
             </p>
-            <div className="mt-1 flex items-center gap-2">
-              <h3 className="text-xl font-semibold leading-none text-foreground">Notifications</h3>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-sm font-medium text-muted-foreground">
-                {unreadCount}
-              </span>
-            </div>
           </div>
-          {isNotificationFullscreen ? (
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0"
-              onClick={closeNotifications}
-              aria-label="Close notifications"
-            >
-              <X className="h-4 w-4" />
-            </Button>
-          ) : null}
+          <div className="flex shrink-0 items-center gap-1">
+            {notificationActions}
+            {isNotificationFullscreen ? (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8 shrink-0"
+                onClick={closeNotifications}
+                aria-label="Close notifications"
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            ) : null}
+          </div>
         </div>
-        <div className="mt-3">{notificationActions}</div>
       </div>
 
       <Tabs defaultValue="orders" className="flex min-h-0 flex-1 flex-col">
@@ -306,11 +297,6 @@ export default function NavHeader() {
             items={orderNotifications}
             emptyIcon={BellRing}
             emptyMessage="No order updates yet."
-            icon={ShoppingBag}
-            iconClassName="bg-muted text-foreground"
-            unreadDotClassName="bg-primary"
-            unreadItemClassName="bg-gray-50"
-            withOrderBorders
             onClose={closeNotifications}
             onMarkRead={(notificationId) => markAsRead.mutate(notificationId)}
             isLoading={isNotificationLoading}
@@ -323,10 +309,6 @@ export default function NavHeader() {
             items={operationNotifications}
             emptyIcon={Settings2}
             emptyMessage="No new operational notifications."
-            icon={Settings2}
-            iconClassName="bg-amber-100 text-amber-700"
-            unreadDotClassName="bg-amber-500"
-            unreadItemClassName="bg-amber-50/80"
             onClose={closeNotifications}
             onMarkRead={(notificationId) => markAsRead.mutate(notificationId)}
             isLoading={isNotificationLoading}
@@ -339,10 +321,6 @@ export default function NavHeader() {
             items={inboxNotifications}
             emptyIcon={BellRing}
             emptyMessage="No notifications available right now."
-            icon={Boxes}
-            iconClassName="bg-slate-100 text-slate-700"
-            unreadDotClassName="bg-slate-500"
-            unreadItemClassName="bg-muted/40"
             onClose={closeNotifications}
             onMarkRead={(notificationId) => markAsRead.mutate(notificationId)}
             isLoading={isNotificationLoading}
@@ -351,14 +329,12 @@ export default function NavHeader() {
         </TabsContent>
       </Tabs>
 
-      <div className="border-t px-4 py-3 text-center">
-        <Link
-          href="/notifications"
-          className="text-sm font-medium text-primary transition-opacity hover:opacity-80"
-          onClick={closeNotifications}
-        >
-          View all notifications
-        </Link>
+      <div className="border-t p-2">
+        <Button asChild variant="ghost" size="sm" className="w-full">
+          <Link href="/notifications" onClick={closeNotifications}>
+            View all notifications
+          </Link>
+        </Button>
       </div>
     </>
   );
@@ -389,7 +365,7 @@ export default function NavHeader() {
             </Button>
           </PopoverTrigger>
           {isNotificationFullscreen && isNotificationOpen ? (
-            <div className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden overscroll-none bg-popover text-popover-foreground">
+            <div className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col overflow-hidden overscroll-none bg-background text-popover-foreground">
               {notificationPanel}
             </div>
           ) : null}
@@ -397,7 +373,7 @@ export default function NavHeader() {
             <PopoverContent
               onMouseEnter={handleNotificationMouseEnter}
               onMouseLeave={handleNotificationMouseLeave}
-              className="flex max-h-[100dvh] w-[calc(100vw-1rem)] max-w-lg flex-col overflow-hidden rounded-md border p-0 sm:w-lg"
+              className="flex max-h-[100dvh] w-[calc(100vw-1rem)] max-w-lg flex-col overflow-hidden rounded-md border bg-background p-0 sm:w-lg"
               align="end"
               sideOffset={12}
             >

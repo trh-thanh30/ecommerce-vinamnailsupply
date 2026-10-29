@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ListAdminReviewsDto } from '../dto/list-admin-reviews.dto';
-import { ReviewRepository } from '../repository/review.repository';
+import { ReviewRepository } from '../repositories/review.repository';
 import { ReviewAssetService } from './review-asset.service';
 
 @Injectable()

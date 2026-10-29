@@ -4,7 +4,7 @@ import { BadRequestError, NotFoundError } from 'app/common/response';
 import { RefundResult } from 'app/module/order-refund/types/result';
 import { RefundHelper } from 'app/module/order-refund/utils/refund-hellper';
 import { FullRefundDto, PartialRefundDto } from '../dto/order-refund.dto';
-import { OrderRefundRepository } from '../repository/order-refund.repository';
+import { OrderRefundRepository } from '../repositories/order-refund.repository';
 import { GenerateOrderRefundUseCase } from './generate-order-refund.usecase';
 import {
   assertAutomaticRefundSupported,

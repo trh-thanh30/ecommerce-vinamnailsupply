@@ -24,7 +24,7 @@ import { InvoiceNumberAllocatorService } from '../services/invoice-number-alloca
 import { AdminOrderCalculationService } from '../services/admin-order-calculation.service';
 import { OrderNotificationService } from '../services/order-notification.service';
 import { isInvoiceNumberUniqueViolation } from '../utils/invoice-number.utils';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { CreateAdminOrderPaymentLinkUseCase } from './create-admin-order-payment-link.use-case';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { arePaymentsFullyPaid } from './invoice-issuance.policy';

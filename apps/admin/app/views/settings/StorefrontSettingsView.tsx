@@ -4,10 +4,8 @@ import {
   useStorefrontSetting,
   useUpdateStorefrontSetting,
 } from '@/app/features/settings/hooks/use-settings';
-import { type StorefrontSettingFormValues } from '@/app/schema/settings.schema';
-import { useToast } from '@repo/shared';
-import { Button } from '@repo/ui/button';
-import { Save } from 'lucide-react';
+import { type StorefrontGeneralSettingFormValues } from '@/app/schema/settings.schema';
+import { type UpdateStorefrontSettingPayload, useToast } from '@repo/shared';
 import { SettingsPageHeader } from './components/SettingsPageHeader';
 import { StorefrontSettingForm } from './components/StorefrontSettingForm';
 
@@ -16,9 +14,16 @@ export function StorefrontSettingsView() {
   const updateStorefrontSetting = useUpdateStorefrontSetting();
   const toast = useToast();
 
-  const handleSubmit = async (data: StorefrontSettingFormValues) => {
+  const handleSubmit = async (data: StorefrontGeneralSettingFormValues) => {
     try {
-      await updateStorefrontSetting.mutateAsync(data);
+      const generalSettings = {
+        header_category_ids: data.header_category_ids,
+        hero_banners: data.hero_banners,
+        campaign_banners: data.campaign_banners,
+        mini_banners: data.mini_banners,
+        footer_config: data.footer_config,
+      } satisfies UpdateStorefrontSettingPayload;
+      await updateStorefrontSetting.mutateAsync(generalSettings);
       toast.success('Storefront settings updated successfully');
     } catch (error) {
       const message =
@@ -26,29 +31,21 @@ export function StorefrontSettingsView() {
       toast.error(message);
     }
   };
+  const isPending = updateStorefrontSetting.isPending;
 
   return (
     <div className="mx-auto max-w-8xl space-y-6">
       <SettingsPageHeader
         title="Storefront Setting"
-        description="Configure homepage product counts, header categories, and footer content."
+        description="Configure storefront navigation and footer content."
         guide="storefront"
-      >
-        <Button
-          type="submit"
-          form="storefront-form"
-          className="w-full justify-center gap-2 sm:w-auto"
-          disabled={updateStorefrontSetting.isPending || isLoading}
-        >
-          <Save className="h-4 w-4" />
-          {updateStorefrontSetting.isPending ? 'Saving...' : 'Save Storefront'}
-        </Button>
-      </SettingsPageHeader>
+      />
 
       <StorefrontSettingForm
         setting={storefrontSetting}
         isLoading={isLoading}
-        isPending={updateStorefrontSetting.isPending}
+        isPending={isPending}
+        savedAt={updateStorefrontSetting.isSuccess ? updateStorefrontSetting.submittedAt : 0}
         onSubmit={handleSubmit}
       />
     </div>

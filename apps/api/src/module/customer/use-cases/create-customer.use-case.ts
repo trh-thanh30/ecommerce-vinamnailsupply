@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConflictError } from 'app/common/response';
-import { BcryptService } from 'common/helpers/bcrypt.util';
+import { BcryptService } from 'common/utils/bcrypt.util';
 import { CreateCustomerDto } from '../dto/create-customer.dto';
-import { CustomerRepository } from '../repository/customer.repository';
+import { CustomerRepository } from '../repositories/customer.repository';
 
 @Injectable()
 export class CreateCustomerUseCase {

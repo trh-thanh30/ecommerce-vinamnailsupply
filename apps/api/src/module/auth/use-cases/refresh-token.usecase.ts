@@ -3,7 +3,7 @@ import { customer_tier, user_role } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { UnauthorizedError } from 'common/response/client-errors/unauthorized';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
-import { AuthTokenService } from '../service/auth-token.service';
+import { AuthTokenService } from '../services/auth-token.service';
 
 export interface RefreshTokenResponse {
   access_token: string;

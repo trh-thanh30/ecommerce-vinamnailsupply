@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { NotFoundError } from 'app/common/response';
 import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
 import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 @Injectable()
 export class GetAdminOrderEditUseCase {

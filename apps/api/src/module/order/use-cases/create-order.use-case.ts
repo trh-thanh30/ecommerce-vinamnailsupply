@@ -8,8 +8,8 @@ import {
   out_of_stock_action,
   tax_mode,
 } from '@prisma/client';
-import { resolveEffectivePrice } from 'app/common/helpers/price.util';
-import { OrderRepository } from '../repository/order.repository';
+import { resolveEffectivePrice } from 'app/common/utils/price.util';
+import { OrderRepository } from '../repositories/order.repository';
 import { GenerateOrderCodeUseCase } from './gen-code.usecase';
 import { buildShippingAddress } from './order-business-rules';
 import { ORDER_CODE_PREFIX } from '../utils/order-code-prefix';

@@ -103,5 +103,6 @@ test('admin order list renders one date without a duplicate day line', async () 
     orderList,
     /formatDate\(order\.created_at, \{ showTime: true \}\)\.split\(' '\)\[1\]/,
   );
-  assert.doesNotMatch(orderList, /formatDate\(order\.created_at, \{ showTime: true \}\)/);
+  assert.doesNotMatch(orderList, />\s*\{formatDate\(order\.created_at, \{ showTime: true \}\)\}/);
+  assert.equal((orderList.match(/<time\b/g) || []).length, 1);
 });

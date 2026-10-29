@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { EmailService } from '../email.service';
 import { BaseUseCase } from 'shared/interfaces/base-usecase.interface';
-import { createEmailFingerprint } from 'common/helpers/email-security.util';
+import { createEmailFingerprint } from 'common/utils/email-security.util';
 
 export interface SendVerificationEmailParams {
   to: string;
