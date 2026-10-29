@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Handlebars from 'handlebars';
-import { WorkerEmailService } from '../../../workers/email/worker.service';
+import { WorkerEmailService } from '../../../workers/email/services/worker.service';
 
 type MjmlCompiler = (
   source: string,
