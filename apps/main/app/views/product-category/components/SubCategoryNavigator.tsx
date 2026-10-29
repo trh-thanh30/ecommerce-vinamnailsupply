@@ -122,7 +122,7 @@ export default function SubCategoryNavigator({
           src={subImage}
           alt={sub.name}
           fill
-          className="object-cover transition-transform duration-500 group-hover:scale-110"
+          className="object-contain transition-transform duration-500 group-hover:scale-110"
           sizes="96px"
         />
       );

@@ -2,6 +2,7 @@
 
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
+import { CategoryBannerField } from '@/app/features/categories/components/CategoryBannerField';
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
 import { CategoryProductsList } from '@/app/views/categories/CategoryProductsList';
 import {
@@ -62,6 +63,7 @@ export function CategoryFormView({
   const [open, setOpen] = useState<boolean>(false);
   const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(initialData?.image_url || null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -70,6 +72,7 @@ export function CategoryFormView({
       name: initialData?.name || '',
       description: initialData?.description || '',
       image_url: initialData?.image_url || '',
+      banner_url: initialData?.banner_url || '',
       parent_id: initialData?.parent_id || null,
       child_ids: (initialData as CategoryFormValues)?.child_ids || [],
       is_active: initialData?.is_active ?? true,
@@ -86,6 +89,10 @@ export function CategoryFormView({
     setImageFile(null);
     setImagePreview(initialData?.image_url || null);
   }, [initialData?.image_url]);
+
+  useEffect(() => {
+    setBannerFile(null);
+  }, [initialData?.banner_url]);
 
   useEffect(() => {
     return () => {
@@ -138,9 +145,27 @@ export function CategoryFormView({
       }
     }
 
+    let bannerUrl = data.banner_url?.trim() || null;
+    if (bannerFile) {
+      try {
+        const uploaded = await uploadCategoryImage.mutateAsync({
+          file: bannerFile,
+          params: { type: 'IMAGE', folder: 'categories/banners' },
+        });
+        if (!uploaded.data?.url) {
+          toast.error('Failed to upload category banner');
+          return;
+        }
+        bannerUrl = uploaded.data.url;
+      } catch {
+        return;
+      }
+    }
+
     const payload = {
       ...data,
       image_url: imageUrl,
+      banner_url: bannerUrl,
       is_active: !!data.is_active,
     };
 
@@ -174,6 +199,7 @@ export function CategoryFormView({
 
   const handleDiscard = () => {
     form.reset(defaultFormValues);
+    setBannerFile(null);
     if (imagePreview?.startsWith('blob:')) {
       URL.revokeObjectURL(imagePreview);
     }
@@ -256,14 +282,17 @@ export function CategoryFormView({
                 )}
               </div>
               <div className="space-y-2">
-                <Label htmlFor="category_image">Category Image</Label>
+                <Label htmlFor="category_image">Category Thumbnail</Label>
+                <p className="text-xs text-muted-foreground">
+                  Shown on category cards and category listings.
+                </p>
                 <div>
                   {imagePreview ? (
                     <div className="w-full overflow-hidden rounded-lg border bg-background">
                       <div className="relative aspect-square w-full bg-surface-subtle">
                         <Image
                           src={imagePreview}
-                          alt="Category preview"
+                          alt="Category thumbnail preview"
                           fill
                           className="object-contain"
                           unoptimized
@@ -277,14 +306,14 @@ export function CategoryFormView({
                           className="h-10 px-3"
                           onClick={() => imageInputRef.current?.click()}
                         >
-                          Change
+                          Change thumbnail
                         </Button>
                         <Button
                           type="button"
                           size="icon-sm"
                           variant="destructive"
                           className="h-10 w-10"
-                          aria-label="Remove category image"
+                          aria-label="Remove category thumbnail"
                           onClick={clearImage}
                         >
                           <X className="h-4 w-4" />
@@ -298,7 +327,7 @@ export function CategoryFormView({
                       onClick={() => imageInputRef.current?.click()}
                     >
                       <Upload className="h-6 w-6 text-muted-foreground" />
-                      <span className="text-sm font-medium">Choose image file</span>
+                      <span className="text-sm font-medium">Choose thumbnail image</span>
                       <span className="text-xs text-muted-foreground">PNG, JPG, WebP</span>
                     </button>
                   )}
@@ -321,6 +350,21 @@ export function CategoryFormView({
                   </div>
                 )}
               </div>
+              <Controller
+                name="banner_url"
+                control={form.control}
+                render={({ field }) => (
+                  <CategoryBannerField
+                    value={field.value || ''}
+                    file={bannerFile}
+                    disabled={isSubmitting}
+                    onFileChange={(file) => {
+                      setBannerFile(file);
+                      if (!file) field.onChange('');
+                    }}
+                  />
+                )}
+              />
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-3">
                   <Label htmlFor="child_ids">Child Categories</Label>

@@ -25,5 +25,5 @@ test('category image preview keeps actions below the image in a single frame', a
   assert.match(preview, /className="object-contain"/);
   assert.match(preview, /onClick=\{\(\) => imageInputRef.current\?\.click\(\)\}/);
   assert.match(preview, /onClick=\{clearImage\}/);
-  assert.match(preview, /aria-label="Remove category image"/);
+  assert.match(preview, /aria-label="Remove category thumbnail"/);
 });

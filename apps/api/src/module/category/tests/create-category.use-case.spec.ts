@@ -46,6 +46,8 @@ describe('CreateCategoryUseCase', () => {
       useCase.execute({
         name: 'New Category',
         parent_id: 'parent-1',
+        image_url: 'https://cdn.test/thumbnail.jpg',
+        banner_url: 'https://cdn.test/banner.jpg',
         child_ids: ['child-1', 'child-2'],
       } as any),
     ).resolves.toEqual({ id: 'category-1', name: 'New Category' });
@@ -54,6 +56,8 @@ describe('CreateCategoryUseCase', () => {
     expect(repository.create).toHaveBeenCalledWith({
       name: 'New Category',
       parent_id: 'parent-1',
+      image_url: 'https://cdn.test/thumbnail.jpg',
+      banner_url: 'https://cdn.test/banner.jpg',
       slug: 'new-category',
     });
     expect(repository.updateMany).toHaveBeenCalledWith(

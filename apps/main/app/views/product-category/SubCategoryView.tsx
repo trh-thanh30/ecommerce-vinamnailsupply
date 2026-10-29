@@ -168,7 +168,7 @@ export default function SubCategoryView() {
       {/* Hero Banner — matches parent CategoryView style */}
       <div className="relative w-full h-70 md:h-120 flex items-center justify-center overflow-hidden mb-12 shadow-sm z-10">
         <Image
-          src={currentCategory?.image_url || '/image-category-view.jpg'}
+          src={currentCategory?.banner_url || '/image-category-view.jpg'}
           alt={`${subCategoryTitle} Background`}
           fill
           className="object-cover"

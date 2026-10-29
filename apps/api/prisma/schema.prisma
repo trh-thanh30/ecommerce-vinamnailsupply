@@ -151,6 +151,8 @@ model Category {
   description               String?
   /// Ảnh thumbnail của danh mục
   image_url                 String?
+  /// Ảnh banner đầu trang danh mục
+  banner_url                String?
   /// ID danh mục cha (null nếu là danh mục gốc)
   parent_id                 String?                  @db.Uuid
   /// Thứ tự hiển thị

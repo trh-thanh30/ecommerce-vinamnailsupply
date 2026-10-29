@@ -5,7 +5,7 @@ jest.mock('uuid', () => ({
 import { HardDeleteCategoryUseCase } from '../use-cases/hard-delete-category.use-case';
 
 describe('HardDeleteCategoryUseCase', () => {
-  it('hard deletes an empty category and its managed image', async () => {
+  it('hard deletes an empty category and its managed thumbnail and banner', async () => {
     const repository = {
       countAllChildren: jest.fn().mockResolvedValue(0),
       findAllProductIds: jest.fn().mockResolvedValue([]),
@@ -15,6 +15,7 @@ describe('HardDeleteCategoryUseCase', () => {
       ensureActiveCategoryExists: jest.fn().mockResolvedValue({
         id: 'category-1',
         image_url: 'https://cdn.test/category.jpg',
+        banner_url: 'https://cdn.test/banner.jpg',
       }),
     } as any;
     const assetsService = {
@@ -34,6 +35,11 @@ describe('HardDeleteCategoryUseCase', () => {
       'https://cdn.test/category.jpg',
       expect.any(Object),
     );
+    expect(assetsService.deleteAssetByUrl).toHaveBeenCalledWith(
+      'https://cdn.test/banner.jpg',
+      expect.any(Object),
+    );
+    expect(assetsService.deleteAssetByUrl).toHaveBeenCalledTimes(2);
   });
 
   it('hard deletes every product before deleting the category', async () => {

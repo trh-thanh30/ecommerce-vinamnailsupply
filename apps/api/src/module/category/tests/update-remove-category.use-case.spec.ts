@@ -22,6 +22,7 @@ describe('UpdateCategoryUseCase', () => {
     await useCase.execute('category-1', {
       name: 'Updated',
       parent_id: 'parent-1',
+      banner_url: null,
       child_ids: ['child-1'],
     } as any);
 
@@ -32,6 +33,7 @@ describe('UpdateCategoryUseCase', () => {
     expect(repository.update).toHaveBeenCalledWith('category-1', {
       name: 'Updated',
       parent_id: 'parent-1',
+      banner_url: null,
     });
     expect(repository.updateMany).toHaveBeenCalledWith(
       { id: { in: ['child-1'] } },

@@ -2,6 +2,7 @@
 
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
 import { useCreateCategory } from '@/app/features/categories/hooks/use-categories';
+import { CategoryBannerField } from './CategoryBannerField';
 import { categorySchema, type CategoryFormValues } from '@/app/schema/category.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useToast } from '@repo/shared';
@@ -38,6 +39,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
   const createCategory = useCreateCategory();
   const uploadCategoryImage = useUploadAsset({ showSuccessToast: false });
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [bannerFile, setBannerFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -46,6 +48,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
     defaultValues: {
       name: '',
       image_url: '',
+      banner_url: '',
       description: '',
       is_active: true,
     },
@@ -100,10 +103,28 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
       }
     }
 
+    let bannerUrl = data.banner_url?.trim() || null;
+    if (bannerFile) {
+      try {
+        const uploaded = await uploadCategoryImage.mutateAsync({
+          file: bannerFile,
+          params: { type: 'IMAGE', folder: 'categories/banners' },
+        });
+        if (!uploaded.data?.url) {
+          toast.error('Failed to upload category banner');
+          return;
+        }
+        bannerUrl = uploaded.data.url;
+      } catch {
+        return;
+      }
+    }
+
     createCategory.mutate(
       {
         ...data,
         image_url: imageUrl,
+        banner_url: bannerUrl,
       },
       {
         onSuccess: (newCategory) => {
@@ -112,6 +133,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
           onOpenChange(false);
           form.reset();
           clearImage();
+          setBannerFile(null);
         },
         onError: (error) => {
           toast.error(error?.message || 'Failed to create category');
@@ -138,13 +160,16 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="category_image">Category Image</Label>
+            <Label htmlFor="category_image">Category Thumbnail</Label>
+            <p className="text-xs text-muted-foreground">
+              Shown on category cards and category listings.
+            </p>
             <div className="flex min-h-36 w-full flex-col items-center justify-center rounded-lg border border-dashed border-muted-foreground/30 bg-surface-subtle px-4 py-5">
               {imagePreview ? (
                 <div className="relative h-36 w-full overflow-hidden rounded-md border bg-background">
                   <Image
                     src={imagePreview}
-                    alt="Category preview"
+                    alt="Category thumbnail preview"
                     fill
                     className="object-contain"
                     unoptimized
@@ -157,13 +182,14 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
                       className="h-8 bg-background/95 px-3"
                       onClick={() => imageInputRef.current?.click()}
                     >
-                      Change
+                      Change thumbnail
                     </Button>
                     <Button
                       type="button"
                       size="icon-sm"
                       variant="destructive"
                       className="h-8 w-8"
+                      aria-label="Remove category thumbnail"
                       onClick={clearImage}
                     >
                       <X className="h-4 w-4" />
@@ -177,7 +203,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
                   onClick={() => imageInputRef.current?.click()}
                 >
                   <Upload className="h-6 w-6 text-muted-foreground" />
-                  <span className="text-sm font-medium">Choose image file</span>
+                  <span className="text-sm font-medium">Choose thumbnail image</span>
                   <span className="text-xs text-muted-foreground">PNG, JPG, WebP</span>
                 </button>
               )}
@@ -201,6 +227,21 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
             )}
           </div>
 
+          <Controller
+            name="banner_url"
+            control={form.control}
+            render={({ field }) => (
+              <CategoryBannerField
+                value={field.value || ''}
+                file={bannerFile}
+                disabled={createCategory.isPending || uploadCategoryImage.isPending}
+                onFileChange={(file) => {
+                  setBannerFile(file);
+                  if (!file) field.onChange('');
+                }}
+              />
+            )}
+          />
           <div className="space-y-2">
             <Label htmlFor="description">Description</Label>
             <Controller
