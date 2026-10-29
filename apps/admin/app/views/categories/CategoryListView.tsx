@@ -512,11 +512,6 @@ export function CategoryListView() {
               <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
-            <Link href="/categories/create">
-              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
-                <Plus className="h-4 w-4" /> Create Category
-              </Button>
-            </Link>
             <Popover open={isOpenActionsPopover} onOpenChange={setIsOpenActionsPopover}>
               <PopoverTrigger asChild>
                 <Button
@@ -555,6 +550,11 @@ export function CategoryListView() {
                 </div>
               </PopoverContent>
             </Popover>
+            <Link href="/categories/create">
+              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
+                <Plus className="h-4 w-4" /> Create Category
+              </Button>
+            </Link>
           </div>
         </div>
 

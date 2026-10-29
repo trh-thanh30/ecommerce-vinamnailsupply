@@ -5,7 +5,7 @@ import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import { useCoupons, useDeleteCoupon } from '@/app/features/coupons/hooks/use-coupons';
 import { formatCouponValue } from '@/app/features/coupons/utils/format-coupon-value';
 import { useDebounce } from '@/app/hooks/use-debounce';
-import { useTableControls } from '@/app/hooks/use-table-controls';
+import type { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, STORE_TIME_ZONE, useToast, type Coupon } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -21,7 +21,7 @@ const couponValidityDateFormatter = new Intl.DateTimeFormat('en-GB', {
   timeZone: STORE_TIME_ZONE,
 });
 
-export function CouponTable() {
+export function CouponTable({ controls }: { controls: ReturnType<typeof useTableControls> }) {
   const {
     currentPage,
     pageSize,
@@ -34,7 +34,7 @@ export function CouponTable() {
     setSearchQuery,
     setDateRange,
     handleSort,
-  } = useTableControls();
+  } = controls;
 
   const debouncedSearch = useDebounce(searchQuery, 500);
 

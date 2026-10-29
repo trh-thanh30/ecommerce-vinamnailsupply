@@ -638,11 +638,6 @@ export function ProductListView() {
               <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
               {isRefreshing ? 'Refreshing...' : 'Refresh'}
             </Button>
-            <Link href="/products/create">
-              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
-                <Plus className="h-4 w-4" /> Add Product
-              </Button>
-            </Link>
             <Popover open={isOpenActionsPopover} onOpenChange={setIsOpenActionsPopover}>
               <PopoverTrigger asChild>
                 <Button
@@ -694,6 +689,11 @@ export function ProductListView() {
                 </div>
               </PopoverContent>
             </Popover>
+            <Link href="/products/create">
+              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
+                <Plus className="h-4 w-4" /> Add Product
+              </Button>
+            </Link>
           </div>
         </div>
 

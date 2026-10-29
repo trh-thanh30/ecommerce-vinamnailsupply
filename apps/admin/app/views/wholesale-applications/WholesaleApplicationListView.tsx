@@ -5,6 +5,9 @@ import { DesktopTableActions } from '@/app/components/data-table/DesktopTableAct
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { wholesaleApplicationKeys } from '@/app/features/wholesale-applications/api/wholesale-application.api';
+import { useQueryClient } from '@tanstack/react-query';
 import ListLayOut from '@/app/components/layout/list';
 import { useAuth } from '@/app/features/auth/hooks/use-auth';
 import type {
@@ -32,15 +35,7 @@ import {
 } from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
-import {
-  Building2,
-  CheckCircle2,
-  Maximize2,
-  RefreshCw,
-  ShieldCheck,
-  Store,
-  XCircle,
-} from 'lucide-react';
+import { Building2, CheckCircle2, Maximize2, ShieldCheck, Store, XCircle } from 'lucide-react';
 import { useMemo } from 'react';
 
 const wholesaleCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -71,6 +66,7 @@ function StatusBadge({ status }: { status: WholesaleApplicationStatus }) {
 }
 
 export function WholesaleApplicationListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -546,19 +542,16 @@ export function WholesaleApplicationListView() {
               Review business requests for salon wholesale pricing.
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn(
-              'h-9 w-full border-dashed font-semibold sm:w-auto',
-              isFetching && 'bg-accent',
-            )}
-            disabled={isFetching}
-            onClick={() => resetAll()}
-          >
-            <RefreshCw className={cn('mr-2 h-4 w-4', isFetching && 'animate-spin')} />
-            Reset & Sync
-          </Button>
+          <ResetRefreshButton
+            onReset={resetAll}
+            isFetching={isFetching}
+            onRefresh={() =>
+              queryClient.invalidateQueries(
+                { queryKey: wholesaleApplicationKeys.lists() },
+                { throwOnError: true },
+              )
+            }
+          />
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">

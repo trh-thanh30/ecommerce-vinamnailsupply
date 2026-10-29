@@ -5,6 +5,9 @@ import { DesktopTableActions } from '@/app/components/data-table/DesktopTableAct
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { reviewReportKeys } from '@/app/features/review-reports/api/review-report.api';
+import { useQueryClient } from '@tanstack/react-query';
 import ListLayOut from '@/app/components/layout/list';
 import { useAuth } from '@/app/features/auth/hooks/use-auth';
 import type {
@@ -34,16 +37,7 @@ import {
 } from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
-import {
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  Flag,
-  Maximize2,
-  RefreshCw,
-  ShieldAlert,
-  XCircle,
-} from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Flag, Maximize2, ShieldAlert, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
@@ -85,6 +79,7 @@ function ReviewVisibilityBadge({ visible }: { visible?: boolean }) {
 }
 
 export function ReviewReportListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -573,19 +568,16 @@ export function ReviewReportListView() {
               Review user-submitted reports and moderation decisions.
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn(
-              'h-9 w-full border-dashed font-semibold sm:w-auto',
-              isFetching && 'bg-accent',
-            )}
-            disabled={isFetching}
-            onClick={() => resetAll()}
-          >
-            <RefreshCw className={cn('mr-2 h-4 w-4', isFetching && 'animate-spin')} />
-            Reset & Sync
-          </Button>
+          <ResetRefreshButton
+            onReset={resetAll}
+            isFetching={isFetching}
+            onRefresh={() =>
+              queryClient.invalidateQueries(
+                { queryKey: reviewReportKeys.lists() },
+                { throwOnError: true },
+              )
+            }
+          />
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
