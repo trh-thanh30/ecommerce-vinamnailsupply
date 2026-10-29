@@ -74,10 +74,11 @@ RUN cd /prod/api \
       --config prisma.config.ts \
       --schema prisma/schema.prisma
 
-# Load the deployed application graph during the image build. This catches
-# missing production-only modules before the image reaches a deployment host.
+# Load the deployed dashboard module during the image build. This catches the
+# backend-safe shared entrypoint regression without bootstrapping AppModule,
+# whose configuration intentionally requires deploy-time environment secrets.
 RUN cd /prod/api \
-    && node -e "require('./dist/app.module.js')"
+    && node -e "require('./dist/module/dashboard/dashboard.service.js')"
 
 # Generate the client used by optional production seed commands in the
 # migration image.

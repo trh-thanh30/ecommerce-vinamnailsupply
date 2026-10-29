@@ -392,8 +392,9 @@ Deployment lên VPS còn yêu cầu:
 ENABLE_PROD_DEPLOY=true
 ```
 
-Nếu chỉ tài liệu hoặc file không liên quan thay đổi, `detect_changes` có thể
-đánh dấu không cần deploy.
+Mọi push lên `main` hoặc `develop` đều chạy toàn bộ CI. Sau khi CI thành công,
+CD sẽ build, scan và deploy đồng thời image API, storefront và admin; pipeline
+không còn lọc theo đường dẫn file thay đổi.
 
 Workflow giữ nguyên `.env` hiện có và ghi các file sau vào
 `/root/ecommerce-production`:
@@ -410,8 +411,8 @@ infra/observability/
 Sau đó workflow:
 
 1. Đăng nhập Docker Hub.
-2. Chọn SHA tag mới cho nhóm service đã thay đổi.
-3. Giữ tag cũ cho nhóm không thay đổi.
+2. Chọn SHA tag mới cho toàn bộ application service.
+3. Scan toàn bộ runtime image vừa build.
 4. Chạy `make vps-deploy`.
 5. Chỉ cập nhật `.deploy-image-tags` sau khi deploy thành công.
 6. Chạy `make vps-prune`.
