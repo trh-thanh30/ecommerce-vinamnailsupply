@@ -1,11 +1,10 @@
 'use client';
 
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
+import { ArrowRight, BadgePoundSterling, Check } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { ArrowRight, BadgePoundSterling, Check } from 'lucide-react';
 import { useState } from 'react';
-
-import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 
 const FormWholesale = dynamic(() => import('@/app/components/wholesale/FormWholesale'), {
   ssr: false,
@@ -26,19 +25,19 @@ export default function WholesaleSalonCta() {
     >
       <div className="grid overflow-hidden rounded-sm border border-primary-100 bg-primary-50/40 shadow-sm lg:grid-cols-[0.9fr_1.1fr]">
         <div className="flex flex-col justify-center px-6 py-9 sm:px-10 sm:py-12 lg:px-12 lg:py-14">
-          <div className="mb-5 inline-flex w-fit items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-primary-500">
-            <BadgePoundSterling className="size-4" aria-hidden="true" />
+          <div className="mb-5 inline-flex w-fit items-center gap-2 text-sm font-medium uppercase  text-primary-500">
+            <BadgePoundSterling className="size-4 font-medium" aria-hidden="true" />
             Made for your working day
           </div>
 
           <h2
             id="wholesale-salon-heading"
-            className="max-w-xl text-3xl font-medium leading-[1.08] tracking-[-0.025em] text-zinc-900 sm:text-4xl lg:text-[2.75rem]"
+            className="max-w-xl text-2xl md:text-3xl font-medium  text-zinc-900"
           >
             Your craft. Your business. Your salon account.
           </h2>
 
-          <p className="mt-5 max-w-xl text-sm font-medium leading-6 text-zinc-600 sm:text-base sm:leading-7">
+          <p className="mt-5 max-w-xl font-medium leading-1 text-gray-500 sm:text-sm sm:leading-7">
             Buying for your salon? Apply for Salon pricing and make Vietnam Nail Supply UK part of
             your next restock.
           </p>
@@ -74,7 +73,7 @@ export default function WholesaleSalonCta() {
           />
           <span
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 hidden w-16 bg-gradient-to-r from-primary-50/40 to-transparent lg:block"
+            className="absolute inset-y-0 left-0 hidden w-16 bg-linear-to-r from-primary-50/40 to-transparent lg:block"
           />
         </div>
       </div>
