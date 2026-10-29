@@ -23,7 +23,7 @@ export default function WholesaleSalonCta() {
       aria-labelledby="wholesale-salon-heading"
       className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"
     >
-      <div className="grid overflow-hidden rounded-sm border border-primary-100 bg-primary-50/40 shadow-sm lg:grid-cols-[0.9fr_1.1fr]">
+      <div className="grid overflow-hidden rounded-sm border border-primary-100 bg-primary-50/40 shadow-xs shadow-primary-50 lg:grid-cols-[0.9fr_1.1fr]">
         <div className="flex flex-col justify-center px-6 py-9 sm:px-10 sm:py-12 lg:px-12 lg:py-14">
           <div className="mb-5 inline-flex w-fit items-center gap-2 text-sm font-medium uppercase  text-primary-500">
             <BadgePoundSterling className="size-4 font-medium" aria-hidden="true" />
@@ -78,13 +78,11 @@ export default function WholesaleSalonCta() {
         </div>
       </div>
 
-      {showWholesaleModal ? (
-        <FormWholesale
-          user={user}
-          showWholesaleModal={showWholesaleModal}
-          setShowWholesaleModal={setShowWholesaleModal}
-        />
-      ) : null}
+      <FormWholesale
+        user={user}
+        showWholesaleModal={showWholesaleModal}
+        setShowWholesaleModal={setShowWholesaleModal}
+      />
     </section>
   );
 }

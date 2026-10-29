@@ -223,10 +223,10 @@ export function ProductCardItem({
 
   return (
     <div className={`flex flex-col h-full w-full ${className}`}>
-      <div className="group bg-white rounded-none  transition-all duration-500 flex flex-col grow relative shadow-sm overflow-hidden text-center">
+      <div className="group bg-white rounded-none  transition-all duration-500 flex flex-col grow relative shadow-sm shadow-primary-50 border border-primary-100 overflow-hidden text-center">
         {badgeText && <SaleBtn text={badgeText} />}
 
-        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-white border-b border-b-gray-200 mb-6 md:mb-0 mx-auto">
+        <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-white border-b border-b-primary-100 mb-6 md:mb-0 mx-auto">
           <ProductLink href={link} className="block w-full h-full">
             <FallbackImage
               src={img}
