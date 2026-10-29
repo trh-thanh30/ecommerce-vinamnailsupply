@@ -94,11 +94,11 @@ export default function AllCategoriesStrip() {
 
           <div
             ref={scrollContainerRef}
-            className="custom-scrollbar -mx-2 flex snap-x snap-mandatory gap-5 overflow-x-auto px-2 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6 lg:gap-4"
+            className="custom-scrollbar flex snap-x snap-mandatory gap-5 overflow-x-auto px-2 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-6 lg:gap-4"
           >
             <Link
               href="/product-category"
-              className="group flex min-h-[252px] w-[calc((100%_-_1.25rem)/2)] shrink-0 snap-start flex-col items-center justify-center rounded-md border border-primary-100 bg-primary-50/40 px-4 text-center shadow-[0_1px_4px_rgba(24,24,27,0.08)] transition hover:-translate-y-0.5 hover:border-primary-200 hover:bg-primary-50 sm:hidden"
+              className="group flex min-h-63 w-[calc((100%-1.25rem)/2)] shrink-0 snap-start flex-col items-center justify-center rounded-md border border-primary-100 bg-primary-50/40 px-4 text-center shadow-[0_1px_4px_rgba(24,24,27,0.08)] transition hover:-translate-y-0.5 hover:border-primary-200 hover:bg-primary-50 sm:hidden"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-full border border-primary-100 bg-white text-primary-400">
                 <Tags className="h-5 w-5" />
@@ -117,7 +117,7 @@ export default function AllCategoriesStrip() {
                 <Link
                   key={category.id}
                   href={`/product-category/${category.slug}`}
-                  className="group flex min-h-[252px] w-[calc((100%_-_1.25rem)/2)] shrink-0 snap-start flex-col overflow-hidden rounded-md border border-zinc-100 bg-white shadow-[0_1px_4px_rgba(24,24,27,0.08)] transition hover:-translate-y-0.5 hover:border-zinc-200 hover:shadow-md sm:min-h-64 sm:w-auto sm:shrink md:min-h-72"
+                  className="group flex min-h-63 w-[calc((100%-1.25rem)/2)] shrink-0 snap-start flex-col overflow-hidden rounded-md border border-zinc-100 bg-white shadow-[0_1px_4px_rgba(24,24,27,0.08)] transition hover:-translate-y-0.5 hover:border-zinc-200 hover:shadow-md sm:min-h-64 sm:w-auto sm:shrink md:min-h-72"
                 >
                   <div className="relative flex-1 bg-white">
                     <Image
