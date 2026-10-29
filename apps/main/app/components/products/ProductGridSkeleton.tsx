@@ -7,12 +7,14 @@ type ProductGridSkeletonProps = {
   gridCols?: number;
   count?: number;
   className?: string;
+  gridClassName?: string;
 };
 
 export default function ProductGridSkeleton({
   gridCols = 5,
   count = gridCols === 1 ? 4 : Math.max(gridCols * 2, 5),
   className,
+  gridClassName,
 }: ProductGridSkeletonProps) {
   if (gridCols === 1) {
     return (
@@ -49,7 +51,13 @@ export default function ProductGridSkeleton({
     <div className={cn('w-full mb-12 md:mb-16', className)}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Desktop Skeleton Grid */}
-        <div className={cn('hidden md:grid', getGridClasses(gridCols))}>
+        <div
+          className={cn(
+            'hidden transition-[grid-template-columns,gap] duration-300 ease-in-out md:grid [&>*]:transition-[width,transform] [&>*]:duration-300 [&>*]:ease-in-out',
+            getGridClasses(gridCols),
+            gridClassName,
+          )}
+        >
           {Array.from({ length: count }).map((_, i) => (
             <div key={i} className="flex h-full w-full flex-col border border-zinc-100 bg-white">
               <Skeleton className="aspect-square w-full rounded-none" />

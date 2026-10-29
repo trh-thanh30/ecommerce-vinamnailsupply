@@ -11,14 +11,17 @@ import { cn } from '@/lib/utils';
 interface CategoryFilterSidebarProps {
   activeSlug: string;
   rootSlug?: string;
+  isOpen: boolean;
+  onOpenChange: (isOpen: boolean) => void;
 }
 
 export default function CategoryFilterSidebar({
   activeSlug,
   rootSlug,
+  isOpen,
+  onOpenChange,
 }: CategoryFilterSidebarProps) {
   const [query, setQuery] = useState('');
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const { data: categoryTree, isLoading } = useCategoryTree();
 
   const activeSlugs = useMemo(
@@ -41,19 +44,17 @@ export default function CategoryFilterSidebar({
     <aside
       className={cn(
         'hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out xl:block',
-        isSidebarOpen ? 'w-72 2xl:w-80' : 'w-9 2xl:w-9',
+        isOpen ? 'w-72 2xl:w-80' : 'w-9 2xl:w-9',
       )}
       aria-label="Filter products by category"
     >
       <div className="sticky top-20  h-[calc(100vh-7rem)] ">
         <button
           type="button"
-          onClick={() => setIsSidebarOpen(true)}
+          onClick={() => onOpenChange(true)}
           className={cn(
             'absolute left-0 top-0 z-10 flex h-9 w-9 items-center justify-center border border-zinc-200 bg-white text-zinc-500 transition-[opacity,transform,color,border-color] duration-200 hover:border-primary-300 hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
-            isSidebarOpen
-              ? 'pointer-events-none scale-75 opacity-0'
-              : 'scale-100 opacity-100 delay-150',
+            isOpen ? 'pointer-events-none scale-75 opacity-0' : 'scale-100 opacity-100 delay-150',
           )}
           aria-label="Show category sidebar"
           title="Show categories"
@@ -64,12 +65,12 @@ export default function CategoryFilterSidebar({
         <div
           className={cn(
             'absolute inset-y-0 left-0 flex w-72 flex-col border border-zinc-200 bg-white transition-[opacity,transform] duration-200 2xl:w-80',
-            isSidebarOpen
+            isOpen
               ? 'translate-x-0 opacity-100 delay-75'
               : 'pointer-events-none -translate-x-3 opacity-0',
           )}
-          aria-hidden={!isSidebarOpen}
-          inert={!isSidebarOpen}
+          aria-hidden={!isOpen}
+          inert={!isOpen}
         >
           <div className="border-b border-zinc-200 p-4">
             <label htmlFor="category-filter-search" className="sr-only">
@@ -102,7 +103,7 @@ export default function CategoryFilterSidebar({
             </div>
             <button
               type="button"
-              onClick={() => setIsSidebarOpen(false)}
+              onClick={() => onOpenChange(false)}
               className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center text-zinc-400 transition-colors hover:bg-zinc-50 hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
               aria-label="Hide category sidebar"
               title="Hide categories"

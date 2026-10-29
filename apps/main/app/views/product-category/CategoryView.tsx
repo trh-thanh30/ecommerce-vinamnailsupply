@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import Image from 'next/image';
 import { ShoppingBag } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { cn, getGridClasses } from '@/lib/utils';
 import SectionDivider from '@/app/components/ui/SectionDivider';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
@@ -14,6 +15,7 @@ import ProductToolbar from '@/app/components/products/ProductToolbar';
 import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
+import { useDeferredPaginationScroll } from '@/app/hooks/useDeferredPaginationScroll';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import { flattenCategoryOptions } from '@/app/utils/category-display';
 
@@ -36,6 +38,7 @@ export default function CategoryView({ slug }: { slug: string }) {
 
   const [itemsPerPage, setItemsPerPage] = useState(15);
   const [gridCols, setGridCols] = useState(5);
+  const [isCategorySidebarOpen, setIsCategorySidebarOpen] = useState(true);
   const [sortValue, setSortValue] = useState('menu_order');
 
   // Mapping sortValue to ProductQueryParams
@@ -143,6 +146,13 @@ export default function CategoryView({ slug }: { slug: string }) {
     onSuccess: closeMoreFilters,
   });
 
+  const handlePageChange = useDeferredPaginationScroll({
+    currentPage,
+    isFetching,
+    onPageChange: setCurrentPage,
+    targetId: 'product-listing-top',
+  });
+
   if (isCategoryLoading) {
     return <ProductListingPageSkeleton showSidebar />;
   }
@@ -196,7 +206,11 @@ export default function CategoryView({ slug }: { slug: string }) {
         <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
 
         <div className="mx-auto flex w-full max-w-[1440px] items-start gap-8 px-4 sm:px-6 lg:px-8">
-          <CategoryFilterSidebar activeSlug={slug} />
+          <CategoryFilterSidebar
+            activeSlug={slug}
+            isOpen={isCategorySidebarOpen}
+            onOpenChange={setIsCategorySidebarOpen}
+          />
 
           <div className="min-w-0 flex-1">
             <ProductToolbar
@@ -229,19 +243,39 @@ export default function CategoryView({ slug }: { slug: string }) {
             />
 
             {/* Product Grid matching home page ProductCard styling */}
-            <div className={cn('w-full', getGridClasses(gridCols))}>
+            <div
+              className={cn(
+                'w-full transition-[grid-template-columns,gap] duration-300 ease-in-out [&>*]:transition-[width,transform] [&>*]:duration-300 [&>*]:ease-in-out',
+                getGridClasses(gridCols),
+                isCategorySidebarOpen && gridCols !== 1 && 'xl:grid-cols-4 xl:gap-3',
+              )}
+            >
               {isPageLoading ? (
                 <div className="col-span-full">
-                  <ProductGridSkeleton gridCols={gridCols} count={itemsPerPage} />
+                  <ProductGridSkeleton
+                    gridCols={gridCols}
+                    count={itemsPerPage}
+                    gridClassName={
+                      isCategorySidebarOpen && gridCols !== 1
+                        ? 'xl:grid-cols-4 xl:gap-3'
+                        : undefined
+                    }
+                  />
                 </div>
               ) : currentProducts.length > 0 ? (
                 currentProducts.map((product) => (
-                  <ProductCardItem
+                  <motion.div
                     key={product.id}
-                    product={product}
-                    variant={gridCols === 1 ? 'list' : 'default'}
-                    className={gridCols === 1 ? 'max-w-full' : 'w-full'}
-                  />
+                    layout
+                    transition={{ duration: 0.3, ease: 'easeInOut' }}
+                    className={gridCols === 1 ? 'max-w-full' : 'min-w-0'}
+                  >
+                    <ProductCardItem
+                      product={product}
+                      variant={gridCols === 1 ? 'list' : 'default'}
+                      className={gridCols === 1 ? 'max-w-full' : 'w-full'}
+                    />
+                  </motion.div>
                 ))
               ) : (
                 <EmptyState
@@ -259,7 +293,8 @@ export default function CategoryView({ slug }: { slug: string }) {
                 <ListPagination
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  onPageChange={setCurrentPage}
+                  onPageChange={handlePageChange}
+                  scrollOnClick={false}
                   scrollTargetId="product-listing-top"
                 />
               </div>

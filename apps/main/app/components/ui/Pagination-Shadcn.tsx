@@ -31,6 +31,8 @@ type PaginationLinkProps = {
   isActive?: boolean;
   size?: 'default' | 'icon' | 'sm' | 'lg';
   scrollOffset?: number;
+  scrollBehavior?: ScrollBehavior;
+  scrollOnClick?: boolean;
   scrollTargetId?: string;
 } & ComponentProps<'button'>;
 
@@ -41,6 +43,8 @@ const PaginationLink = ({
   onClick,
   disabled,
   scrollOffset = 24,
+  scrollBehavior = 'smooth',
+  scrollOnClick = true,
   scrollTargetId,
   ...props
 }: PaginationLinkProps) => {
@@ -49,18 +53,21 @@ const PaginationLink = ({
   const handleClick: MouseEventHandler<HTMLButtonElement> = (event) => {
     onClick?.(event);
 
-    if (event.defaultPrevented || disabled) {
+    if (event.defaultPrevented || disabled || !scrollOnClick) {
       return;
     }
 
     if (scrollTargetId) {
-      scrollToElementById(scrollTargetId, { offset: scrollOffset });
+      scrollToElementById(scrollTargetId, {
+        offset: scrollOffset,
+        behavior: scrollBehavior,
+      });
       return;
     }
 
     window.scrollTo({
       top: 0,
-      behavior: 'smooth',
+      behavior: scrollBehavior,
     });
   };
 
