@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { order_refund_status, order_refund_type, Prisma } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
-import { OrderRefundRepository } from 'app/module/order-refund/repository/order-refund.repository';
+import { OrderRefundRepository } from 'app/module/order-refund/repositories/order-refund.repository';
 import { RefundResult } from 'app/module/order-refund/types/result';
 import Stripe from 'stripe';
 

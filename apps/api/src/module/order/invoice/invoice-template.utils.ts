@@ -9,7 +9,7 @@ import {
   type InvoiceTemplateKey,
   type InvoiceSetting,
 } from '@repo/shared/core';
-import { InvoiceRenderContext } from './invoice.types';
+import { InvoiceRenderContext } from './types/invoice.types';
 
 export function getInvoiceCustomerInfo({
   order,

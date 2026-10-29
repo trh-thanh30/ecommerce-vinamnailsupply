@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { CouponService } from './coupon.service';
 import { CouponController } from './coupon.controller';
 import { PrismaService } from 'app/database/prisma/prisma.service';
-import { CouponRepository } from './repository/coupon.repository';
+import { CouponRepository } from './repositories/coupon.repository';
 import { ApplyCouponUseCase } from './use-cases/apply-coupon.use-case';
 import { CreateCouponUseCase } from './use-cases/create-coupon.use-case';
 import { DeactivateCouponUseCase } from './use-cases/deactivate-coupon.use-case';

@@ -5,10 +5,10 @@ import {
   EmailQueueJobData,
   SendEmailJobData,
 } from 'module/email/email-job.types';
-import { AuthRecoveryProcessorService } from './auth-recovery.processor.service';
-import { WorkerEmailService } from './worker.service';
-import { InvoiceEmailDeliveryTrackerService } from './invoice-email-delivery-tracker.service';
-import { maskEmail, redactEmails } from 'common/helpers/email-security.util';
+import { AuthRecoveryProcessorService } from './services/auth-recovery.processor.service';
+import { WorkerEmailService } from './services/worker.service';
+import { InvoiceEmailDeliveryTrackerService } from './services/invoice-email-delivery-tracker.service';
+import { maskEmail, redactEmails } from 'common/utils/email-security.util';
 
 @Injectable()
 @Processor('email', { concurrency: 5 })

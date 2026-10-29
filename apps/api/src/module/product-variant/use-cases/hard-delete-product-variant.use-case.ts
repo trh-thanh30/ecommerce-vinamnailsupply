@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { asset_type } from '@prisma/client';
 import { AssetsService } from 'app/module/assets/assets.service';
-import { ProductVariantRepository } from '../repository/product-variant.repository';
+import { ProductVariantRepository } from '../repositories/product-variant.repository';
 
 @Injectable()
 export class HardDeleteProductVariantUseCase {

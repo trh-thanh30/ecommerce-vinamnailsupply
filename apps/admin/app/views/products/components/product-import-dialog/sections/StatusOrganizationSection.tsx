@@ -6,7 +6,7 @@ import {
 } from '@/app/views/products/components/ProductImportFields';
 import { CategoryTreePicker } from '@/app/views/products/components/product-import-dialog/CategoryTreePicker';
 import type { CategoryOption } from '@/app/views/products/components/product-import-item-utils';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';

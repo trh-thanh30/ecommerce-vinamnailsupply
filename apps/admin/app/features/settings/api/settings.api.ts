@@ -3,6 +3,9 @@ import {
   type Asset,
   type InvoiceSetting,
   type StorefrontSetting,
+  type HomepageProductSectionResolution,
+  type PreviewHomepageProductSectionPayload,
+  type SaveStorefrontHomepagePayload,
   type UpdateInvoiceSettingPayload,
   type UpdateStorefrontSettingPayload,
 } from '@repo/shared';
@@ -50,6 +53,26 @@ export const settingsApi = {
     payload: UpdateStorefrontSettingPayload,
   ): Promise<StorefrontSetting> => {
     const { data } = await http.put<{ data: StorefrontSetting }>('/settings/storefront', payload);
+    return data.data;
+  },
+
+  saveStorefrontHomepage: async (
+    payload: SaveStorefrontHomepagePayload,
+  ): Promise<StorefrontSetting> => {
+    const { data } = await http.put<{ data: StorefrontSetting }>(
+      '/settings/storefront/homepage',
+      payload,
+    );
+    return data.data;
+  },
+
+  previewHomepageProductSection: async (
+    payload: PreviewHomepageProductSectionPayload,
+  ): Promise<HomepageProductSectionResolution> => {
+    const { data } = await http.post<{ data: HomepageProductSectionResolution }>(
+      '/settings/storefront/homepage-sections/preview',
+      payload,
+    );
     return data.data;
   },
 

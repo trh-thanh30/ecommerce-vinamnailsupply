@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, User } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
 import { UpdateCustomerLoyaltyDto } from '../dto/update-customer-loyalty.dto';
-import { CustomerRepository } from '../repository/customer.repository';
+import { CustomerRepository } from '../repositories/customer.repository';
 import { assertAdminAccess } from './customer-business-rules';
 
 @Injectable()

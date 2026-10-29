@@ -1,5 +1,5 @@
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { History, Plus, Pencil, Trash2, Zap, AlertCircle } from 'lucide-react';
 import { cn } from '@repo/ui/lib/utils';
 

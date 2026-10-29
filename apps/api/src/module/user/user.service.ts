@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { asset_type, Prisma, User } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import { AssetsService } from 'app/module/assets/assets.service';
-import { BcryptService } from 'common/helpers/bcrypt.util';
+import { BcryptService } from 'common/utils/bcrypt.util';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 

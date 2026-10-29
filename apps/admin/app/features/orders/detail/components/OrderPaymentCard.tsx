@@ -2,6 +2,7 @@
 
 import {
   getPaymentMethodLabel,
+  PaymentMethodBadge,
   PaymentStatusBadge,
 } from '@/app/features/orders/components/PaymentMeta';
 import { usePaymentLinkCooldown } from '@/app/features/orders/detail/hooks/usePaymentLinkCooldown';
@@ -68,9 +69,7 @@ export function OrderPaymentCard({
               status={paymentSummary.status}
               className="h-7 self-center px-3 py-0"
             />
-            <span className="inline-flex h-7 items-center rounded-full border bg-muted/40 px-3 text-xs font-semibold">
-              {getPaymentMethodLabel(paymentSummary.method)}
-            </span>
+            <PaymentMethodBadge method={paymentSummary.method} />
           </div>
         </div>
       </CardHeader>
@@ -190,7 +189,7 @@ export function OrderPaymentCard({
           ) : null}
         </div>
       </CardContent>
-      <div className="border-t bg-muted/20 px-6 py-4">
+      <div className="border-t bg-surface-subtle px-6 py-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex flex-col gap-0.5">
             <p className="text-xs font-semibold text-gray-800">
@@ -217,7 +216,7 @@ export function OrderPaymentCard({
               <ConfirmDialog
                 title="Mark payment as pending?"
                 description="This will move the latest payment back to Pending without changing fulfillment status."
-                confirmText="Mark pending"
+                confirmText="Mark payment as pending"
                 cancelText="Cancel"
                 variant="default"
                 onConfirm={() => onPaymentStatusChange('PENDING')}
@@ -227,7 +226,7 @@ export function OrderPaymentCard({
                     className="h-9 cursor-pointer rounded-full text-xs font-semibold"
                     disabled={isUpdatingPayment}
                   >
-                    Mark pending
+                    Mark payment as pending
                   </Button>
                 }
               />

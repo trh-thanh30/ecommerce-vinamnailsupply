@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { NotFoundError } from 'common/response';
-import { WholesaleApplicationRepository } from '../repository/wholesale-application.repository';
+import { WholesaleApplicationRepository } from '../repositories/wholesale-application.repository';
 
 @Injectable()
 export class GetWholesaleApplicationUseCase {

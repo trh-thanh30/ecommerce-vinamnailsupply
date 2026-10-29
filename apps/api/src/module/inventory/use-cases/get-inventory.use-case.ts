@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InventoryRepository } from '../repository/inventory.repository';
+import { InventoryRepository } from '../repositories/inventory.repository';
 
 @Injectable()
 export class GetInventoryUseCase {

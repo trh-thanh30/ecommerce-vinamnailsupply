@@ -1,4 +1,7 @@
 'use client';
+import { StatCard } from '@/app/components/stat-card';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -13,9 +16,8 @@ import { useAuth } from '@/app/features/auth/hooks/use-auth';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, type Review, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import {
   Dialog,
@@ -26,7 +28,7 @@ import {
   DialogTrigger,
 } from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import {
   Check,
   CheckCircle2,
@@ -44,10 +46,7 @@ import { useMemo } from 'react';
 
 function ApprovalBadge({ approved }: { approved: boolean }) {
   return (
-    <Badge
-      variant={approved ? 'default' : 'secondary'}
-      className={cn(!approved && 'border-amber-200 bg-amber-50 text-amber-700')}
-    >
+    <Badge variant={approved ? 'success' : 'warning'}>
       {!approved ? <EyeOff className="mr-1 h-3 w-3" /> : null}
       {approved ? 'Approved' : 'Hidden'}
     </Badge>
@@ -222,8 +221,10 @@ export function ReviewListView() {
           <div className="flex items-center gap-2">
             <RatingStars rating={review.rating} />
           </div>
-          <p className="truncate text-sm font-semibold">{review.title || 'Untitled review'}</p>
-          <p className="line-clamp-2 text-xs text-muted-foreground">{review.content || 'N/A'}</p>
+          <p className="truncate text-sm font-medium text-foreground">
+            {review.title || 'Untitled review'}
+          </p>
+          <p className="line-clamp-2 text-xs text-foreground/70">{review.content || 'N/A'}</p>
         </div>
       ),
     },
@@ -235,16 +236,16 @@ export function ReviewListView() {
           {review.product?.slug ? (
             <Link
               href={`/products/details/${review.product.slug}`}
-              className="block truncate text-sm font-semibold text-primary hover:underline"
+              className="block truncate text-sm font-medium text-foreground hover:underline"
             >
               {review.product.name}
             </Link>
           ) : (
-            <p className="truncate text-sm font-semibold">{review.product?.name ?? 'N/A'}</p>
+            <p className="truncate text-sm font-medium text-foreground">
+              {review.product?.name ?? 'N/A'}
+            </p>
           )}
-          <p className="truncate text-xs text-muted-foreground">
-            {review.product?.sku ?? 'No SKU'}
-          </p>
+          <p className="truncate text-xs text-foreground/70">{review.product?.sku ?? 'No SKU'}</p>
         </div>
       ),
     },
@@ -253,10 +254,10 @@ export function ReviewListView() {
       accessorKey: 'customer',
       cell: (review) => (
         <div className="max-w-52 space-y-1">
-          <p className="truncate text-sm font-semibold">{review.customer?.username ?? 'N/A'}</p>
-          <p className="truncate text-xs text-muted-foreground">
-            {review.customer?.email ?? 'N/A'}
+          <p className="truncate text-sm font-medium text-foreground">
+            {review.customer?.username ?? 'N/A'}
           </p>
+          <p className="truncate text-xs text-foreground/70">{review.customer?.email ?? 'N/A'}</p>
         </div>
       ),
     },
@@ -270,9 +271,9 @@ export function ReviewListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (review) => (
-        <div className="space-y-1 text-sm">
-          <p className="font-medium">{formatDate(review.created_at, { showTime: false })}</p>
-          <p className="text-xs text-muted-foreground">
+        <div className="space-y-1 text-xs">
+          <p className="font-normal">{formatDate(review.created_at, { showTime: false })}</p>
+          <p className="text-xs text-foreground/70">
             {formatDate(review.created_at, { showTime: true }).split(' ')[1]}
           </p>
         </div>
@@ -281,12 +282,56 @@ export function ReviewListView() {
     {
       header: 'Actions',
       className: 'text-right',
-      cell: (review) => renderReviewActions(review),
+      cell: (review) => (
+        <DesktopTableActions
+          label="Review actions"
+          actions={
+            canModerateReview
+              ? [
+                  ...(review.is_approved
+                    ? [
+                        {
+                          label: 'Hide review',
+                          icon: <EyeOff className="size-4" />,
+                          disabled: isMutatingReview,
+                          onSelect: () => handleHideReview(review),
+                          confirm: {
+                            title: 'Hide review',
+                            description: `Hide "${review.title || 'this review'}" from the storefront? The review record will be kept and product stats will be recalculated.`,
+                            confirmText: 'Hide',
+                          },
+                        },
+                      ]
+                    : [
+                        {
+                          label: 'Approve review',
+                          icon: <Check className="size-4" />,
+                          disabled: isMutatingReview,
+                          onSelect: () => handleApproveReview(review),
+                        },
+                      ]),
+                  {
+                    label: 'Delete review',
+                    icon: <Trash2 className="size-4" />,
+                    disabled: isMutatingReview,
+                    destructive: true,
+                    onSelect: () => handleDeleteReview(review),
+                    confirm: {
+                      title: 'Delete review',
+                      description: `Are you sure you want to delete "${review.title || 'this review'}"? Product stats will be recalculated if needed.`,
+                      confirmText: 'Delete',
+                    },
+                  },
+                ]
+              : []
+          }
+        />
+      ),
     },
   ];
 
   const renderSubRow = (review: Review) => (
-    <div className="grid gap-4 border-t bg-muted/20 p-4 lg:grid-cols-[1.3fr_0.7fr]">
+    <div className="grid gap-4 border-t bg-surface-subtle p-4 lg:grid-cols-[1.3fr_0.7fr]">
       <div className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -357,7 +402,7 @@ export function ReviewListView() {
         </Button>
       </DialogTrigger>
       <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-lg">
-        <DialogHeader className="shrink-0 border-b bg-muted/20 px-5 pb-4 pt-6 pr-11 text-left">
+        <DialogHeader className="shrink-0 border-b bg-background px-5 pb-4 pt-6 pr-11 text-left">
           <DialogTitle className="line-clamp-2 text-base font-semibold leading-6">
             {review.title || 'Untitled review'}
           </DialogTitle>
@@ -411,17 +456,17 @@ export function ReviewListView() {
           ) : null}
 
           <div className="grid gap-2 text-xs sm:grid-cols-2">
-            <div className="rounded-lg border bg-muted/30 px-3 py-3">
+            <div className="rounded-lg border bg-surface-subtle px-3 py-3">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Product</p>
               <p className="mt-1 font-semibold">{review.product?.name ?? 'N/A'}</p>
               <p className="mt-1 text-muted-foreground">{review.product?.sku ?? 'No SKU'}</p>
             </div>
-            <div className="rounded-lg border bg-muted/30 px-3 py-3">
+            <div className="rounded-lg border bg-surface-subtle px-3 py-3">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Customer</p>
               <p className="mt-1 font-semibold">{review.customer?.username ?? 'N/A'}</p>
               <p className="mt-1 text-muted-foreground">{review.customer?.email ?? 'N/A'}</p>
             </div>
-            <div className="rounded-lg border bg-muted/30 px-3 py-3 sm:col-span-2">
+            <div className="rounded-lg border bg-surface-subtle px-3 py-3 sm:col-span-2">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Order item</p>
               <p className="mt-1 font-semibold">{review.order_item?.name ?? 'N/A'}</p>
               <p className="mt-1 text-muted-foreground">
@@ -439,7 +484,7 @@ export function ReviewListView() {
 
     return (
       <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-        <div className="border-b bg-muted/20 px-4 py-3">
+        <div className="border-b bg-background px-4 py-3">
           <div className="flex items-start justify-between gap-4 text-xs">
             <div className="flex min-w-0 flex-col items-start gap-1">
               <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
@@ -476,17 +521,17 @@ export function ReviewListView() {
           </div>
 
           <div className="grid grid-cols-2 gap-2 text-xs">
-            <div className="rounded-lg bg-muted/40 px-3 py-2">
+            <div className="rounded-lg bg-surface-subtle px-3 py-2">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Product</p>
               <p className="mt-1 truncate font-semibold">{review.product?.name ?? 'N/A'}</p>
             </div>
-            <div className="rounded-lg bg-muted/40 px-3 py-2">
+            <div className="rounded-lg bg-surface-subtle px-3 py-2">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Customer</p>
               <p className="mt-1 truncate font-semibold">{review.customer?.username ?? 'N/A'}</p>
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/20 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-surface-subtle px-3 py-2">
             <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
               Actions
             </span>
@@ -529,36 +574,24 @@ export function ReviewListView() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Total</CardTitle>
-              <MessageSquareText className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{totalItems}</div>
-              <p className="text-xs text-muted-foreground">Matching reviews</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Approved</CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{approvedCount}</div>
-              <p className="text-xs text-muted-foreground">On current page</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Average</CardTitle>
-              <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{averageRating.toFixed(1)}</div>
-              <p className="text-xs text-muted-foreground">Rating on current page</p>
-            </CardContent>
-          </Card>
+          <StatCard
+            title="Total"
+            value={totalItems}
+            icon={MessageSquareText}
+            description="Matching reviews"
+          />
+          <StatCard
+            title="Approved"
+            value={approvedCount}
+            icon={CheckCircle2}
+            description="On current page"
+          />
+          <StatCard
+            title="Average"
+            value={averageRating.toFixed(1)}
+            icon={ShieldCheck}
+            description="Rating on current page"
+          />
         </div>
 
         <DataTableCard
@@ -593,9 +626,9 @@ export function ReviewListView() {
                   }))
                 }
               >
-                <SelectTrigger className="w-full sm:w-37.5">
+                <TableFilterSelect className="w-full sm:w-37.5">
                   <SelectValue placeholder="Rating" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="ALL_RATINGS">All ratings</SelectItem>
                   {[5, 4, 3, 2, 1].map((rating) => (
@@ -615,9 +648,9 @@ export function ReviewListView() {
                   }))
                 }
               >
-                <SelectTrigger className="w-full sm:w-37.5">
+                <TableFilterSelect className="w-full sm:w-37.5">
                   <SelectValue placeholder="Approval" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="ALL_APPROVAL">All approval</SelectItem>
                   <SelectItem value="true">Approved</SelectItem>
@@ -636,9 +669,9 @@ export function ReviewListView() {
                   setSortDirect(field, order);
                 }}
               >
-                <SelectTrigger className="w-full sm:w-42.5">
+                <TableFilterSelect className="w-full sm:w-42.5">
                   <SelectValue placeholder="Sort" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="created_at:desc">Newest</SelectItem>
                   <SelectItem value="created_at:asc">Oldest</SelectItem>

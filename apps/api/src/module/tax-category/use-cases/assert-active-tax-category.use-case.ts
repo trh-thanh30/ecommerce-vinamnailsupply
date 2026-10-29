@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { NotFoundError } from 'app/common/response';
-import { TaxCategoryRepository } from '../repository/tax-category.repository';
+import { TaxCategoryRepository } from '../repositories/tax-category.repository';
 
 @Injectable()
 export class AssertActiveTaxCategoryUseCase {

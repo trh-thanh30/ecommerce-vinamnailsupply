@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Prisma, loyalty_transaction_type } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { RedeemLoyaltyPointsDto } from '../dto/loyalty.dto';
-import { LoyaltyRepository } from '../repository/loyalty.repository';
+import { LoyaltyRepository } from '../repositories/loyalty.repository';
 import { calculateRedemptionPreview } from './loyalty-calculator';
 
 type RedeemCheckoutInput = {

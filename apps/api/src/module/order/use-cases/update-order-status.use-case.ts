@@ -2,7 +2,7 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { order_source, order_status } from '@prisma/client';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
 import { OrderNotificationService } from '../services/order-notification.service';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import {
   assertCanUpdateOrderStatus,
   assertPaymentReadyForFulfillment,

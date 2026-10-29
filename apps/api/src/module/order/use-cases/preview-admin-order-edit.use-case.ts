@@ -8,7 +8,7 @@ import {
   isAdminOrderInvoiceField,
 } from '../helpers/admin-order-edit.changes';
 import { getAdminOrderEditCapability } from '../helpers/admin-order-edit.policy';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 @Injectable()
 export class PreviewAdminOrderEditUseCase {

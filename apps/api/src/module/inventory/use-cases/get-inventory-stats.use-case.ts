@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   activeInventoryWhere,
   InventoryRepository,
-} from '../repository/inventory.repository';
+} from '../repositories/inventory.repository';
 
 @Injectable()
 export class GetInventoryStatsUseCase {

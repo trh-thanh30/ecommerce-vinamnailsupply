@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ListWholesaleApplicationsDto } from '../dto/list-wholesale-applications.dto';
-import { WholesaleApplicationRepository } from '../repository/wholesale-application.repository';
+import { WholesaleApplicationRepository } from '../repositories/wholesale-application.repository';
 
 @Injectable()
 export class ListWholesaleApplicationsUseCase {

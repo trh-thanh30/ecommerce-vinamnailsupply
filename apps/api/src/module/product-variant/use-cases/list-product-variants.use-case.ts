@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { ProductVariantRepository } from '../repository/product-variant.repository';
+import { ProductVariantRepository } from '../repositories/product-variant.repository';
 
 @Injectable()
 export class ListProductVariantsUseCase {

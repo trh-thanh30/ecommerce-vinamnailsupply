@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { customer_tier } from '@prisma/client';
-import { resolvePrice } from 'app/common/helpers/price.util';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { resolvePrice } from 'app/common/utils/price.util';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 type PriceBookInput = Omit<Parameters<typeof resolvePrice>[0], 'customerTier'>;
 

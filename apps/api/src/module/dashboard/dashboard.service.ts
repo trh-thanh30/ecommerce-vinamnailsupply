@@ -4,18 +4,18 @@ import { BadRequestError } from 'app/common/response';
 import { PrismaService } from 'app/database/prisma/prisma.service';
 import dayjs, { Dayjs, ManipulateType } from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import utc from 'dayjs/plugin/utc';
+import timezone from 'dayjs/plugin/timezone';
+import { STORE_TIME_ZONE } from '@repo/shared';
+import type {
+  DashboardPeriod,
+  ChartPrecision,
+  GroupedChartPoint,
+} from './dashboard.type';
 
 dayjs.extend(relativeTime);
-
-type DashboardPeriod = 'day' | 'week' | 'month' | 'year';
-type ChartPrecision = 'hour' | 'day' | 'month';
-type GroupedChartPoint = {
-  date: string;
-  revenue: number;
-  orders: number;
-  customers: number;
-  products: number;
-};
+dayjs.extend(utc);
+dayjs.extend(timezone);
 
 const DASHBOARD_PERIODS: DashboardPeriod[] = ['day', 'week', 'month', 'year'];
 const CHART_PRECISIONS: ChartPrecision[] = ['hour', 'day', 'month'];
@@ -29,43 +29,46 @@ export class DashboardService {
 
   async getStats(period: string = 'month') {
     const normalizedPeriod = this.normalizePeriod(period);
-    const now = dayjs();
-    const { currentStart, previousStart } = this.getPeriodBoundaries(
-      normalizedPeriod,
-      now,
-    );
+    const range = this.getPeriodBoundaries(normalizedPeriod);
 
     const [currentStats, previousStats] = await Promise.all([
-      this.getPeriodStats(currentStart.toDate(), now.toDate()),
-      this.getPeriodStats(previousStart.toDate(), currentStart.toDate()),
+      this.getPeriodStats(range.currentStart, range.currentEnd),
+      this.getPeriodStats(range.previousStart, range.previousEnd),
     ]);
 
     return {
       period: normalizedPeriod,
+      range: {
+        from: range.currentStart.toISOString(),
+        to: range.currentEnd.toISOString(),
+        previousFrom: range.previousStart.toISOString(),
+        previousTo: range.previousEnd.toISOString(),
+        timeZone: range.timeZone,
+      },
       stats: [
         this.formatStat(
-          'Total Revenue',
+          'Order value',
           currentStats.revenue,
           previousStats.revenue,
-          '',
+          normalizedPeriod,
         ),
         this.formatStat(
           'Total Orders',
           currentStats.orders,
           previousStats.orders,
-          '',
+          normalizedPeriod,
         ),
         this.formatStat(
           'New Customers',
           currentStats.customers,
           previousStats.customers,
-          '',
+          normalizedPeriod,
         ),
         this.formatStat(
           'New Active Products',
           currentStats.products,
           previousStats.products,
-          '',
+          normalizedPeriod,
         ),
       ],
     };
@@ -76,9 +79,9 @@ export class DashboardService {
     const { fromDate, toDate } = this.validateDateRange(from, to);
 
     const orderWhere = this.getCompletedOrderWhere(fromDate, toDate);
-    const customerWhere = { created_at: { gte: fromDate, lte: toDate } };
+    const customerWhere = { created_at: { gte: fromDate, lt: toDate } };
     const productWhere = {
-      created_at: { gte: fromDate, lte: toDate },
+      created_at: { gte: fromDate, lt: toDate },
       status: product_status.ACTIVE,
     };
 
@@ -119,8 +122,8 @@ export class DashboardService {
     ]);
 
     const groupedData = this.initializeChartBuckets(
-      dayjs(fromDate),
-      dayjs(toDate),
+      dayjs(fromDate).tz(STORE_TIME_ZONE),
+      dayjs(toDate).tz(STORE_TIME_ZONE),
       normalizedPrecision,
     );
 
@@ -396,25 +399,35 @@ export class DashboardService {
     title: string,
     current: number,
     previous: number,
-    suffix: string,
+    period: DashboardPeriod,
   ) {
-    const diff = current - previous;
-    const trend = diff >= 0 ? 'up' : 'down';
-    const trendLabel = previous === 0 ? 'vs previous period' : 'vs last period';
-    const trendValue =
-      previous === 0
-        ? current > 0
-          ? '100%'
-          : '0%'
-        : `${Math.abs((diff / previous) * 100).toFixed(1)}%`;
+    const comparisonLabels: Record<DashboardPeriod, string> = {
+      day: 'vs yesterday, same time',
+      week: 'vs same period last week',
+      month: 'vs same period last month',
+      year: 'vs same period last year',
+    };
 
     return {
       title,
       value: current,
-      trend,
-      trendValue,
-      trendLabel,
-      suffix,
+      previousValue: previous,
+      ...this.getStatChange(current, previous),
+      trendLabel: comparisonLabels[period],
+      suffix: '',
+    };
+  }
+
+  private getStatChange(current: number, previous: number) {
+    if (current === previous) {
+      return { trend: 'flat' as const, trendValue: 'No change' };
+    }
+    if (previous === 0) {
+      return { trend: 'new' as const, trendValue: 'New activity' };
+    }
+    return {
+      trend: current > previous ? ('up' as const) : ('down' as const),
+      trendValue: `${Math.abs(((current - previous) / previous) * 100).toFixed(1)}%`,
     };
   }
 
@@ -483,33 +496,29 @@ export class DashboardService {
     };
   }
 
-  private getPeriodBoundaries(period: DashboardPeriod, now: Dayjs) {
-    let currentStart: Dayjs;
-    let previousStart: Dayjs;
-
-    switch (period) {
-      case 'day':
-        currentStart = now.startOf('day');
-        previousStart = currentStart.subtract(1, 'day');
-        break;
-      case 'week':
-        currentStart = now.startOf('week');
-        previousStart = currentStart.subtract(1, 'week');
-        break;
-      case 'year':
-        currentStart = now.startOf('year');
-        previousStart = currentStart.subtract(1, 'year');
-        break;
-      case 'month':
-      default:
-        currentStart = now.startOf('month');
-        previousStart = currentStart.subtract(1, 'month');
-        break;
-    }
-
+  private getPeriodBoundaries(period: DashboardPeriod) {
+    const now = dayjs().tz(STORE_TIME_ZONE);
+    const currentStart = now.startOf(period);
+    const previousMonth = now.subtract(1, 'month');
+    // Build local wall times again so each boundary gets its own DST offset.
+    const previousWallTime =
+      period === 'month'
+        ? previousMonth.date(Math.min(now.date(), previousMonth.daysInMonth()))
+        : now.subtract(1, period);
+    const previousEnd = dayjs.tz(
+      previousWallTime.format('YYYY-MM-DD HH:mm:ss.SSS'),
+      STORE_TIME_ZONE,
+    );
+    const previousStart = dayjs.tz(
+      currentStart.subtract(1, period).format('YYYY-MM-DD HH:mm:ss.SSS'),
+      STORE_TIME_ZONE,
+    );
     return {
-      currentStart,
-      previousStart,
+      currentStart: currentStart.toDate(),
+      currentEnd: now.toDate(),
+      previousStart: previousStart.toDate(),
+      previousEnd: previousEnd.toDate(),
+      timeZone: STORE_TIME_ZONE,
     };
   }
 
@@ -540,7 +549,9 @@ export class DashboardService {
   }
 
   private formatChartKey(date: Date, precision: ChartPrecision) {
-    return dayjs(date).format(this.getChartDateFormat(precision));
+    return dayjs(date)
+      .tz(STORE_TIME_ZONE)
+      .format(this.getChartDateFormat(precision));
   }
 
   private getChartDateFormat(precision: ChartPrecision) {

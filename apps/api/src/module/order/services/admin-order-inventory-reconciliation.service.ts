@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { inventory_action, Prisma, type User } from '@prisma/client';
 import { BadRequestError } from 'app/common/response';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import type { CalculatedAdminOrderItem } from './admin-order-calculation.service';
 
 type ExistingStockLine = {

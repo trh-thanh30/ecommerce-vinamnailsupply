@@ -15,7 +15,7 @@ import { OrderNotificationService } from 'app/module/order/services/order-notifi
 import { OrderService } from 'app/module/order/services/order.service';
 import Stripe from 'stripe';
 import { CreatePaymentDto } from '../dto/create-payment.dto';
-import { PaymentRepository } from '../repository/payment.repository';
+import { PaymentRepository } from '../repositories/payment.repository';
 import { CheckoutStateUseCase } from './checkout-state.use-case';
 import { FulfillPaidOrderUseCase } from './fulfill-paid-order.use-case';
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { NativeTable } from '@/app/components/data-table/Table';
 import { productKeys } from '@/app/features/products/api/product.api';
 import {
   useCreateVariant,
@@ -8,7 +9,7 @@ import {
 } from '@/app/features/products/hooks/use-variants';
 import { type VariantFormValues } from '@/app/schema/variant.schema';
 import { type ProductVariant, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -271,13 +272,13 @@ export function VariantSection({
                     </div>
 
                     <div className="mt-3 grid grid-cols-2 gap-2">
-                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                      <div className="rounded-lg bg-surface-subtle px-3 py-2">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                           Price
                         </p>
                         <p className="mt-1 text-sm font-bold text-primary">${v.price.toFixed(2)}</p>
                       </div>
-                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                      <div className="rounded-lg bg-surface-subtle px-3 py-2">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                           Stock
                         </p>
@@ -290,7 +291,7 @@ export function VariantSection({
                           {v.quantity}
                         </p>
                       </div>
-                      <div className="rounded-lg bg-muted/40 px-3 py-2">
+                      <div className="rounded-lg bg-surface-subtle px-3 py-2">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
                           Ship
                         </p>
@@ -323,8 +324,8 @@ export function VariantSection({
               </div>
 
               <div className="hidden overflow-hidden rounded-md border md:block">
-                <table className="w-full text-sm">
-                  <thead className="bg-muted">
+                <NativeTable className="w-full text-sm">
+                  <thead className="bg-background">
                     <tr>
                       <th className="px-4 py-2 text-left font-medium">Variant</th>
                       <th className="px-4 py-2 text-left font-medium">SKU</th>
@@ -407,7 +408,7 @@ export function VariantSection({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </NativeTable>
               </div>
             </div>
           )}

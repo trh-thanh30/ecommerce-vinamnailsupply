@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { ShippingSettingRepository } from '../repository/shipping-setting.repository';
+import { ShippingSettingRepository } from '../repositories/shipping-setting.repository';
 
 @Injectable()
 export class GetDefaultShippingSettingUseCase {

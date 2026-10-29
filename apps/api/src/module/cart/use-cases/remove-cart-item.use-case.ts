@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { NotFoundError } from 'app/common/response';
-import { CartRepository } from '../repository/cart.repository';
+import { CartRepository } from '../repositories/cart.repository';
 import { GetCartUseCase } from './get-cart.use-case';
 
 @Injectable()

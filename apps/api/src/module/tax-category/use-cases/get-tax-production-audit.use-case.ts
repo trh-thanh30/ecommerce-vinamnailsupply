@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { TaxCategoryRepository } from '../repository/tax-category.repository';
+import { TaxCategoryRepository } from '../repositories/tax-category.repository';
 
 @Injectable()
 export class GetTaxProductionAuditUseCase {

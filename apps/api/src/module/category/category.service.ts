@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Category, Prisma } from '@prisma/client';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
-import { CategoryRepository } from './repository/category.repository';
+import { CategoryRepository } from './repositories/category.repository';
 import { CategoryTreeNode } from './use-cases/category-tree.util';
 import { CreateCategoryUseCase } from './use-cases/create-category.use-case';
 import { ExportCategoriesUseCase } from './use-cases/export-categories.use-case';

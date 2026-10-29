@@ -298,7 +298,7 @@ export function EditCustomerContactDialog({
               switch the order to that customer.
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <div className="rounded-md border bg-muted/30 p-3 text-sm">
+          <div className="rounded-md border bg-surface-subtle p-3 text-sm">
             <p className="font-medium">{matchedCustomer?.name}</p>
             <p className="mt-1 text-muted-foreground">{matchedCustomer?.email}</p>
             {matchedCustomer?.phone ? (

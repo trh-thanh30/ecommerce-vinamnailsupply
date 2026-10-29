@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Prisma, order_status } from '@prisma/client';
-import { OrderRepository } from '../repository/order.repository';
+import { OrderRepository } from '../repositories/order.repository';
 
 @Injectable()
 export class IncrementSoldCountForCompletedOrderUseCase {

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { LoyaltyLedgerQueryDto } from '../dto/loyalty.dto';
-import { LoyaltyRepository } from '../repository/loyalty.repository';
+import { LoyaltyRepository } from '../repositories/loyalty.repository';
 
 @Injectable()
 export class ListCustomerLoyaltyLedgerUseCase {

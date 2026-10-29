@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { loyalty_transaction_type } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { AdjustLoyaltyPointsDto } from '../dto/loyalty.dto';
-import { LoyaltyRepository } from '../repository/loyalty.repository';
+import { LoyaltyRepository } from '../repositories/loyalty.repository';
 
 @Injectable()
 export class AdjustCustomerLoyaltyPointsUseCase {

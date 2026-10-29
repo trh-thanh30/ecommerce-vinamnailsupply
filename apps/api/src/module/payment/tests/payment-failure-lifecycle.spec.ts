@@ -1,5 +1,5 @@
 import { order_status, payment_status } from '@prisma/client';
-import { PaymentRepository } from '../repository/payment.repository';
+import { PaymentRepository } from '../repositories/payment.repository';
 import { HandlePaymentFailedUseCase } from '../../webhook/use-cases/handle-payment-failed.use-case';
 
 const tx = { tx: true };

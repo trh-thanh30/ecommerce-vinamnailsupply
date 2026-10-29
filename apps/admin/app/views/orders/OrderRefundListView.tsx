@@ -1,5 +1,7 @@
 'use client';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -9,7 +11,9 @@ import { useOrderRefundList } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import {
+  formatCurrency,
   formatDate,
+  STORE_TIME_ZONE,
   OrderRefundStatus,
   resolveInvoiceNumber,
   resolveOrderDisplayNumber,
@@ -17,7 +21,7 @@ import {
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import {
   AlertCircle,
   CheckCircle2,
@@ -31,6 +35,16 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
+
+const refundCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: STORE_TIME_ZONE,
+});
 
 export function OrderRefundListView() {
   const {
@@ -69,7 +83,7 @@ export function OrderRefundListView() {
       cell: (refund) => (
         <Link
           href={`/order-refunds/${refund.order_refund_code}`}
-          className="font-mono text-sm font-semibold text-primary hover:underline"
+          className="text-sm font-medium text-foreground hover:underline"
         >
           #{refund.order_refund_code}
         </Link>
@@ -81,7 +95,7 @@ export function OrderRefundListView() {
       cell: (refund) => (
         <Link
           href={`/orders/${refund.order?.order_code}`}
-          className="font-mono text-sm font-semibold text-primary hover:underline"
+          className="text-sm font-medium text-foreground hover:underline"
         >
           #{refund.order ? resolveOrderDisplayNumber(refund.order) : refund.order_id}
         </Link>
@@ -92,7 +106,7 @@ export function OrderRefundListView() {
       accessorKey: 'order.invoice_number',
       cell: (refund) => (
         <span
-          className="inline-block max-w-40 truncate align-bottom font-mono text-sm font-semibold uppercase"
+          className="inline-block max-w-40 truncate align-bottom text-sm font-medium uppercase text-foreground"
           title={resolveInvoiceNumber(refund.order?.invoice_number)}
         >
           {resolveInvoiceNumber(refund.order?.invoice_number)}
@@ -110,7 +124,7 @@ export function OrderRefundListView() {
       accessorKey: 'refund_amount',
       sortable: true,
       cell: (refund) => (
-        <span className="font-semibold text-emerald-600">
+        <span className="font-normal text-emerald-700">
           £{Number(refund.refund_amount).toFixed(2)}
         </span>
       ),
@@ -125,7 +139,7 @@ export function OrderRefundListView() {
       header: 'Reason',
       accessorKey: 'reason',
       cell: (refund) => (
-        <span className="line-clamp-2 max-w-72 text-sm text-muted-foreground">{refund.reason}</span>
+        <span className="line-clamp-2 max-w-72 text-sm text-foreground/70">{refund.reason}</span>
       ),
     },
     {
@@ -133,7 +147,7 @@ export function OrderRefundListView() {
       accessorKey: 'created_at',
       sortable: true,
       cell: (refund) => (
-        <span className="text-sm font-medium">
+        <span className="text-xs font-normal">
           {formatDate(refund.created_at, { showTime: true })}
         </span>
       ),
@@ -142,49 +156,99 @@ export function OrderRefundListView() {
       header: 'Actions',
       className: 'text-right',
       cell: (refund) => (
-        <Link href={`/order-refunds/${refund.order_refund_code}`}>
-          <Button variant="ghost" size="sm" className="h-8 w-8 rounded-full p-0">
-            <Eye className="h-4 w-4" />
-            <span className="sr-only">Details</span>
-          </Button>
-        </Link>
+        <DesktopTableActions
+          label="Row actions"
+          actions={[
+            {
+              label: 'Details',
+              href: `/order-refunds/${refund.order_refund_code}`,
+              icon: <Eye className="h-4 w-4" />,
+            },
+          ]}
+        />
       ),
     },
   ];
 
   const renderMobileCard = (refund: OrderRefund) => (
-    <div className="rounded-xl border border-border/70 bg-background p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="font-mono text-sm font-semibold text-primary">
-            #{refund.order_refund_code}
-          </p>
-          <p className="mt-1 font-mono text-xs text-muted-foreground">
-            Order #{refund.order ? resolveOrderDisplayNumber(refund.order) : refund.order_id}
-          </p>
-          <p className="mt-1 font-mono text-xs text-muted-foreground">
-            Invoice {resolveInvoiceNumber(refund.order?.invoice_number)}
-          </p>
-          <p className="mt-2 text-sm font-bold">£{Number(refund.refund_amount).toFixed(2)}</p>
+    <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+      <dl className="space-y-3 p-3">
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Refund</dt>
+          <dd>
+            <Link
+              href={`/order-refunds/${refund.order_refund_code}`}
+              className="text-sm font-semibold leading-5 text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary [overflow-wrap:anywhere]"
+            >
+              #{refund.order_refund_code}
+            </Link>
+          </dd>
         </div>
-        <RefundStatusBadge status={refund.status} />
-      </div>
-      <div className="mt-3 flex items-center gap-2">
-        <RefundTypeBadge type={refund.refund_type} />
-        <span className="text-xs text-muted-foreground">
-          {formatDate(refund.created_at, { showTime: true })}
-        </span>
-      </div>
-      <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">{refund.reason}</p>
-      <div className="mt-4 flex justify-end">
-        <Link href={`/order-refunds/${refund.order_refund_code}`}>
-          <Button variant="outline" size="sm">
-            <Eye className="mr-2 h-4 w-4" />
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Order</dt>
+          <dd className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+            {refund.order?.order_code ? (
+              <Link
+                href={`/orders/${refund.order.order_code}`}
+                className="hover:underline focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                #{resolveOrderDisplayNumber(refund.order)}
+              </Link>
+            ) : (
+              <>#{refund.order_id}</>
+            )}
+          </dd>
+        </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Invoice</dt>
+          <dd className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+            {resolveInvoiceNumber(refund.order?.invoice_number)}
+          </dd>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Amount</dt>
+            <dd className="text-base font-semibold tabular-nums text-foreground [overflow-wrap:anywhere]">
+              {formatCurrency(refund.refund_amount)}
+            </dd>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Refund type</dt>
+            <dd className="text-xs font-medium leading-5 text-foreground">
+              {refund.refund_type === 'FULL' ? 'Full refund' : 'Partial refund'}
+            </dd>
+          </div>
+        </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Created</dt>
+          <dd className="text-xs font-medium leading-5 text-foreground">
+            <time
+              dateTime={new Date(refund.created_at).toISOString()}
+              title={formatDate(refund.created_at, { showTime: true })}
+            >
+              {refundCreatedDateFormatter.format(new Date(refund.created_at))}
+            </time>
+          </dd>
+        </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Reason</dt>
+          <dd className="whitespace-pre-wrap text-xs leading-5 text-foreground [overflow-wrap:anywhere]">
+            {refund.reason || '—'}
+          </dd>
+        </div>
+      </dl>
+      <div className="flex items-center gap-2 border-t border-border/70 px-3 py-3">
+        <p className="mr-auto inline-flex min-w-0 items-start gap-1.5 text-xs font-normal leading-5 text-muted-foreground">
+          <RefundStatusBadge status={refund.status} />
+        </p>
+        <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
+          <Link href={`/order-refunds/${refund.order_refund_code}`}>
+            <Eye className="h-4 w-4" />
             Details
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
-    </div>
+    </article>
   );
 
   return (
@@ -246,9 +310,9 @@ export function OrderRefundListView() {
             <>
               <div className="flex min-w-0 items-center gap-1">
                 <Select value={status} onValueChange={setStatus}>
-                  <SelectTrigger className="h-9 w-full text-xs font-semibold sm:w-46.25">
+                  <TableFilterSelect className="w-full sm:w-46.25">
                     <SelectValue placeholder="All Statuses" />
-                  </SelectTrigger>
+                  </TableFilterSelect>
                   <SelectContent>
                     <SelectItem
                       value="ALL"
@@ -292,7 +356,7 @@ export function OrderRefundListView() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+                    className="h-10 w-10 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
                     onClick={() => setStatus('ALL')}
                     title="Clear status filter"
                   >

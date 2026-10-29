@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { notification_scope, user_role } from '@prisma/client';
-import { NotificationRepository } from '../repository/notification.repository';
+import { NotificationRepository } from '../repositories/notification.repository';
 import { normalizeNotificationTarget } from './notification-target.util';
 
 type ScheduledTargetMetadata = {

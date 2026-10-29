@@ -161,7 +161,7 @@ export function SettingsGuideDialog({ guide }: SettingsGuideDialogProps) {
 
         <div className="space-y-5">
           {content.sections.map((section) => (
-            <section key={section.title} className="rounded-lg border bg-muted/20 p-4">
+            <section key={section.title} className="rounded-lg border bg-surface-subtle p-4">
               <h3 className="text-sm font-semibold text-foreground">{section.title}</h3>
               <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
                 {section.items.map((item) => (

@@ -29,7 +29,7 @@
       "module/*": ["./src/module/*"],
       "infra/*": ["src/database/*"],
       "shared/*": ["./src/shared/*"],
-      "test/*": ["./test/*"]
+      "tests/*": ["./tests/*"]
     }
   }
 }

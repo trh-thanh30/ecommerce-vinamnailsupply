@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { BadRequestError } from 'app/common/response';
-import { ShippingService } from 'app/module/shipping-fee/service/shipping-fee.service';
+import { ShippingService } from 'app/module/shipping-fee/services/shipping-fee.service';
 import type { ShippingQuoteCartItem } from 'app/module/shipping-fee/types';
 import { CalculateAdminOrderShippingDto } from '../dto/calculate-admin-order-shipping.dto';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 type AdminOrderProduct = Awaited<
   ReturnType<OrderAdminRepository['findOrderProducts']>

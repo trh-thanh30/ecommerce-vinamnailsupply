@@ -75,6 +75,24 @@ function resolveProductPricingUser(
   };
 }
 
+function parseProductIds(value?: string | string[]): string[] {
+  if (value === undefined) return [];
+
+  const rawValues = Array.isArray(value) ? value : [value];
+  const result = z
+    .array(z.string().uuid())
+    .max(60)
+    .safeParse(rawValues.flatMap((entry) => entry.split(',')).filter(Boolean));
+
+  if (!result.success) {
+    throw new BadRequestError(
+      'Product IDs must contain at most 60 valid UUIDs',
+    );
+  }
+
+  return [...new Set(result.data)];
+}
+
 @ApiTags('Products')
 @Controller('products')
 export class ProductController {
@@ -148,12 +166,24 @@ export class ProductController {
           .preprocess((val) => val === 'true', z.boolean())
           .optional(),
         on_sale: z.preprocess((val) => val === 'true', z.boolean()).optional(),
+        include_descendants: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,
     @CurrentUser() user?: User,
     @CurrentCustomer() customer?: Customer,
+    @Query('ids') ids?: string | string[],
   ) {
+    const productIds = parseProductIds(ids);
+    if (productIds.length > 0) {
+      query.prismaQuery.where = {
+        ...query.prismaQuery.where,
+        id: { in: productIds },
+      };
+    }
+
     const pricingUser = resolveProductPricingUser(user, customer);
     const { data, pagination, meta } = await this.productService.findAll(
       query.prismaQuery,
@@ -216,6 +246,9 @@ export class ProductController {
           .preprocess((val) => val === 'true', z.boolean())
           .optional(),
         on_sale: z.preprocess((val) => val === 'true', z.boolean()).optional(),
+        include_descendants: z
+          .preprocess((val) => val === 'true', z.boolean())
+          .optional(),
       }),
     })
     query: FilterParseResult<any>,

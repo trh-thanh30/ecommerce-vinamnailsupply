@@ -22,7 +22,7 @@
 
 **Files:**
 
-- Modify: `apps/api/src/module/order/invoice/invoice.types.ts`
+- Modify: `apps/api/src/module/order/invoice/types/invoice.types.ts`
 - Modify: `apps/api/src/module/order/invoice/invoice-pdf-renderer.service.ts`
 - Test: `apps/api/src/module/order/invoice/invoice-pdf-renderer.service.spec.ts`
 
@@ -63,7 +63,7 @@ Run the same command. Expected: PASS.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/api/src/module/order/invoice/invoice.types.ts apps/api/src/module/order/invoice/invoice-pdf-renderer.service.ts apps/api/src/module/order/invoice/invoice-pdf-renderer.service.spec.ts
+git add apps/api/src/module/order/invoice/types/invoice.types.ts apps/api/src/module/order/invoice/invoice-pdf-renderer.service.ts apps/api/src/module/order/invoice/tests/invoice-pdf-renderer.service.spec.ts
 git commit -m "feat: add invoice PDF render formats"
 ```
 
@@ -126,7 +126,7 @@ git commit -m "feat: support 80mm thermal PDF rendering"
 
 **Files:**
 
-- Modify: `apps/api/src/module/order/invoice/invoice.types.ts`
+- Modify: `apps/api/src/module/order/invoice/types/invoice.types.ts`
 - Modify: `apps/api/src/module/order/invoice/templates/receipt-invoice.template.ts`
 - Test: `apps/api/src/module/order/tests/pro-forma-invoice.template.spec.ts` or a new focused receipt template spec
 
@@ -161,7 +161,7 @@ Expected: PASS, with the existing A4 assertions still passing.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add apps/api/src/module/order/invoice/invoice.types.ts apps/api/src/module/order/invoice/templates/receipt-invoice.template.ts apps/api/src/module/order/tests/pro-forma-invoice.template.spec.ts
+git add apps/api/src/module/order/invoice/types/invoice.types.ts apps/api/src/module/order/invoice/templates/receipt-invoice.template.ts apps/api/src/module/order/tests/pro-forma-invoice.template.spec.ts
 git commit -m "feat: add 80mm thermal receipt layout"
 ```
 

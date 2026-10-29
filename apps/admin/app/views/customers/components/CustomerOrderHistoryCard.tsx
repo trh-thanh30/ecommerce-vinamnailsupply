@@ -1,7 +1,9 @@
 'use client';
 
+import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTable } from '@/app/components/data-table/data-table';
+import { TableSearch } from '@/app/components/data-table/table-filters';
 import { useCustomerOrders } from '@/app/features/customers/hooks/use-customers';
 import {
   formatDate,
@@ -11,8 +13,7 @@ import {
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
-import { Input } from '@repo/ui/input';
-import { Eye, Search } from 'lucide-react';
+import { Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 
@@ -56,7 +57,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
       header: 'Order Code',
       accessorKey: 'order_code',
       cell: (order) => (
-        <span className="font-mono text-xs font-semibold uppercase">
+        <span className="text-xs font-medium uppercase text-foreground">
           #{resolveOrderDisplayNumber(order)}
         </span>
       ),
@@ -66,7 +67,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
       accessorKey: 'invoice_number',
       cell: (order) => (
         <span
-          className="inline-block max-w-40 truncate align-bottom font-mono text-xs font-semibold uppercase"
+          className="inline-block max-w-40 truncate align-bottom text-xs font-medium uppercase text-foreground"
           title={resolveInvoiceNumber(order.invoice_number)}
         >
           {resolveInvoiceNumber(order.invoice_number)}
@@ -86,10 +87,10 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
 
         return (
           <div className="max-w-sm">
-            <p className="line-clamp-2 text-sm font-medium">
+            <p className="line-clamp-2 text-sm font-medium text-foreground">
               {itemNames.length ? itemNames.join(', ') : 'No items'}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">{order.items?.length || 0} item(s)</p>
+            <p className="mt-1 text-xs text-foreground/70">{order.items?.length || 0} item(s)</p>
           </div>
         );
       },
@@ -97,12 +98,13 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
     {
       header: 'Total',
       accessorKey: 'total_amount',
+      className: 'text-foreground',
       cell: (order) => Number(order.total_amount).toLocaleString(),
     },
     {
       header: 'Status',
       accessorKey: 'status',
-      cell: (order) => <span className="text-xs font-medium uppercase">{order.status}</span>,
+      cell: (order) => <OrderStatusBadge status={order.status} />,
     },
     {
       header: 'Details',
@@ -127,15 +129,11 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
         </CardDescription>
       </CardHeader>
       <CardContent className="min-w-0 space-y-4 px-4 sm:px-6">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder="Search orders or products..."
-            className="pl-8"
-          />
-        </div>
+        <TableSearch
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder="Search orders or products..."
+        />
 
         <DataTable
           data={filteredOrders}
@@ -160,9 +158,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
                   <span className="font-mono text-sm font-bold text-primary">
                     #{resolveOrderDisplayNumber(order)}
                   </span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
-                    {order.status}
-                  </span>
+                  <OrderStatusBadge status={order.status} />
                 </div>
                 <div>
                   <p className="line-clamp-2 break-words text-sm font-semibold">
@@ -172,7 +168,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
                     {order.items?.length || 0} item(s) purchased
                   </p>
                 </div>
-                <div className="grid grid-cols-2 gap-3 rounded-lg bg-muted/30 p-3">
+                <div className="grid grid-cols-2 gap-3 rounded-lg bg-surface-subtle p-3">
                   <div className="flex flex-col">
                     <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
                       Date
@@ -191,7 +187,7 @@ export function CustomerOrderHistoryCard({ customerId }: { customerId: string })
                   </div>
                 </div>
               </div>
-              <div className="flex items-center justify-end border-t bg-muted/10 px-3 py-2">
+              <div className="flex items-center justify-end border-t bg-surface-subtle px-3 py-2">
                 <Link href={`/orders/${order.order_code}`}>
                   <Button variant="outline" size="sm" className="h-8 px-4 text-xs font-semibold">
                     View Order

@@ -23,7 +23,7 @@ import {
 import { Roles } from 'common/decorators/roles.decorator';
 import { PaginatedResponse } from 'common/response';
 import z from 'zod';
-import { CustomerService } from './customer.service';
+import { CustomerService } from './services/customer.service';
 import { ChangeCustomerPasswordDto } from './dto/change-customer-password.dto';
 import { CreateCustomerDto } from './dto/create-customer.dto';
 import { CreateOfflineCustomerDto } from './dto/create-offline-customer.dto';

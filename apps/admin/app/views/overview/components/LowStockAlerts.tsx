@@ -1,12 +1,13 @@
 'use client';
 
+import { Table, TableCell } from '@/app/components/data-table/Table';
 import Link from 'next/link';
 import { AlertCircle, AlertTriangle, ArrowRight } from 'lucide-react';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { Skeleton } from '@repo/ui/skeleton';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@repo/ui/table';
+import { TableBody, TableHead, TableHeader, TableRow } from '@repo/ui/table';
 import { useLowStock } from '../../../features/dashboard/hooks/use-dashboard';
 
 export function LowStockAlerts() {
@@ -14,12 +15,12 @@ export function LowStockAlerts() {
   const products = data?.products || [];
 
   return (
-    <Card className="flex h-full min-w-0 flex-col overflow-hidden border-muted/60 shadow-sm">
-      <CardHeader className="flex flex-col gap-2 border-b bg-muted/10 px-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
+    <Card className="flex h-full min-w-0 flex-col overflow-hidden border-border/70 shadow-none">
+      <CardHeader className="flex flex-col gap-2 space-y-0 border-b p-4 sm:flex-row sm:items-center sm:justify-between sm:px-6 md:px-6 md:py-4">
         <div>
           <CardTitle className="text-lg font-semibold">Low Stock Alerts</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
-            Products that need replenishment soon.
+            Showing up to 5 items that need replenishment.
           </p>
         </div>
         <Button asChild variant="ghost" size="sm" className="w-fit">
@@ -52,7 +53,7 @@ export function LowStockAlerts() {
             ))}
           </div>
         ) : products.length === 0 ? (
-          <div className="flex h-full min-h-40 items-center justify-center text-center text-sm text-muted-foreground">
+          <div className="px-1 py-5 text-sm text-muted-foreground sm:px-6">
             All products are well stocked.
           </div>
         ) : (
@@ -66,32 +67,30 @@ export function LowStockAlerts() {
                     href="/inventory"
                     className="block min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background p-3 transition-colors hover:bg-muted/20"
                   >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="truncate text-sm font-semibold">{product.name}</p>
-                        <p className="mt-1 text-[11px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                    <p className="text-sm font-semibold leading-5 [overflow-wrap:anywhere]">
+                      {product.name}
+                    </p>
+                    <dl className="mt-3 grid grid-cols-2 gap-3">
+                      <div className="col-span-2 min-w-0 space-y-1">
+                        <dt className="text-xs text-muted-foreground">SKU</dt>
+                        <dd className="font-mono text-xs [overflow-wrap:anywhere]">
                           {product.sku ?? 'NO-SKU'}
-                        </p>
+                        </dd>
                       </div>
-                      <Badge
-                        variant={isOut ? 'error' : 'warning'}
-                        className="shrink-0 px-2 py-1 text-[10px] font-bold uppercase tracking-wider"
-                      >
-                        {isOut ? 'Out' : 'Critical'}
+                      <div className="space-y-1">
+                        <dt className="text-xs text-muted-foreground">Stock</dt>
+                        <dd className="text-sm font-semibold tabular-nums">{product.stock}</dd>
+                      </div>
+                      <div className="space-y-1">
+                        <dt className="text-xs text-muted-foreground">Minimum</dt>
+                        <dd className="text-sm font-medium tabular-nums">{product.minStock}</dd>
+                      </div>
+                    </dl>
+                    <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Badge variant={isOut ? 'error' : 'warning'}>
+                        {isOut ? 'Out of stock' : 'Low stock'}
                       </Badge>
-                    </div>
-                    <div className="mt-3 flex min-w-0 items-end justify-between gap-3">
-                      <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                          Stock
-                        </p>
-                        <p className="mt-1 text-base font-bold">{product.stock}</p>
-                      </div>
-                      <p className="shrink-0 text-xs text-muted-foreground">
-                        Min{' '}
-                        <span className="font-semibold text-foreground">{product.minStock}</span>
-                      </p>
-                    </div>
+                    </p>
                   </Link>
                 );
               })}
@@ -122,15 +121,15 @@ export function LowStockAlerts() {
                       >
                         <TableCell className="pl-6 py-4">
                           <div className="flex flex-col">
-                            <span className="text-sm font-semibold">{product.name}</span>
-                            <span className="mt-1 text-[10px] font-mono uppercase tracking-[0.16em] text-muted-foreground">
+                            <span className="text-sm font-medium text-foreground">
+                              {product.name}
+                            </span>
+                            <span className="mt-1 text-[10px] font-mono uppercase tracking-[0.16em] text-foreground/70">
                               {product.sku ?? 'NO-SKU'}
                             </span>
                           </div>
                         </TableCell>
-                        <TableCell className="py-4 text-sm font-semibold">
-                          {product.stock}
-                        </TableCell>
+                        <TableCell className="py-4 text-sm font-normal">{product.stock}</TableCell>
                         <TableCell className="pr-6 py-4 text-right">
                           <Badge
                             variant={isOut ? 'error' : 'warning'}

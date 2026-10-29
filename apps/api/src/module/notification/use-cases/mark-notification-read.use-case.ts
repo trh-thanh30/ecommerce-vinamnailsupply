@@ -1,5 +1,5 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { NotificationRepository } from '../repository/notification.repository';
+import { NotificationRepository } from '../repositories/notification.repository';
 
 @Injectable()
 export class MarkNotificationReadUseCase {

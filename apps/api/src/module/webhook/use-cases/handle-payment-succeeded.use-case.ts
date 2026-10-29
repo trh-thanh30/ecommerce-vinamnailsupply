@@ -5,7 +5,7 @@ import { IncrementSoldCountForCompletedOrderUseCase } from 'app/module/order/use
 import { InvoiceNumberAllocatorService } from 'app/module/order/services/invoice-number-allocator.service';
 import { OrderNotificationService } from 'app/module/order/services/order-notification.service';
 import Stripe from 'stripe';
-import { WebhookRepository } from '../repository/webhook.repository';
+import { WebhookRepository } from '../repositories/webhook.repository';
 import { FulfillWebhookPaidOrderUseCase } from './fulfill-webhook-paid-order.use-case';
 import {
   duplicateStripeGatewayData,

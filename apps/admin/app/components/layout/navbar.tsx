@@ -71,7 +71,7 @@ export function Navbar() {
   const pageTitle = getPageTitle(pathname);
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center justify-between border-b bg-background/95 px-4 transform-[translateZ(0)] backdrop-blur transition-all md:px-6">
+    <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center justify-between border-b bg-background px-4 transform-[translateZ(0)] backdrop-blur transition-all md:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
         <Button
           type="button"
@@ -99,7 +99,7 @@ export function Navbar() {
             onChange={(event) => setSearchValue(event.target.value)}
             onFocus={() => setIsSearchOpen(true)}
             placeholder="Search products, orders, customers..."
-            className="bg-muted/50 border-none pl-8 pr-9 focus-visible:ring-1"
+            className="bg-surface-subtle border-none pl-8 pr-9 focus-visible:ring-1"
           />
           {isSearching ? (
             <Loader2 className="absolute right-2.5 top-2.5 h-4 w-4 animate-spin text-muted-foreground" />

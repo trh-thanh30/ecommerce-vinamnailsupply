@@ -13,6 +13,7 @@ interface CategorySelectProps {
   placeholder?: string;
   'aria-invalid'?: boolean;
   disabled?: boolean;
+  activeOnly?: boolean;
 }
 
 interface FlatCategoryOption {
@@ -30,6 +31,7 @@ export function CategorySelect({
   placeholder = 'None (Top Level)',
   'aria-invalid': ariaInvalid,
   disabled = false,
+  activeOnly = false,
 }: CategorySelectProps) {
   const { data: tree, isLoading } = useCategoryTree();
 
@@ -39,6 +41,7 @@ export function CategorySelect({
     const flatten = (items: CategoryTree[], level = 0): FlatCategoryOption[] => {
       return items.flatMap((item, index) => {
         if (item.id === excludeId) return [];
+        if (activeOnly && !item.is_active) return [];
         return [
           {
             id: item.id,
@@ -53,7 +56,7 @@ export function CategorySelect({
     };
 
     return flatten(tree);
-  }, [tree, excludeId]);
+  }, [tree, excludeId, activeOnly]);
 
   const selectedName = useMemo(() => {
     return flatOptions.find((opt) => opt.id === value)?.name;

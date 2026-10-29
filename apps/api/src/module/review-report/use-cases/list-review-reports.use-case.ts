@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ListReviewReportsDto } from '../dto/list-review-reports.dto';
-import { ReviewReportRepository } from '../repository/review-report.repository';
+import { ReviewReportRepository } from '../repositories/review-report.repository';
 
 @Injectable()
 export class ListReviewReportsUseCase {

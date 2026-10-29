@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Post } from '@nestjs/common';
 import { ApiSuccess } from 'app/common/decorators';
 import { CurrentCustomerId } from 'app/common/decorators/customer.decorator';
 import { ForbiddenError } from 'app/common/response';
-import { CustomerService } from 'app/module/customer/customer.service';
+import { CustomerService } from 'app/module/customer/services/customer.service';
 import { Public } from 'app/common/decorators/public.decorator';
 import { GuestId } from 'app/common/decorators/guest.decorator';
 import { AddWishListDto } from 'app/module/wishlist/dto/add-wishlist.dto';

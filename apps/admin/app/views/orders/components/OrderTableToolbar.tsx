@@ -1,8 +1,8 @@
 'use client';
+import { TableDateFilter, TableFilterSelect } from '@/app/components/data-table/table-filters';
 
 import { Button } from '@repo/ui/button';
-import { DatePickerWithRange } from '@repo/ui/date-picker-with-range';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import {
   ArrowUpDown,
   Banknote,
@@ -78,10 +78,9 @@ export function OrderSortControl({
             if (field) onSortChange(field, (order ?? 'desc') as 'asc' | 'desc');
           }}
         >
-          <SelectTrigger className="h-9 w-full gap-1.5 text-xs font-semibold sm:w-52.5">
-            <ArrowUpDown className="h-3 w-3 shrink-0 text-muted-foreground" />
+          <TableFilterSelect icon={ArrowUpDown} className="w-full sm:w-52.5">
             <SelectValue placeholder="Sort by..." />
-          </SelectTrigger>
+          </TableFilterSelect>
           <SelectContent>
             <SelectItem value="none" className="text-xs font-medium text-muted-foreground">
               Default order
@@ -129,7 +128,7 @@ export function OrderSortControl({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+            className="h-10 w-10 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
             onClick={onSortClear}
             title="Clear sort"
           >
@@ -139,7 +138,7 @@ export function OrderSortControl({
       </div>
 
       <div className="flex min-w-0 items-center gap-1">
-        <DatePickerWithRange
+        <TableDateFilter
           date={{
             from: dateRange?.from ? new Date(dateRange.from) : undefined,
             to: dateRange?.to ? new Date(dateRange.to) : undefined,
@@ -154,7 +153,7 @@ export function OrderSortControl({
                 : undefined,
             )
           }
-          className="w-full flex-1 [&>button]:w-full [&>button]:min-w-0 [&>button]:justify-start [&>button]:truncate [&>button]:text-xs sm:w-72"
+          className="w-full flex-1 sm:w-72"
           disabled={{ after: new Date() }}
         />
 
@@ -163,7 +162,7 @@ export function OrderSortControl({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
+            className="h-10 w-10 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-muted hover:text-foreground"
             onClick={() => onDateRangeChange(initialDateRange)}
             title="Reset to default range"
           >
@@ -175,7 +174,7 @@ export function OrderSortControl({
           <Button
             variant="ghost"
             size="sm"
-            className="h-9 w-9 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
+            className="h-10 w-10 shrink-0 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive"
             onClick={() => onDateRangeChange(undefined)}
             title="Clear date filter"
           >
@@ -205,9 +204,9 @@ export function OrderTableToolbar({
       {/* Status Filter Select */}
       <div className="flex min-w-0 items-center gap-1">
         <Select value={status} onValueChange={onStatusChange}>
-          <SelectTrigger className="h-9 w-full text-xs font-semibold">
+          <TableFilterSelect className="w-full">
             <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
+          </TableFilterSelect>
           <SelectContent>
             <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground italic">
               All Statuses
@@ -219,31 +218,31 @@ export function OrderTableToolbar({
               </div>
             </SelectItem>
             <SelectItem value="CONFIRMED" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-sky-600">
+              <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 <span>Confirmed</span>
               </div>
             </SelectItem>
             <SelectItem value="PROCESSING" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-amber-600">
+              <div className="flex items-center gap-2">
                 <Settings2 className="h-3.5 w-3.5 animate-spin-slow" />
                 <span>Processing</span>
               </div>
             </SelectItem>
             <SelectItem value="SHIPPING" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-indigo-600">
+              <div className="flex items-center gap-2">
                 <Truck className="h-3.5 w-3.5" />
                 <span>Shipping</span>
               </div>
             </SelectItem>
             <SelectItem value="DELIVERED" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-emerald-600">
+              <div className="flex items-center gap-2">
                 <PackageCheck className="h-3.5 w-3.5" />
                 <span>Delivered</span>
               </div>
             </SelectItem>
             <SelectItem value="CANCELLED" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-destructive">
+              <div className="flex items-center gap-2">
                 <XCircle className="h-3.5 w-3.5" />
                 <span>Cancelled</span>
               </div>
@@ -254,7 +253,7 @@ export function OrderTableToolbar({
           <Button
             variant="ghost"
             size="sm"
-            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+            className="hidden h-10 w-10 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
             onClick={() => onStatusChange('ALL')}
             title="Clear status filter"
           >
@@ -285,33 +284,33 @@ export function OrderTableToolbar({
             }
           }}
         >
-          <SelectTrigger className="h-9 w-full text-xs font-semibold">
+          <TableFilterSelect className="w-full">
             <SelectValue placeholder="All Payments" />
-          </SelectTrigger>
+          </TableFilterSelect>
           <SelectContent>
             <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground italic">
               All Payments
             </SelectItem>
             <SelectItem value="status__PAID" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-emerald-600">
+              <div className="flex items-center gap-2">
                 <CreditCard className="h-3.5 w-3.5" />
                 <span>Paid</span>
               </div>
             </SelectItem>
             <SelectItem value="status__PENDING" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-amber-600">
+              <div className="flex items-center gap-2">
                 <Clock className="h-3.5 w-3.5" />
                 <span>Unpaid / Pending</span>
               </div>
             </SelectItem>
             <SelectItem value="method__STRIPE" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-sky-600">
+              <div className="flex items-center gap-2">
                 <CreditCard className="h-3.5 w-3.5" />
                 <span>Stripe / Card</span>
               </div>
             </SelectItem>
             <SelectItem value="method__CASH_ON_DELIVERY" className="text-xs font-medium">
-              <div className="flex items-center gap-2 text-amber-700">
+              <div className="flex items-center gap-2">
                 <Coins className="h-3.5 w-3.5" />
                 <span>Cash on Delivery</span>
               </div>
@@ -322,7 +321,7 @@ export function OrderTableToolbar({
           <Button
             variant="ghost"
             size="sm"
-            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+            className="hidden h-10 w-10 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
             onClick={() =>
               onPaymentFilterChange({ paymentStatus: undefined, paymentMethod: undefined })
             }
@@ -338,9 +337,9 @@ export function OrderTableToolbar({
           value={source || 'ALL'}
           onValueChange={(value) => onSourceChange(value === 'ALL' ? undefined : value)}
         >
-          <SelectTrigger className="h-9 w-full text-xs font-semibold">
+          <TableFilterSelect className="w-full">
             <SelectValue placeholder="All Sources" />
-          </SelectTrigger>
+          </TableFilterSelect>
           <SelectContent>
             <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground italic">
               All Sources
@@ -357,7 +356,7 @@ export function OrderTableToolbar({
           <Button
             variant="ghost"
             size="sm"
-            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+            className="hidden h-10 w-10 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
             onClick={() => onSourceChange(undefined)}
             title="Clear source filter"
           >
@@ -371,9 +370,9 @@ export function OrderTableToolbar({
           value={invoiceStatus || 'ALL'}
           onValueChange={(value) => onInvoiceStatusChange(value === 'ALL' ? undefined : value)}
         >
-          <SelectTrigger className="h-9 w-full text-xs font-semibold">
+          <TableFilterSelect className="w-full">
             <SelectValue placeholder="All Invoices" />
-          </SelectTrigger>
+          </TableFilterSelect>
           <SelectContent>
             <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground italic">
               All Invoices
@@ -390,7 +389,7 @@ export function OrderTableToolbar({
           <Button
             variant="ghost"
             size="sm"
-            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+            className="hidden h-10 w-10 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
             onClick={() => onInvoiceStatusChange(undefined)}
             title="Clear invoice filter"
           >
@@ -404,10 +403,9 @@ export function OrderTableToolbar({
           value={orderCodePrefix || 'ALL'}
           onValueChange={(value) => onOrderCodePrefixChange(value === 'ALL' ? undefined : value)}
         >
-          <SelectTrigger className="h-9 w-full text-xs font-semibold">
-            <Hash className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
+          <TableFilterSelect icon={Hash} className="w-full">
             <SelectValue placeholder="All prefixes" />
-          </SelectTrigger>
+          </TableFilterSelect>
           <SelectContent>
             <SelectItem value="ALL" className="text-xs font-medium text-muted-foreground italic">
               All prefixes
@@ -427,7 +425,7 @@ export function OrderTableToolbar({
           <Button
             variant="ghost"
             size="sm"
-            className="hidden h-9 w-9 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
+            className="hidden h-10 w-10 border border-dashed p-0 text-muted-foreground transition-all hover:bg-destructive/10 hover:text-destructive sm:inline-flex"
             onClick={() => onOrderCodePrefixChange(undefined)}
             title="Clear prefix filter"
           >

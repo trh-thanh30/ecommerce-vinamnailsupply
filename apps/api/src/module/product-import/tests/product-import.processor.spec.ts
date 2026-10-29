@@ -1,4 +1,4 @@
-jest.mock('../product-import.service', () => ({
+jest.mock('../services/product-import.service', () => ({
   ProductImportService: class ProductImportService {},
 }));
 

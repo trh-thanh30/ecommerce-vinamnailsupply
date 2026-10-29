@@ -1,4 +1,4 @@
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 describe('OrderAdminRepository invoice email claim', () => {
   it('compares the expected correction revision in the atomic claim', async () => {

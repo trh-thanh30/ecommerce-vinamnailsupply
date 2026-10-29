@@ -21,7 +21,7 @@ import {
   InvoiceRenderContext,
   InvoiceTemplate,
   InvoiceTemplateKey,
-} from '../invoice.types';
+} from '../types/invoice.types';
 import { resolveTemplateColors } from '../invoice-template.utils';
 
 @Injectable()

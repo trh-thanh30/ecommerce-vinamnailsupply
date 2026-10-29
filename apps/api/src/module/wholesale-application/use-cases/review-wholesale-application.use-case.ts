@@ -9,7 +9,7 @@ import { BadRequestError, NotFoundError } from 'common/response';
 import { EmailService } from 'app/module/email/email.service';
 import { CreateSystemNotificationUseCase } from 'app/module/notification/use-cases/create-system-notification.use-case';
 import { ReviewWholesaleApplicationDto } from '../dto/review-wholesale-application.dto';
-import { WholesaleApplicationRepository } from '../repository/wholesale-application.repository';
+import { WholesaleApplicationRepository } from '../repositories/wholesale-application.repository';
 
 @Injectable()
 export class ReviewWholesaleApplicationUseCase {

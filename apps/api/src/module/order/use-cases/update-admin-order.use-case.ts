@@ -27,7 +27,7 @@ import {
   buildOrderEditChanges,
 } from '../helpers/order-edit-metadata';
 import { withInvoiceStatus } from '../helpers/invoice-lifecycle';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { AdminOrderCalculationService } from '../services/admin-order-calculation.service';
 import type { AdminOrderPricingTotals } from '../services/admin-order-calculation.service';
 import { AdminOrderInventoryReconciliationService } from '../services/admin-order-inventory-reconciliation.service';

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { OrderRefundRepository } from '../repository/order-refund.repository';
+import { OrderRefundRepository } from '../repositories/order-refund.repository';
 
 export interface IGenerateOrderRefundUseCase {
   generateOrderRefundCodeBatch(count: number): Promise<string[]>;

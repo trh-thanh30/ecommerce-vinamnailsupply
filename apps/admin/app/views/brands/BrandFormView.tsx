@@ -159,18 +159,19 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
       className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6"
     >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-          <Link href="/brands">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8 shrink-0 cursor-pointer"
-              type="button"
-            >
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
+          >
+            <Link href="/brands">
               <ChevronLeft className="h-4 w-4" />
-            </Button>
-          </Link>
-          <h2 className="truncate text-2xl font-bold tracking-tight sm:text-3xl">
+              Back to brands
+            </Link>
+          </Button>
+          <h2 className="w-full min-w-0 truncate text-2xl font-bold tracking-tight sm:text-3xl">
             {isEdit ? 'Edit Brand' : 'Create Brand'}
           </h2>
         </div>
@@ -260,7 +261,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
                 </label>
 
                 {logoPreview && (
-                  <div className="group relative aspect-square rounded-lg bg-muted">
+                  <div className="group relative aspect-square rounded-lg bg-surface-subtle">
                     <Image
                       src={logoPreview}
                       alt="Brand logo preview"

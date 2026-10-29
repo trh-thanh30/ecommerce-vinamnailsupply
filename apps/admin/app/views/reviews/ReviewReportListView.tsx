@@ -1,4 +1,7 @@
 'use client';
+import { StatCard } from '@/app/components/stat-card';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
@@ -18,9 +21,8 @@ import { useRemoveReviewFromStorefront } from '@/app/features/reviews/hooks/use-
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import {
   Dialog,
@@ -31,7 +33,7 @@ import {
   DialogTrigger,
 } from '@repo/ui/dialog';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import {
   CheckCircle2,
   Eye,
@@ -49,7 +51,7 @@ const reasonOptions: ReviewReportReason[] = ['SPAM', 'OFFENSIVE', 'FAKE', 'IRREL
 
 function StatusBadge({ status }: { status: ReviewReportStatus }) {
   const variant =
-    status === 'PENDING' ? 'secondary' : status === 'RESOLVED' ? 'default' : 'outline';
+    status === 'PENDING' ? 'warning' : status === 'RESOLVED' ? 'success' : 'secondary';
   return <Badge variant={variant}>{status}</Badge>;
 }
 
@@ -238,7 +240,7 @@ export function ReviewReportListView() {
       cell: (report) => (
         <div className="max-w-96 space-y-1">
           <ReasonBadge reason={report.reason} />
-          <p className="line-clamp-2 text-sm font-medium">
+          <p className="line-clamp-2 text-sm font-normal">
             {report.description || 'No description'}
           </p>
         </div>
@@ -249,10 +251,10 @@ export function ReviewReportListView() {
       accessorKey: 'review',
       cell: (report) => (
         <div className="max-w-72 space-y-1">
-          <p className="truncate text-sm font-semibold">
+          <p className="truncate text-sm font-medium text-foreground">
             {report.review?.title || 'Untitled review'}
           </p>
-          <p className="line-clamp-1 text-xs text-muted-foreground">
+          <p className="line-clamp-1 text-xs text-foreground/70">
             {report.review?.content || 'N/A'}
           </p>
         </div>
@@ -265,12 +267,12 @@ export function ReviewReportListView() {
         report.review?.product?.slug ? (
           <Link
             href={`/products/details/${report.review.product.slug}`}
-            className="block max-w-56 truncate text-sm font-semibold text-primary hover:underline"
+            className="block max-w-56 truncate text-sm font-medium text-foreground hover:underline"
           >
             {report.review.product.name}
           </Link>
         ) : (
-          <span className="text-sm text-muted-foreground">N/A</span>
+          <span className="text-sm text-foreground/70">N/A</span>
         ),
     },
     {
@@ -278,12 +280,10 @@ export function ReviewReportListView() {
       accessorKey: 'reporter',
       cell: (report) => (
         <div className="max-w-52 space-y-1">
-          <p className="truncate text-sm font-semibold">
+          <p className="truncate text-sm font-medium text-foreground">
             {report.reporter?.full_name || report.reporter?.username || 'N/A'}
           </p>
-          <p className="truncate text-xs text-muted-foreground">
-            {report.reporter?.email || 'N/A'}
-          </p>
+          <p className="truncate text-xs text-foreground/70">{report.reporter?.email || 'N/A'}</p>
         </div>
       ),
     },
@@ -291,9 +291,9 @@ export function ReviewReportListView() {
       header: 'Created',
       accessorKey: 'created_at',
       cell: (report) => (
-        <div className="space-y-1 text-sm">
-          <p className="font-medium">{formatDate(report.created_at, { showTime: false })}</p>
-          <p className="text-xs text-muted-foreground">
+        <div className="space-y-1 text-xs">
+          <p className="font-normal">{formatDate(report.created_at, { showTime: false })}</p>
+          <p className="text-xs text-foreground/70">
             {formatDate(report.created_at, { showTime: true }).split(' ')[1]}
           </p>
         </div>
@@ -312,12 +312,50 @@ export function ReviewReportListView() {
     {
       header: 'Actions',
       className: 'text-right',
-      cell: (report) => renderActions(report),
+      cell: (report) =>
+        report.status !== 'PENDING' ? (
+          <span className="text-xs text-foreground/70">No actions</span>
+        ) : (
+          <DesktopTableActions
+            label="Report actions"
+            actions={[
+              {
+                label: 'Resolve report',
+                icon: <CheckCircle2 className="size-4" />,
+                disabled: isMutating,
+                onSelect: () => resolve(report),
+              },
+              {
+                label: 'Reject report',
+                icon: <XCircle className="size-4" />,
+                disabled: isMutating,
+                onSelect: () => reject(report),
+              },
+              ...(canDeleteReview && report.review?.is_approved
+                ? [
+                    {
+                      label: 'Hide and resolve report',
+                      icon: <EyeOff className="size-4" />,
+                      disabled: isMutating,
+                      destructive: true,
+                      onSelect: () => void removeAndResolve(report),
+                      confirm: {
+                        title: 'Hide and resolve report',
+                        description:
+                          'Hide the review from storefront, keep its audit record, and mark the report as resolved.',
+                        confirmText: 'Hide & Resolve',
+                      },
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        ),
     },
   ];
 
   const renderSubRow = (report: ReviewReport) => (
-    <div className="grid gap-4 border-t bg-muted/20 p-4 lg:grid-cols-[1.2fr_0.8fr]">
+    <div className="grid gap-4 border-t bg-surface-subtle p-4 lg:grid-cols-[1.2fr_0.8fr]">
       <div className="space-y-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -363,7 +401,7 @@ export function ReviewReportListView() {
 
   const renderMobileCard = (report: ReviewReport) => (
     <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-      <div className="border-b bg-muted/20 px-4 py-3">
+      <div className="border-b bg-background px-4 py-3">
         <div className="flex items-start justify-between gap-4 text-xs">
           <div className="flex min-w-0 flex-col items-start gap-1">
             <p className="text-[10px] font-medium uppercase tracking-[0.16em] text-muted-foreground">
@@ -390,7 +428,7 @@ export function ReviewReportListView() {
           </p>
         </div>
 
-        <div className="rounded-lg border bg-muted/30 px-3 py-3 text-xs">
+        <div className="rounded-lg border bg-surface-subtle px-3 py-3 text-xs">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="uppercase tracking-[0.18em] text-muted-foreground">Review</p>
@@ -405,7 +443,7 @@ export function ReviewReportListView() {
           </p>
         </div>
 
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-muted/20 px-3 py-2">
+        <div className="flex items-center justify-between gap-2 rounded-lg border border-dashed bg-surface-subtle px-3 py-2">
           <span className="text-[11px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
             Actions
           </span>
@@ -430,7 +468,7 @@ export function ReviewReportListView() {
             </Button>
           </DialogTrigger>
           <DialogContent className="flex h-dvh max-h-dvh w-screen max-w-none flex-col overflow-hidden rounded-none p-0 sm:h-auto sm:max-h-[90vh] sm:w-[calc(100vw-2rem)] sm:max-w-2xl sm:rounded-lg">
-            <DialogHeader className="shrink-0 border-b bg-muted/20 px-5 pb-4 pt-6 pr-11 text-left">
+            <DialogHeader className="shrink-0 border-b bg-background px-5 pb-4 pt-6 pr-11 text-left">
               <DialogTitle className="line-clamp-2 text-base font-semibold leading-6">
                 Report detail
               </DialogTitle>
@@ -480,21 +518,21 @@ export function ReviewReportListView() {
               </div>
 
               <div className="grid gap-2 text-xs sm:grid-cols-2">
-                <div className="rounded-lg border bg-muted/30 px-3 py-3">
+                <div className="rounded-lg border bg-surface-subtle px-3 py-3">
                   <p className="uppercase tracking-[0.18em] text-muted-foreground">Reporter</p>
                   <p className="mt-1 font-semibold">
                     {report.reporter?.full_name || report.reporter?.username || 'N/A'}
                   </p>
                   <p className="mt-1 text-muted-foreground">{report.reporter?.email || 'N/A'}</p>
                 </div>
-                <div className="rounded-lg border bg-muted/30 px-3 py-3">
+                <div className="rounded-lg border bg-surface-subtle px-3 py-3">
                   <p className="uppercase tracking-[0.18em] text-muted-foreground">Review author</p>
                   <p className="mt-1 font-semibold">{report.review?.customer?.username || 'N/A'}</p>
                   <p className="mt-1 text-muted-foreground">
                     {report.review?.customer?.email || 'N/A'}
                   </p>
                 </div>
-                <div className="rounded-lg border bg-muted/30 px-3 py-3 sm:col-span-2">
+                <div className="rounded-lg border bg-surface-subtle px-3 py-3 sm:col-span-2">
                   <p className="uppercase tracking-[0.18em] text-muted-foreground">Product</p>
                   <p className="mt-1 font-semibold">{report.review?.product?.name || 'N/A'}</p>
                   {report.review?.product?.slug ? (
@@ -506,7 +544,7 @@ export function ReviewReportListView() {
                     </Link>
                   ) : null}
                 </div>
-                <div className="rounded-lg border bg-muted/30 px-3 py-3 sm:col-span-2">
+                <div className="rounded-lg border bg-surface-subtle px-3 py-3 sm:col-span-2">
                   <p className="uppercase tracking-[0.18em] text-muted-foreground">Resolution</p>
                   <p className="mt-1 font-semibold">
                     {report.resolution_note || 'Not resolved yet'}
@@ -551,36 +589,24 @@ export function ReviewReportListView() {
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Pending</CardTitle>
-              <ShieldAlert className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{pendingCount}</div>
-              <p className="text-xs text-muted-foreground">On current page</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Resolved</CardTitle>
-              <CheckCircle2 className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{resolvedCount}</div>
-              <p className="text-xs text-muted-foreground">On current page</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Rejected</CardTitle>
-              <Flag className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{rejectedCount}</div>
-              <p className="text-xs text-muted-foreground">Total matching {totalItems}</p>
-            </CardContent>
-          </Card>
+          <StatCard
+            title="Pending"
+            value={pendingCount}
+            icon={ShieldAlert}
+            description="On current page"
+          />
+          <StatCard
+            title="Resolved"
+            value={resolvedCount}
+            icon={CheckCircle2}
+            description="On current page"
+          />
+          <StatCard
+            title="Rejected"
+            value={rejectedCount}
+            icon={Flag}
+            description={<>Total matching {totalItems}</>}
+          />
         </div>
 
         <DataTableCard
@@ -612,9 +638,9 @@ export function ReviewReportListView() {
                   }))
                 }
               >
-                <SelectTrigger className="w-full sm:w-[150px]">
+                <TableFilterSelect className="w-full sm:w-[150px]">
                   <SelectValue placeholder="Status" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="ALL_STATUS">All status</SelectItem>
                   <SelectItem value="PENDING">Pending</SelectItem>
@@ -632,9 +658,9 @@ export function ReviewReportListView() {
                   }))
                 }
               >
-                <SelectTrigger className="w-full sm:w-[160px]">
+                <TableFilterSelect className="w-full sm:w-[160px]">
                   <SelectValue placeholder="Reason" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="ALL_REASONS">All reasons</SelectItem>
                   {reasonOptions.map((reason) => (
@@ -652,9 +678,9 @@ export function ReviewReportListView() {
                   setSortDirect(field, order);
                 }}
               >
-                <SelectTrigger className="w-full sm:w-[170px]">
+                <TableFilterSelect className="w-full sm:w-[170px]">
                   <SelectValue placeholder="Sort" />
-                </SelectTrigger>
+                </TableFilterSelect>
                 <SelectContent>
                   <SelectItem value="created_at:desc">Newest</SelectItem>
                   <SelectItem value="created_at:asc">Oldest</SelectItem>

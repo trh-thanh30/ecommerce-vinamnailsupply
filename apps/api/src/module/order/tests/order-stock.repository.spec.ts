@@ -1,4 +1,4 @@
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { inventory_action } from '@prisma/client';
 
 describe('OrderAdminRepository inventory allocation', () => {

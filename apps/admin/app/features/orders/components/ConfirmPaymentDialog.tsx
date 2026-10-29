@@ -56,7 +56,7 @@ export function ConfirmPaymentDialog({
             Confirm that the customer has paid successfully. The payment status will be updated to{' '}
             <span className="font-semibold text-foreground">Paid</span>.
           </DialogDescription>
-          <div className="mt-3 flex items-center justify-between rounded-xl border bg-muted/30 px-4 py-3 text-sm">
+          <div className="mt-3 flex items-center justify-between rounded-xl border bg-surface-subtle px-4 py-3 text-sm">
             <span className="text-muted-foreground">Outstanding balance</span>
             <span className="font-semibold tabular-nums text-foreground">
               {formatGBP(remainingAmount)}

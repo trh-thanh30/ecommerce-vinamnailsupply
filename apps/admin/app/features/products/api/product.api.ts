@@ -54,6 +54,18 @@ export const productApi = {
     return data;
   },
 
+  getByIds: async (ids: string[]): Promise<Product[]> => {
+    if (ids.length === 0) return [];
+    const { data } = await http.get<PaginatedProductsResponse>('/products', {
+      params: { ids: ids.join(','), limit: Math.min(ids.length, 60) },
+    });
+    const productById = new Map(data.data.map((product) => [product.id, product]));
+    return ids.flatMap((id) => {
+      const product = productById.get(id);
+      return product ? [product] : [];
+    });
+  },
+
   /**
    * Get a single product by ID
    */

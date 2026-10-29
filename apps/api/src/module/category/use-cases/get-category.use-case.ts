@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Category } from '@prisma/client';
 import { NotFoundError } from 'app/common/response';
-import { CategoryRepository } from '../repository/category.repository';
+import { CategoryRepository } from '../repositories/category.repository';
 
 @Injectable()
 export class GetCategoryUseCase {

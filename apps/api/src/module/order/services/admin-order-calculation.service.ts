@@ -6,7 +6,7 @@ import {
   AdminOrderPaymentType,
   type CreateAdminOrderDto,
 } from '../dto/create-admin-order.dto';
-import { OrderAdminRepository } from '../repository/order-admin.repository';
+import { OrderAdminRepository } from '../repositories/order-admin.repository';
 
 type AdminOrderProduct = Awaited<
   ReturnType<OrderAdminRepository['findOrderProducts']>

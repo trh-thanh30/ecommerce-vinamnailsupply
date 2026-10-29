@@ -16,7 +16,7 @@ export function OrderInvoiceEmailConfirmContent({
           ? 'This will queue another copy of the issued invoice.'
           : 'This will queue the issued invoice for the customer.'}
       </span>
-      <span className="mt-4 grid gap-3 rounded-xl border bg-muted/30 p-4 text-left sm:grid-cols-2">
+      <span className="mt-4 grid gap-3 rounded-xl border bg-surface-subtle p-4 text-left sm:grid-cols-2">
         <span className="min-w-0">
           <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             <FileText className="h-3.5 w-3.5" /> Invoice

@@ -6,7 +6,7 @@ import {
   useUpdateShippingSetting,
 } from '@/app/features/shipping-fees/hooks/use-shipping-fees';
 import { useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
@@ -135,19 +135,19 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-6xl space-y-6 pb-12">
       <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
             asChild
-            type="button"
-            variant="outline"
-            size="icon-sm"
-            className="mt-0.5 shrink-0"
+            variant="ghost"
+            size="sm"
+            className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
           >
-            <Link href="/shipping-fees" aria-label="Back to shipping settings">
+            <Link href="/shipping-fees">
               <ArrowLeft className="h-4 w-4" />
+              Back to shipping settings
             </Link>
           </Button>
-          <div>
+          <div className="w-full min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
                 {isEditing ? 'Edit Shipping Setting' : 'Create Shipping Setting'}
@@ -295,8 +295,7 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-6">
-          <Card className="overflow-hidden border-primary/20">
-            <div className="h-1 bg-primary" />
+          <Card className="overflow-hidden border-border/70">
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Truck className="h-4 w-4 text-primary" /> Policy preview
@@ -373,12 +372,10 @@ function PolicyCard({
 }) {
   return (
     <Card>
-      <CardHeader className="border-b bg-muted/20">
+      <CardHeader className="border-b bg-background">
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
-              {icon}
-            </div>
+            <div className="mt-0.5 shrink-0 text-foreground">{icon}</div>
             <div>
               <CardTitle className="text-base">{title}</CardTitle>
               <CardDescription className="mt-1">{description}</CardDescription>
@@ -449,7 +446,7 @@ function PreviewRow({ label, value, enabled }: { label: string; value: string; e
       <CheckCircle2
         className={
           enabled
-            ? 'mt-0.5 h-4 w-4 shrink-0 text-emerald-600'
+            ? 'mt-0.5 h-4 w-4 shrink-0 text-foreground'
             : 'mt-0.5 h-4 w-4 shrink-0 text-muted-foreground'
         }
       />

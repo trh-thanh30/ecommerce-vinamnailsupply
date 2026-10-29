@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { Product } from '@prisma/client';
 import { ConflictError, NotFoundError } from 'app/common/response';
-import { toSlug } from 'common/helpers/string.util';
+import { toSlug } from 'common/utils/string.util';
 import { AssetsService } from '../../assets/assets.service';
 import { InventoryService } from '../../inventory/inventory.service';
 import { TagService } from '../../tag/tag.service';
 import { TaxCategoryService } from '../../tax-category/tax-category.service';
 import { UpdateProductDto } from '../dto/update-product.dto';
-import { ProductRepository } from '../repository/product.repository';
+import { ProductRepository } from '../repositories/product.repository';
 import {
   ProductRequestUser,
   canAccessInactiveProducts,

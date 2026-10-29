@@ -5,7 +5,7 @@ import { GuestId } from 'app/common/decorators/guest.decorator';
 import { Public } from 'app/common/decorators/public.decorator';
 import { Roles } from 'app/common/decorators/roles.decorator';
 import { ForbiddenError } from 'app/common/response';
-import { CustomerService } from 'app/module/customer/customer.service';
+import { CustomerService } from 'app/module/customer/services/customer.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { PaymentService } from './payment.service';
 

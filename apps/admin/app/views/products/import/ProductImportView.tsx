@@ -449,7 +449,7 @@ export function ProductImportView() {
     <div className={`space-y-6 ${canReviewImport || isSessionCommitting ? 'pb-10 sm:pb-20' : ''}`}>
       <div>
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 md:hidden">
             <Button asChild variant="ghost" size="sm" className="h-8 px-2">
               <Link href="/products">
                 <ArrowLeft className="mr-2 h-4 w-4" />

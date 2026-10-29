@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Inventory, Prisma } from '@prisma/client';
 import { UpdateStockDto } from '../dto/update-stock.dto';
-import { InventoryRepository } from '../repository/inventory.repository';
+import { InventoryRepository } from '../repositories/inventory.repository';
 import {
   assertInventoryExists,
   assertNonNegativeStock,

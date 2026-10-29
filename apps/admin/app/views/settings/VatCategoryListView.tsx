@@ -1,5 +1,9 @@
 'use client';
+import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
+import { TableFilterSelect } from '@/app/components/data-table/table-filters';
+import { Badge } from '@/app/components/Badge';
 
+import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
 import ListLayOut from '@/app/components/layout/list';
@@ -9,11 +13,11 @@ import {
 } from '@/app/features/tax-categories/hooks/use-tax-categories';
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
-import { formatDate, type TaxCategory } from '@repo/shared';
+import { formatDate, STORE_TIME_ZONE, type TaxCategory } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@repo/ui/card';
+import { Card, CardContent } from '@repo/ui/card';
 import { cn } from '@repo/ui/lib/utils';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
+import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
 import { Skeleton } from '@repo/ui/skeleton';
 import {
   AlertTriangle,
@@ -29,15 +33,16 @@ import {
 import Link from 'next/link';
 import { useMemo } from 'react';
 
-function getStatusBadgeClass(isActive: boolean) {
-  return isActive
-    ? 'bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-400'
-    : 'bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/30 dark:text-amber-400';
-}
-
 function getProductCount(taxCategory: TaxCategory) {
   return taxCategory._count?.products ?? 0;
 }
+
+const vatUpdatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: STORE_TIME_ZONE,
+});
 
 export function VatCategoryListView() {
   const {
@@ -141,9 +146,9 @@ export function VatCategoryListView() {
   const filterControls = (
     <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
       <Select value={status} onValueChange={setStatus}>
-        <SelectTrigger className="h-10 w-full gap-2 text-left text-xs font-semibold sm:w-[170px] [&>span]:truncate">
+        <TableFilterSelect className="w-full sm:w-[170px]">
           <SelectValue placeholder="Status" />
-        </SelectTrigger>
+        </TableFilterSelect>
         <SelectContent>
           <SelectItem value="ALL">All VAT</SelectItem>
           <SelectItem value="ACTIVE">Active</SelectItem>
@@ -171,23 +176,23 @@ export function VatCategoryListView() {
       accessorKey: 'name',
       cell: (item) => (
         <div className="min-w-0">
-          <Link href={`/vat/${item.id}`} className="font-medium text-primary hover:underline">
+          <Link href={`/vat/${item.id}`} className="font-medium text-foreground hover:underline">
             {item.name}
           </Link>
-          <p className="mt-1 font-mono text-xs text-muted-foreground">{item.code}</p>
+          <p className="mt-1 font-mono text-xs text-foreground/70">{item.code}</p>
         </div>
       ),
     },
     {
       header: 'Rate',
       accessorKey: 'rate',
-      cell: (item) => <span className="font-semibold">{Number(item.rate).toFixed(2)}%</span>,
+      cell: (item) => <span className="font-normal">{Number(item.rate).toFixed(2)}%</span>,
     },
     {
       header: 'Products',
       accessorKey: '_count.products',
       cell: (item) => (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-normal text-foreground/70">
           {getProductCount(item).toLocaleString()}
         </span>
       ),
@@ -197,16 +202,10 @@ export function VatCategoryListView() {
       accessorKey: 'is_active',
       cell: (item) => (
         <div className="flex items-center gap-2">
-          <span
-            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${getStatusBadgeClass(item.is_active)}`}
-          >
+          <Badge variant={item.is_active ? 'success' : 'warning'}>
             {item.is_active ? 'Active' : 'Inactive'}
-          </span>
-          {item.is_default && (
-            <span className="inline-flex items-center rounded-full border border-primary/20  px-2.5 py-0.5 text-xs font-semibold text-primary">
-              Default
-            </span>
-          )}
+          </Badge>
+          {item.is_default && <Badge variant="secondary">Default</Badge>}
         </div>
       ),
     },
@@ -214,7 +213,7 @@ export function VatCategoryListView() {
       header: 'Updated',
       accessorKey: 'updated_at',
       cell: (item) => (
-        <span className="text-xs font-semibold text-muted-foreground">
+        <span className="text-xs font-normal text-foreground/70">
           {item.updated_at ? formatDate(String(item.updated_at), { showTime: true }) : '—'}
         </span>
       ),
@@ -223,52 +222,93 @@ export function VatCategoryListView() {
       header: 'Actions',
       className: 'text-left',
       cell: (item) => (
-        <Link href={`/vat/${item.id}`}>
-          <Button variant="ghost" size="icon" title="Edit VAT category">
-            <Edit className="h-4 w-4" />
-          </Button>
-        </Link>
+        <DesktopTableActions
+          label="Row actions"
+          actions={[
+            {
+              label: 'Edit VAT category',
+              href: `/vat/${item.id}`,
+              icon: <Edit className="h-4 w-4" />,
+            },
+          ]}
+        />
       ),
     },
   ];
 
   const renderMobileCard = (item: TaxCategory) => (
-    <div className="overflow-hidden rounded-xl border border-border/70 bg-background shadow-sm">
-      <div className="flex items-start justify-between gap-3 p-4">
-        <div className="min-w-0">
-          <Link
-            href={`/vat/${item.id}`}
-            className="block truncate text-sm font-semibold text-primary hover:underline"
-          >
-            {item.name}
-          </Link>
-          <p className="mt-1 font-mono text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
-            {item.code}
-          </p>
+    <article className="min-w-0 overflow-hidden rounded-xl border border-border/70 bg-background">
+      <dl className="space-y-3 p-3">
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">VAT name</dt>
+          <dd>
+            <Link
+              href={`/vat/${item.id}`}
+              className="line-clamp-2 text-sm font-semibold leading-5 text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-primary [overflow-wrap:anywhere]"
+              title={item.name}
+            >
+              {item.name}
+            </Link>
+          </dd>
         </div>
-        <span className="text-lg font-bold">{Number(item.rate).toFixed(2)}%</span>
-      </div>
-      <div className="flex items-center justify-between border-t px-4 py-3">
-        <div className="flex flex-wrap gap-2">
-          <span
-            className={`inline-flex items-center rounded-full border px-2 py-1 text-[10px] font-semibold ${getStatusBadgeClass(item.is_active)}`}
-          >
-            {item.is_active ? 'Active' : 'Inactive'}
-          </span>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Code</dt>
+          <dd className="text-xs font-medium text-foreground [overflow-wrap:anywhere]">
+            {item.code}
+          </dd>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Rate</dt>
+            <dd className="text-base font-semibold tabular-nums text-foreground">
+              {Number(item.rate).toFixed(2)}%
+            </dd>
+          </div>
+          <div className="min-w-0 space-y-1">
+            <dt className="text-xs text-muted-foreground">Products</dt>
+            <dd className="text-base font-semibold tabular-nums text-foreground">
+              {getProductCount(item).toLocaleString('en-GB')}
+            </dd>
+          </div>
+        </div>
+        <div className="min-w-0 space-y-1">
+          <dt className="text-xs text-muted-foreground">Updated</dt>
+          <dd className="text-xs font-medium leading-5 text-foreground">
+            {item.updated_at ? (
+              <time
+                dateTime={new Date(item.updated_at).toISOString()}
+                title={formatDate(String(item.updated_at), { showTime: true })}
+              >
+                {vatUpdatedDateFormatter.format(new Date(item.updated_at))}
+              </time>
+            ) : (
+              '—'
+            )}
+          </dd>
+        </div>
+      </dl>
+      <div className="flex items-center gap-2 border-t border-border/70 px-3 py-2">
+        <div className="mr-auto flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal text-muted-foreground">
+          <p className="inline-flex items-center gap-1.5">
+            <Badge variant={item.is_active ? 'success' : 'warning'}>
+              {item.is_active ? 'Active' : 'Inactive'}
+            </Badge>
+          </p>
           {item.is_default && (
-            <span className="rounded-full border border-primary/20 bg-primary/10 px-2 py-1 text-[10px] font-semibold text-primary">
+            <span className="inline-flex items-center gap-1">
+              <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
               Default
             </span>
           )}
         </div>
-        <Link href={`/vat/${item.id}`}>
-          <Button variant="outline" size="sm" className="h-8 px-3 text-xs">
-            <Edit className="mr-1 h-3.5 w-3.5" />
+        <Button asChild variant="ghost" size="sm" className="h-10 shrink-0 gap-2 px-3">
+          <Link href={`/vat/${item.id}`}>
+            <Edit className="h-4 w-4" />
             Edit
-          </Button>
-        </Link>
+          </Link>
+        </Button>
       </div>
-    </div>
+    </article>
   );
 
   return (
@@ -306,40 +346,28 @@ export function VatCategoryListView() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {stats.map((item) => (
-            <Card key={item.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{item.title}</CardTitle>
-                <item.icon className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                {isLoading ? (
-                  <Skeleton className="h-7 w-20" />
-                ) : (
-                  <div className="truncate text-2xl font-bold">{item.value}</div>
-                )}
-                <p className="text-xs text-muted-foreground">{item.description}</p>
-              </CardContent>
-            </Card>
-          ))}
+          {stats.map((item) =>
+            isLoading ? (
+              <StatCardSkeleton key={item.title} />
+            ) : (
+              <StatCard
+                key={item.title}
+                title={item.title}
+                value={item.value}
+                icon={item.icon}
+                description={item.description}
+              />
+            ),
+          )}
         </div>
 
-        <Card
-          className={cn(
-            'border shadow-sm',
-            auditState === 'pass'
-              ? 'border-emerald-200 bg-emerald-50/40'
-              : 'border-amber-200 bg-amber-50/50',
-          )}
-        >
-          <CardContent className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
+        <Card className="min-w-0 overflow-hidden border-border/70 shadow-none">
+          <CardContent className="flex flex-col gap-4 p-3 sm:p-4">
             <div className="flex min-w-0 items-start gap-3">
               <div
                 className={cn(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-md border bg-background',
-                  auditState === 'pass'
-                    ? 'border-emerald-200 text-emerald-700'
-                    : 'border-amber-200 text-amber-700',
+                  'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center',
+                  auditState === 'pass' ? 'text-emerald-700' : 'text-amber-700',
                 )}
               >
                 {auditState === 'pass' ? (
@@ -353,10 +381,8 @@ export function VatCategoryListView() {
                   <h3 className="text-sm font-semibold leading-tight">{auditTitle}</h3>
                   <span
                     className={cn(
-                      'inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
-                      auditState === 'pass'
-                        ? 'border-emerald-200 bg-background text-emerald-700'
-                        : 'border-amber-200 bg-background text-amber-700',
+                      'text-xs font-medium',
+                      auditState === 'pass' ? 'text-emerald-700' : 'text-amber-700',
                     )}
                   >
                     {auditState === 'pass' ? 'Ready' : `${auditIssuesCount} issue(s)`}
@@ -368,28 +394,32 @@ export function VatCategoryListView() {
               </div>
             </div>
 
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="flex min-w-0 flex-col gap-4 border-t border-border/70 pt-4 sm:flex-row sm:items-center">
               {isAuditLoading ? (
                 <Skeleton className="h-8 w-full lg:w-96" />
               ) : (
-                <div className="flex flex-wrap gap-2">
-                  <AuditPill
+                <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex-1 sm:grid-cols-3 xl:grid-cols-5">
+                  <AuditMetric
                     label="Default"
                     value={activeDefaults}
                     status={activeDefaults === 1 ? 'pass' : 'warn'}
                   />
-                  <AuditPill
+                  <AuditMetric
                     label="Active"
                     value={activeTaxCategories}
                     status={activeTaxCategories > 0 ? 'pass' : 'warn'}
                   />
-                  <AuditPill label="Missing VAT" value={productsMissingTaxCategory} status="info" />
-                  <AuditPill
+                  <AuditMetric
+                    label="Missing VAT"
+                    value={productsMissingTaxCategory}
+                    status="info"
+                  />
+                  <AuditMetric
                     label="Zero VAT orders"
                     value={ordersVatEnabledWithZeroAmount}
                     status={ordersVatEnabledWithZeroAmount === 0 ? 'pass' : 'warn'}
                   />
-                  <AuditPill
+                  <AuditMetric
                     label="Zero tax lines"
                     value={orderItemsPositiveRateWithZeroAmount}
                     status={orderItemsPositiveRateWithZeroAmount === 0 ? 'pass' : 'warn'}
@@ -400,7 +430,7 @@ export function VatCategoryListView() {
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 w-full gap-2 text-xs lg:w-auto"
+                className="h-10 w-full shrink-0 gap-2 text-xs sm:w-auto"
                 disabled={isAuditFetching}
                 onClick={() => refetchAudit()}
               >
@@ -435,7 +465,7 @@ export function VatCategoryListView() {
   );
 }
 
-function AuditPill({
+function AuditMetric({
   label,
   value,
   status,
@@ -449,15 +479,17 @@ function AuditPill({
   return (
     <div
       className={cn(
-        'inline-flex min-h-8 items-center gap-2 rounded-md border bg-background px-2.5 py-1 text-xs',
-        status === 'pass' && 'border-emerald-200 text-emerald-700',
-        status === 'warn' && 'border-amber-200 text-amber-700',
-        status === 'info' && 'border-sky-200 text-sky-700',
+        'min-w-0 space-y-1 text-xs',
+        status === 'pass' && 'text-emerald-700',
+        status === 'warn' && 'text-amber-700',
+        status === 'info' && 'text-sky-700',
       )}
     >
-      <Icon className="h-3.5 w-3.5 shrink-0" />
-      <span className="font-semibold tabular-nums">{value.toLocaleString()}</span>
-      <span className="text-muted-foreground">{label}</span>
+      <div className="flex items-center gap-1.5">
+        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <span className="text-sm font-semibold tabular-nums">{value.toLocaleString()}</span>
+      </div>
+      <p className="leading-5 text-muted-foreground">{label}</p>
     </div>
   );
 }

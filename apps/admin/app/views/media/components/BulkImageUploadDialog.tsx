@@ -253,7 +253,7 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
                 </div>
 
                 <div className="overflow-hidden rounded-lg border">
-                  <div className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] gap-3 border-b bg-muted/40 px-3 py-2 text-xs font-semibold uppercase text-muted-foreground">
+                  <div className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] gap-3 border-b bg-background px-3 py-2 text-xs font-medium uppercase text-muted-foreground">
                     <span>Preview</span>
                     <span>File</span>
                     <span>Asset link</span>
@@ -263,13 +263,13 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
                     {uploadedRows.map((row) => (
                       <div
                         key={row.id}
-                        className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] items-center gap-3 border-b px-3 py-2 last:border-b-0"
+                        className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] items-center gap-3 border-b px-3 py-2 font-normal text-foreground/70 last:border-b-0"
                       >
                         <a
                           href={row.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="relative block h-12 w-12 overflow-hidden rounded-md border bg-muted"
+                          className="relative block h-12 w-12 overflow-hidden rounded-md border bg-surface-subtle"
                           title={`Open ${row.fileName}`}
                         >
                           <Image
@@ -282,8 +282,10 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
                           />
                         </a>
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium">{row.fileName}</p>
-                          <p className="text-xs text-muted-foreground">
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {row.fileName}
+                          </p>
+                          <p className="text-xs text-foreground/70">
                             {(row.size / 1024).toFixed(1)} KB
                           </p>
                         </div>
@@ -291,7 +293,7 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
                           href={row.url}
                           target="_blank"
                           rel="noreferrer"
-                          className="min-w-0 truncate text-sm text-primary underline-offset-2 hover:underline"
+                          className="min-w-0 truncate text-sm underline-offset-2 hover:underline"
                         >
                           {row.url}
                         </a>

@@ -63,6 +63,7 @@ function AuthInitializer() {
       queryClient.invalidateQueries({ queryKey: ['product'] });
       queryClient.invalidateQueries({ queryKey: ['cart'] });
       queryClient.invalidateQueries({ queryKey: ['wishlist'] });
+      queryClient.invalidateQueries({ queryKey: ['storefront', 'homepage'] });
     }
   }, [profile, queryClient, setUser]);
 

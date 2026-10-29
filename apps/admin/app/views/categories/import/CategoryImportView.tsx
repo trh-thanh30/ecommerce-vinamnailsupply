@@ -23,7 +23,7 @@ import {
   type ImportPreviewStatus,
 } from '@/app/views/products/components/TablePreviewImport';
 import { useToast } from '@repo/shared';
-import { Badge } from '@repo/ui/badge';
+import { Badge } from '@/app/components/Badge';
 import { Button } from '@repo/ui/button';
 import { Checkbox } from '@repo/ui/checkbox';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
@@ -198,7 +198,9 @@ export function CategoryImportView() {
       {
         header: 'Name',
         className: 'min-w-[220px] font-medium',
-        cell: (item) => item.category.name || '-',
+        cell: (item) => (
+          <span className="font-medium text-foreground">{item.category.name || '-'}</span>
+        ),
       },
       {
         header: 'Parent path',
@@ -255,7 +257,7 @@ export function CategoryImportView() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 md:hidden">
             <Button asChild variant="ghost" size="sm" className="h-8 px-2">
               <Link href="/categories">
                 <ArrowLeft className="mr-2 h-4 w-4" />
@@ -492,11 +494,11 @@ function CategoryImportMobileCard({
         </Badge>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
-        <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+        <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
           <div className="text-muted-foreground">Parent</div>
           <div className="truncate font-medium">{item.category.parent_path || 'Root'}</div>
         </div>
-        <div className="min-w-0 rounded-md bg-muted/30 px-3 py-2">
+        <div className="min-w-0 rounded-md bg-surface-subtle px-3 py-2">
           <div className="text-muted-foreground">Image</div>
           <div className="truncate font-medium">{item.category.image_url || '-'}</div>
         </div>

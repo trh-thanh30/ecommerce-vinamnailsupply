@@ -7,7 +7,7 @@ import { coupon_rule_type, discount_target, Prisma } from '@prisma/client';
 import {
   CouponRepository,
   CouponWithRelations,
-} from '../repository/coupon.repository';
+} from '../repositories/coupon.repository';
 import { CouponItemInput } from './coupon-business-rules';
 
 @Injectable()

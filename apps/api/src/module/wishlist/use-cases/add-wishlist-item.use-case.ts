@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { customer_tier, WishItem } from '@prisma/client';
 import { AddWishListDto } from '../dto/add-wishlist.dto';
-import { WishlistRepository } from '../repository/wishlist.repository';
+import { WishlistRepository } from '../repositories/wishlist.repository';
 import {
   assertWishlistProductAvailable,
   resolveWishlistItemPrice,
