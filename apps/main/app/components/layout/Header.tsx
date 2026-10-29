@@ -30,13 +30,7 @@ export default function Header({
             <SearchBar variant="icon" />
           </div>
 
-          <div
-            className={`flex items-center justify-center transition-all duration-500 cubic-bezier(0.4, 0, 0.2, 1) ${
-              isScrolled
-                ? 'scale-100 xl:scale-75 origin-center xl:origin-left'
-                : 'scale-100 origin-center xl:origin-left'
-            }`}
-          >
+          <div className="flex scale-100 origin-center items-center justify-center xl:origin-left">
             <LogoHeader />
           </div>
 
