@@ -4,12 +4,13 @@ import { DesktopTableActions } from '@/app/components/data-table/DesktopTableAct
 import { Badge } from '@/app/components/Badge';
 import { type Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import type { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatCurrency, useToast, type ShippingRate } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
 import { Edit, Power, PowerOff, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import {
   useDeleteShippingRate,
   useShippingCarriers,
@@ -27,7 +28,7 @@ function weight(value: number | string) {
   return Number(value).toFixed(2);
 }
 
-export function ShippingFeeTable() {
+export function ShippingFeeTable({ controls }: { controls: ReturnType<typeof useTableControls> }) {
   const { isLoading: isLoadingZones } = useShippingZones();
   const { isLoading: isLoadingCarriers } = useShippingCarriers();
   const { isLoading: isLoadingServices } = useShippingServices();
@@ -37,16 +38,11 @@ export function ShippingFeeTable() {
     isFetching: isFetchingRates,
   } = useShippingRates();
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const { searchQuery, setSearchQuery, currentPage, setCurrentPage, pageSize, setPageSize } =
+    controls;
   const deleteRate = useDeleteShippingRate();
   const updateRate = useUpdateShippingRate();
   const toast = useToast();
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchQuery, pageSize]);
 
   const filteredRates = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();

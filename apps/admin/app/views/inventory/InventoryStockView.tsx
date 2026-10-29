@@ -1,4 +1,7 @@
 'use client';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { inventoryKeys } from '@/app/features/inventory/api/inventory.api';
+import { useQueryClient } from '@tanstack/react-query';
 import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 
 import { InventoryActionBadge } from '@/app/features/inventory/components/InventoryActionBadge';
@@ -38,7 +41,6 @@ import {
   Layers,
   Package,
   RefreshCcw,
-  RefreshCw as RefreshCwIcon,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -467,6 +469,7 @@ function InventoryActionMenu({ item }: { item: InventoryItem }) {
 // ─── Main View ────────────────────────────────────────────────────────────────
 
 export function InventoryStockView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -477,17 +480,13 @@ export function InventoryStockView() {
     setPageSize,
     setSearchQuery,
     handleSort,
+    resetAll,
   } = useTableControls();
 
   const [showLowStock, setShowLowStock] = useState(false);
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    refetch: refetchInventory,
-  } = useInventory({
+  const { data, isLoading, isFetching } = useInventory({
     q: debouncedSearch || undefined,
     page: currentPage,
     limit: pageSize,
@@ -500,7 +499,6 @@ export function InventoryStockView() {
     data: statsData,
     isLoading: isStatsLoading,
     isFetching: isFetchingStats,
-    refetch: refetchStats,
   } = useInventoryStats();
 
   const isRefreshing = isFetching || isFetchingStats;
@@ -824,18 +822,19 @@ export function InventoryStockView() {
             <p className="text-muted-foreground">Monitor and manage your product stock levels.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
-              disabled={isRefreshing}
-              onClick={() => {
-                refetchInventory();
-                refetchStats();
+            <ResetRefreshButton
+              onReset={() => {
+                resetAll();
+                setShowLowStock(false);
               }}
-            >
-              <RefreshCwIcon className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
+              isFetching={isRefreshing}
+              onRefresh={() =>
+                queryClient.invalidateQueries(
+                  { queryKey: inventoryKeys.all },
+                  { throwOnError: true },
+                )
+              }
+            />
             <div className="flex items-center gap-2 text-sm">
               <Switch.Root
                 id="low-stock-filter"

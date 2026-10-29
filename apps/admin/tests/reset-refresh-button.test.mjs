@@ -121,11 +121,20 @@ const pages = [
   ['reviews/ReviewListView', 'ReviewListView', [['reviews', 'list']]],
   ['reviews/ReviewReportListView', 'ReviewReportListView', [['review-reports', 'list']]],
   ['coupons/CouponListView', 'CouponListView', [['coupons', 'list']]],
+  ['products/ProductListView', 'ProductListView', [['products']]],
+  ['categories/CategoryListView', 'CategoryListView', [['categories']]],
+  ['brands/BrandListView', 'BrandListView', [['brands']]],
+  ['customers/CustomerListView', 'CustomerListView', [['customers']]],
+  ['inventory/InventoryStockView', 'InventoryStockView', [['inventory']]],
+  ['inventory/InventoryLogsView', 'InventoryLogsView', [['inventory', 'all-logs']]],
+  ['settings/VatCategoryListView', 'VatCategoryListView', [['tax-categories']]],
+  ['shipping-fees/ShippingFeeListView', 'ShippingFeeListView', [['shipping']]],
 ];
 
 for (const [path, exportName, expectedKeys] of pages) {
   test(`${exportName} connects shared reset/refresh to its own query and keeps create after reset`, async () => {
     const calls = [];
+    const stateChanges = [];
     const controls = {
       currentPage: 1,
       pageSize: 10,
@@ -144,6 +153,7 @@ for (const [path, exportName, expectedKeys] of pages) {
       },
     };
     const keys = (root) => ({
+      all: [root],
       lists: () => [root, 'list'],
       stats: () => [root, 'stats'],
       refundLists: () => [root, 'refund-list'],
@@ -155,6 +165,13 @@ for (const [path, exportName, expectedKeys] of pages) {
       reviewKeys: keys('reviews'),
       reviewReportKeys: keys('review-reports'),
       wholesaleApplicationKeys: keys('wholesale-applications'),
+      productKeys: keys('products'),
+      categoryKeys: keys('categories'),
+      brandKeys: keys('brands'),
+      customerKeys: keys('customers'),
+      inventoryKeys: keys('inventory'),
+      taxCategoryKeys: keys('tax-categories'),
+      shippingKeys: keys('shipping'),
     };
     const source = readFileSync(new URL(`../app/views/${path}.tsx`, import.meta.url), 'utf8');
     const output = ts.transpileModule(source, {
@@ -165,7 +182,11 @@ for (const [path, exportName, expectedKeys] of pages) {
       },
     }).outputText;
     const mocks = {
-      react: { useMemo: (compute) => compute(), useCallback: (callback) => callback },
+      react: {
+        useMemo: (compute) => compute(),
+        useCallback: (callback) => callback,
+        useState: (initial) => [initial, (value) => stateChanges.push(value)],
+      },
       '@tanstack/react-query': { useQueryClient: () => queryClient, useIsFetching: () => 0 },
       '@/app/hooks/use-table-controls': { useTableControls: () => controls },
       '@/app/hooks/use-debounce': { useDebounce: (value) => value },
@@ -221,5 +242,10 @@ for (const [path, exportName, expectedKeys] of pages) {
         'coupon filters must share the parent reset state',
       );
     }
+    if (exportName === 'ShippingFeeListView') {
+      assert.equal(nodes.find((node) => node.type === 'ShippingFeeTable').props.controls, controls);
+    }
+    if (exportName === 'InventoryStockView') assert.deepEqual(stateChanges, [false]);
+    if (exportName === 'InventoryLogsView') assert.deepEqual(stateChanges, ['ALL', '', {}]);
   });
 }
