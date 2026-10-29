@@ -131,7 +131,7 @@ export default function NavBar({ isScrolled = false, initialStorefrontSetting }:
         className={cn(
           'hidden md:block sticky z-40 transition-all duration-500 ease-in-out',
           isScrolled
-            ? 'top-16 bg-white/95 backdrop-blur-md border-b shadow-sm'
+            ? 'top-16 bg-white/95 backdrop-blur-md shadow-sm shadow-primary-50'
             : 'top-24 bg-white border-b ',
         )}
       >
@@ -153,7 +153,9 @@ export default function NavBar({ isScrolled = false, initialStorefrontSetting }:
     <nav
       className={cn(
         'hidden xl:block relative z-40 transition-all duration-500 ease-in-out',
-        isScrolled ? 'bg-white/95 backdrop-blur-md border-b shadow-sm' : 'bg-white border-b ',
+        isScrolled
+          ? 'bg-white/95 backdrop-blur-md shadow-sm shadow-primary-50'
+          : 'bg-white border-b ',
       )}
       aria-label="Main Navigation"
     >
