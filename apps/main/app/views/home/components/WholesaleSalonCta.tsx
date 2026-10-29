@@ -37,7 +37,7 @@ export default function WholesaleSalonCta() {
             Your craft. Your business. Your salon account.
           </h2>
 
-          <p className="mt-5 max-w-xl font-medium leading-1 text-gray-500 sm:text-sm sm:leading-7">
+          <p className="mt-5 max-w-xl font-medium leading-6 text-gray-500 sm:text-sm sm:leading-7">
             Buying for your salon? Apply for Salon pricing and make Vietnam Nail Supply UK part of
             your next restock.
           </p>

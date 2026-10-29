@@ -27,4 +27,6 @@ test('salon CTA opens the shared wholesale form and is hidden for wholesale cust
   assert.match(component, /customer_tier === 'WHOLESALE'/);
   assert.match(component, /@\/app\/components\/wholesale\/FormWholesale/);
   assert.match(component, /\/home\/wholesale-salon\.webp/);
+  assert.match(component, /className="[^"]*leading-6[^"]*"/);
+  assert.doesNotMatch(component, /\bleading-1\b/);
 });
