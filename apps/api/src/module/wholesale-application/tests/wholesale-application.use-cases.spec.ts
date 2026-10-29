@@ -18,6 +18,9 @@ const emailConfig = {
   adminUrl: 'https://admin.example.com',
 } as any;
 
+const reviewEmailService = { sendJob: jest.fn().mockResolvedValue(undefined) };
+const reviewNotifications = { execute: jest.fn().mockResolvedValue(undefined) };
+
 describe('wholesale application use cases', () => {
   it('creates application and triggers admin notification/email side effects', async () => {
     const repository = {
@@ -182,9 +185,15 @@ describe('wholesale application use cases', () => {
         status: wholesale_application_status.PENDING,
         customer_id: 'customer-1',
       }),
-      update: jest.fn().mockResolvedValue({ id: 'application-1' }),
+      update: jest
+        .fn()
+        .mockResolvedValue({ id: 'application-1', email: 'alice@example.com' }),
     } as any;
-    const useCase = new ReviewWholesaleApplicationUseCase(repository);
+    const useCase = new ReviewWholesaleApplicationUseCase(
+      repository,
+      reviewEmailService as never,
+      reviewNotifications as never,
+    );
 
     await useCase.execute(
       'application-1',
@@ -210,10 +219,14 @@ describe('wholesale application use cases', () => {
 
   it('rejects missing or already reviewed applications', async () => {
     await expect(
-      new ReviewWholesaleApplicationUseCase({
-        transaction: jest.fn((fn) => fn({})),
-        findById: jest.fn().mockResolvedValue(null),
-      } as any).execute(
+      new ReviewWholesaleApplicationUseCase(
+        {
+          transaction: jest.fn((fn) => fn({})),
+          findById: jest.fn().mockResolvedValue(null),
+        } as any,
+        reviewEmailService as never,
+        reviewNotifications as never,
+      ).execute(
         'application-1',
         { id: 'admin-1' },
         wholesale_application_status.REJECTED,
@@ -222,13 +235,17 @@ describe('wholesale application use cases', () => {
     ).rejects.toThrow('Wholesale application not found');
 
     await expect(
-      new ReviewWholesaleApplicationUseCase({
-        transaction: jest.fn((fn) => fn({})),
-        findById: jest.fn().mockResolvedValue({
-          id: 'application-1',
-          status: wholesale_application_status.APPROVED,
-        }),
-      } as any).execute(
+      new ReviewWholesaleApplicationUseCase(
+        {
+          transaction: jest.fn((fn) => fn({})),
+          findById: jest.fn().mockResolvedValue({
+            id: 'application-1',
+            status: wholesale_application_status.APPROVED,
+          }),
+        } as any,
+        reviewEmailService as never,
+        reviewNotifications as never,
+      ).execute(
         'application-1',
         { id: 'admin-1' },
         wholesale_application_status.REJECTED,

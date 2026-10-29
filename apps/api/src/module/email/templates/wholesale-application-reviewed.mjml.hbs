@@ -1,0 +1,55 @@
+<mjml>
+  <mj-head>
+    <mj-title>{{subject}}</mj-title>
+    <mj-preview>{{#if approved}}Your wholesale application has been approved.{{else}}An update on your wholesale application.{{/if}}</mj-preview>
+    <mj-attributes>
+      <mj-all font-family="Arial, Helvetica, sans-serif" />
+      <mj-text color="#18181B" font-size="15px" line-height="1.6" />
+      <mj-section padding="0" />
+    </mj-attributes>
+    <mj-style>
+      @media (prefers-color-scheme: dark) {
+        .email-bg, .email-bg > div { background-color: #151315 !important; }
+        .email-row, .email-row > table { background-color: #1F1C1F !important; }
+        .email-main div { color: #F5F2F4 !important; }
+        .email-muted div { color: #B9B2B7 !important; }
+      }
+    </mj-style>
+  </mj-head>
+  <mj-body background-color="#F8FAFC" width="600px" css-class="email-bg">
+    <mj-section background-color="#FFFFFF" padding="32px 24px 24px" css-class="email-row">
+      <mj-column>
+        <mj-image src="{{logoUrl}}" href="{{storefrontUrl}}" alt="Moonshine Gel &amp; Polish" width="140px" padding="0" />
+      </mj-column>
+    </mj-section>
+    <mj-section background-color="#FFFFFF" padding="8px 24px 24px" css-class="email-row">
+      <mj-column>
+        <mj-text font-size="24px" font-weight="700" padding="0 0 20px" css-class="email-main">
+          {{#if approved}}Wholesale application approved{{else}}Your wholesale application{{/if}}
+        </mj-text>
+        <mj-text padding="0 0 16px" css-class="email-main">Hi {{fullName}},</mj-text>
+        {{#if approved}}
+          <mj-text padding="0 0 16px" css-class="email-main">Your wholesale application for <strong>{{businessName}}</strong> has been approved.</mj-text>
+          {{#if hasCustomer}}
+            <mj-text padding="0 0 20px" css-class="email-main">Wholesale pricing is now enabled for your customer profile. If you have an account, sign in using the email associated with your application. If you need help accessing your pricing, please contact us.</mj-text>
+          {{else}}
+            <mj-text padding="0 0 20px" css-class="email-main">Please contact us to link your approved application to your customer account and enable wholesale pricing.</mj-text>
+          {{/if}}
+        {{else}}
+          <mj-text padding="0 0 16px" css-class="email-main">Thank you for your interest in wholesale pricing for <strong>{{businessName}}</strong>.</mj-text>
+          <mj-text padding="0 0 20px" css-class="email-main">After reviewing your application, we are unable to approve it at this time. If you have any questions or would like to provide further information, please contact us.</mj-text>
+        {{/if}}
+        {{#if contactEmail}}
+          <mj-text padding="0 0 20px" css-class="email-main">Contact our team at <a href="mailto:{{contactEmail}}" style="color:inherit;">{{contactEmail}}</a>.</mj-text>
+        {{/if}}
+        <mj-button href="{{storefrontUrl}}" background-color="#18181B" color="#FFFFFF" border-radius="6px" align="left" padding="0 0 24px" inner-padding="12px 20px">Visit our store</mj-button>
+        <mj-text padding="0" font-size="13px" color="#71717A" css-class="email-muted">Thank you,<br />Moonshine Gel &amp; Polish</mj-text>
+      </mj-column>
+    </mj-section>
+    <mj-section padding="20px 24px" css-class="email-bg">
+      <mj-column>
+        <mj-text align="center" font-size="12px" color="#71717A" padding="0" css-class="email-muted">You received this email because you submitted a wholesale application. &copy; {{year}} Moonshine Gel &amp; Polish.</mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>
