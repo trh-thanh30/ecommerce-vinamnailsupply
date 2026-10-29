@@ -16,6 +16,7 @@ import EmptyState from '@/app/components/ui/EmptyState';
 import { useProducts } from '@/app/hooks/useProduct';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import { useDeferredPaginationScroll } from '@/app/hooks/useDeferredPaginationScroll';
+import { useTopLoaderOnFetch } from '@/app/hooks/useTopLoaderOnFetch';
 import ProductNotFoundState from '@/app/components/products/ProductNotFoundState';
 import { flattenCategoryOptions } from '@/app/utils/category-display';
 
@@ -119,6 +120,8 @@ export default function CategoryView({ slug }: { slug: string }) {
     },
     { enabled: !!categoryData?.id && !isCategoryError },
   );
+
+  useTopLoaderOnFetch(isFetching);
 
   const currentProducts = productsData?.data || [];
   const totalItems = productsData?.pagination.total || 0;

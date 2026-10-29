@@ -49,7 +49,7 @@ export const getGridClasses = (gridCols: number) => {
   if (gridCols === 1) return 'flex flex-col gap-0';
 
   return cn(
-    'grid gap-4 md:gap-6',
+    'grid gap-4 md:gap-4',
     gridCols === 2 && 'grid-cols-2',
     gridCols === 3 && 'grid-cols-2 md:grid-cols-3',
     gridCols === 4 && 'grid-cols-2 md:grid-cols-3 lg:grid-cols-4',

@@ -11,6 +11,7 @@ import { useBrands } from '@/app/hooks/useBrand';
 import { useCategories } from '@/app/hooks/useCategory';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import { isInvalidProductFeedCursorError, useInfiniteProducts } from '@/app/hooks/useProduct';
+import { useTopLoaderOnFetch } from '@/app/hooks/useTopLoaderOnFetch';
 import {
   useProductFeedHydration,
   useProductFeedRestoration,
@@ -114,6 +115,8 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
     isFetchingNextPage,
     isFetchNextPageError,
   } = useInfiniteProducts(feedParams, { enabled: isHydrated });
+
+  useTopLoaderOnFetch(isFetching);
 
   const products = productsData?.pages.flatMap((page) => page.data) ?? [];
   const firstPage = productsData?.pages[0];

@@ -11,6 +11,7 @@ import { ProfileViewType, ViewTypeToggle } from '@/app/components/profile/ViewTy
 import ReviewForm from '@/app/components/reviews/ReviewForm';
 import FallbackImage from '@/app/components/ui/FallbackImage';
 import { useInfiniteOrders } from '@/app/hooks/useOrders';
+import { useTopLoaderOnFetch } from '@/app/hooks/useTopLoaderOnFetch';
 import { getStatusConfig } from '@/app/views/profile/utils/get-status-order';
 import { cn, formatPrice } from '@/lib/utils';
 import {
@@ -61,6 +62,8 @@ export default function ProfileOrderView() {
     status: activeFilter || undefined,
     q: search || undefined,
   });
+
+  useTopLoaderOnFetch(isFetchingNextPage);
 
   const orders = useMemo(
     () => ordersResponse?.pages.flatMap((page) => page.data) || [],

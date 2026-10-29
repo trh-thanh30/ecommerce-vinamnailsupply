@@ -13,6 +13,7 @@ import { useCategories, useCategoryBySlug, useCategoryTree } from '@/app/hooks/u
 import { useDeferredPaginationScroll } from '@/app/hooks/useDeferredPaginationScroll';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import { useProducts } from '@/app/hooks/useProduct';
+import { useTopLoaderOnFetch } from '@/app/hooks/useTopLoaderOnFetch';
 import { flattenCategoryOptions } from '@/app/utils/category-display';
 import { cn, getGridClasses } from '@/lib/utils';
 import { type ProductQueryParams } from '@repo/shared';
@@ -112,6 +113,8 @@ export default function SubCategoryView() {
     },
     { enabled: !!currentCategory?.id },
   );
+
+  useTopLoaderOnFetch(isFetching);
 
   const productList = response?.data || [];
   const pagination = response?.pagination;
