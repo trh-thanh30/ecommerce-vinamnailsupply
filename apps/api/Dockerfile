@@ -74,6 +74,11 @@ RUN cd /prod/api \
       --config prisma.config.ts \
       --schema prisma/schema.prisma
 
+# Load the deployed application graph during the image build. This catches
+# missing production-only modules before the image reaches a deployment host.
+RUN cd /prod/api \
+    && node -e "require('./dist/app.module.js')"
+
 # Generate the client used by optional production seed commands in the
 # migration image.
 RUN cd /prod/migrator \

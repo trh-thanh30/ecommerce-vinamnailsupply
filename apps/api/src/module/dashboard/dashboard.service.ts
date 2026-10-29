@@ -6,7 +6,7 @@ import dayjs, { Dayjs, ManipulateType } from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
-import { STORE_TIME_ZONE } from '@repo/shared';
+import { STORE_TIME_ZONE } from '@repo/shared/core';
 import type {
   DashboardPeriod,
   ChartPrecision,

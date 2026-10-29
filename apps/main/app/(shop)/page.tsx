@@ -20,7 +20,6 @@ export default async function Page() {
   } catch (error) {
     console.error('Error loading storefront settings on the server:', error);
   }
-
   const storeSchema = {
     '@context': 'https://schema.org',
     '@type': 'Store',
