@@ -42,6 +42,10 @@ export function getDefaultValues(setting?: StorefrontSetting): StorefrontSetting
 
   return {
     homepage_product_sections: homepageProductSections,
+    show_product_views:
+      values.show_product_views ?? DEFAULT_STOREFRONT_SETTING_VALUES.show_product_views,
+    show_products_sold:
+      values.show_products_sold ?? DEFAULT_STOREFRONT_SETTING_VALUES.show_products_sold,
     header_category_ids: values.header_category_ids,
     hero_banners: values.hero_banners?.length
       ? values.hero_banners
@@ -86,6 +90,8 @@ export function getStorefrontGeneralDefaultValues(
 ): StorefrontGeneralSettingFormValues {
   const values = getDefaultValues(setting);
   return {
+    show_product_views: values.show_product_views,
+    show_products_sold: values.show_products_sold,
     header_category_ids: values.header_category_ids,
     hero_banners: values.hero_banners,
     campaign_banners: values.campaign_banners,

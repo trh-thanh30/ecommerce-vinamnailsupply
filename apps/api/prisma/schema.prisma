@@ -917,6 +917,8 @@ model InvoiceSetting {
 }
 
 model StorefrontSetting {
+  show_product_views         Boolean                  @default(true)
+  show_products_sold         Boolean                  @default(true)
   id                         String                   @id @default("default")
   home_best_sellers_limit    Int                      @default(20)
   home_latest_products_limit Int                      @default(20)

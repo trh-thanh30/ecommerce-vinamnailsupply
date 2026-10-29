@@ -12,6 +12,7 @@ import { useUnsavedChangesWarning } from '@/app/hooks/use-unsaved-changes-warnin
 import { SettingsSaveBar } from './SettingsSaveBar';
 import { StorefrontFooterSection } from './StorefrontFooterSection';
 import { StorefrontHeaderSection } from './StorefrontHeaderSection';
+import { StorefrontProductMetricsSection } from './StorefrontProductMetricsSection';
 import { getStorefrontGeneralDefaultValues } from './storefront-setting-form.utils';
 
 interface StorefrontSettingFormProps {
@@ -59,6 +60,7 @@ export function StorefrontSettingForm({
       />
 
       <StorefrontHeaderSection form={form} disabled={disabled} />
+      <StorefrontProductMetricsSection form={form} disabled={disabled} />
       <StorefrontFooterSection form={form} disabled={disabled} />
     </form>
   );
