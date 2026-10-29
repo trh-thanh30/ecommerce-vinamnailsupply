@@ -1,5 +1,6 @@
 'use client';
 
+import { useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Label } from '@repo/ui/label';
 import { Upload, X } from 'lucide-react';
@@ -17,6 +18,7 @@ export function CategoryBannerField({
   onFileChange: (file: File | null) => void;
   disabled?: boolean;
 }) {
+  const toast = useToast();
   const id = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [filePreview, setFilePreview] = useState<string | null>(null);
@@ -66,7 +68,10 @@ export function CategoryBannerField({
               size="icon-sm"
               disabled={disabled}
               aria-label="Remove category banner"
-              onClick={() => onFileChange(null)}
+              onClick={() => {
+                onFileChange(null);
+                toast.error('Banner removed. Save the category to apply.');
+              }}
             >
               <X className="h-4 w-4" />
             </Button>
@@ -93,7 +98,10 @@ export function CategoryBannerField({
         aria-describedby={`${id}-description`}
         onChange={(event) => {
           const selectedFile = event.target.files?.[0];
-          if (selectedFile) onFileChange(selectedFile);
+          if (selectedFile) {
+            onFileChange(selectedFile);
+            toast.success('Banner selected. Save the category to apply.');
+          }
           event.target.value = '';
         }}
       />

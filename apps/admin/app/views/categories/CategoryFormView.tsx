@@ -114,6 +114,7 @@ export function CategoryFormView({
     setImagePreview(URL.createObjectURL(selectedFile));
     form.setValue('image_url', '', { shouldDirty: true });
     event.target.value = '';
+    toast.success('Thumbnail selected. Save the category to apply.');
   };
 
   const clearImage = () => {
@@ -314,7 +315,10 @@ export function CategoryFormView({
                           variant="destructive"
                           className="h-10 w-10"
                           aria-label="Remove category thumbnail"
-                          onClick={clearImage}
+                          onClick={() => {
+                            clearImage();
+                            toast.error('Thumbnail removed. Save the category to apply.');
+                          }}
                         >
                           <X className="h-4 w-4" />
                         </Button>

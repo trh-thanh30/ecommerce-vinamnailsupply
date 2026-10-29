@@ -86,6 +86,7 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
     setImagePreview(URL.createObjectURL(selectedFile));
     form.setValue('image_url', '', { shouldDirty: true });
     event.target.value = '';
+    toast.success('Thumbnail selected. Save the category to apply.');
   };
 
   const handleCreate = async (data: CategoryFormValues) => {
@@ -190,7 +191,10 @@ export function CreateCategoryModal({ open, onOpenChange, onSuccess }: CreateCat
                       variant="destructive"
                       className="h-8 w-8"
                       aria-label="Remove category thumbnail"
-                      onClick={clearImage}
+                      onClick={() => {
+                        clearImage();
+                        toast.error('Thumbnail removed. Save the category to apply.');
+                      }}
                     >
                       <X className="h-4 w-4" />
                     </Button>
