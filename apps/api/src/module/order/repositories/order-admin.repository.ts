@@ -3,9 +3,11 @@ import {
   inventory_action,
   Prisma,
   order_source,
+  order_status,
   product_status,
 } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { buildOrderItemFulfillmentUpdate } from '../helpers/order-item-fulfillment';
 
 type DbClient = Prisma.TransactionClient | PrismaService;
 
@@ -418,6 +420,32 @@ export class OrderAdminRepository {
     client: DbClient = this.prisma,
   ) {
     return client.order.update({ where: { order_code: orderCode }, data });
+  }
+
+  async syncItemFulfillmentByOrderStatus(
+    orderId: string,
+    status: order_status,
+    client: DbClient = this.prisma,
+  ) {
+    const items = await client.orderItem.findMany({
+      where: { order_id: orderId },
+      select: {
+        id: true,
+        quantity: true,
+        refunded_qty: true,
+        cancelled_qty: true,
+        shipped_qty: true,
+        delivered_qty: true,
+        fulfillment_status: true,
+      },
+    });
+
+    for (const item of items) {
+      await client.orderItem.update({
+        where: { id: item.id },
+        data: buildOrderItemFulfillmentUpdate(status, item),
+      });
+    }
   }
 
   updateEditableOrder(
