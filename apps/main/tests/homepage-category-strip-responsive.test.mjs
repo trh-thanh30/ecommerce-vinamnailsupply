@@ -28,12 +28,10 @@ test('homepage category cards scroll in one row on mobile and become a grid on l
   ]);
 
   const dividerIndex = source.indexOf('title="Discover Our Categories"');
-  const controlsIndex = source.indexOf('aria-label="Previous categories"');
   const scrollContainerIndex = source.indexOf('className="custom-scrollbar');
   const scrollContainer = source.slice(scrollContainerIndex, scrollContainerIndex + 500);
 
   assert.ok(dividerIndex >= 0 && dividerIndex < scrollContainerIndex);
-  assert.ok(controlsIndex > dividerIndex && controlsIndex < scrollContainerIndex);
   assert.match(scrollContainer, /className="[^"]*\bflex\b[^"]*"/);
   assert.match(scrollContainer, /className="[^"]*\boverflow-x-auto\b[^"]*"/);
   assert.match(scrollContainer, /className="[^"]*\bsm:grid\b[^"]*"/);
@@ -42,9 +40,9 @@ test('homepage category cards scroll in one row on mobile and become a grid on l
   assert.doesNotMatch(scrollContainer, /className="[^"]*\bpx-2\b[^"]*"/);
   assert.match(scrollContainer, /className="[^"]*\bgap-3\b[^"]*"/);
   assert.equal(source.match(/w-\[calc\(\(100%_-_0\.75rem\)\/2\)\]/g)?.length, 2);
-  assert.match(source, /controls=\{/);
-  assert.match(source, /aria-label="Previous categories"/);
-  assert.match(source, /aria-label="Next categories"/);
+  assert.doesNotMatch(source, /controls=\{/);
+  assert.doesNotMatch(source, /aria-label="Previous categories"/);
+  assert.doesNotMatch(source, /aria-label="Next categories"/);
   assert.doesNotMatch(source, /absolute left-0|absolute right-0/);
   assert.match(source, /className="[^"]*\bh-20\b[^"]*\bshrink-0\b[^"]*\bborder-t\b[^"]*"/);
   assert.match(
