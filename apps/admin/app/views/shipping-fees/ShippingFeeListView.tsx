@@ -1,6 +1,8 @@
 'use client';
 
 import ListLayOut from '@/app/components/layout/list';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { useTableControls } from '@/app/hooks/use-table-controls';
 import { shippingKeys } from '@/app/features/shipping-fees/api/shipping-fee.api';
 import { ShippingFeeTable } from '@/app/features/shipping-fees/components/ShippingFeeTable';
 import { CodPostcodePanel } from '@/app/features/shipping-fees/components/CodPostcodePanel';
@@ -10,10 +12,9 @@ import {
   ShippingGuideDialog,
 } from '@/app/features/shipping-fees/components/ShippingGuideDialog';
 import { Button } from '@repo/ui/button';
-import { cn } from '@repo/ui/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
-import { useQueryClient } from '@tanstack/react-query';
-import { Banknote, PackageCheck, Plus, RefreshCw, Ruler, Truck } from 'lucide-react';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
+import { Banknote, PackageCheck, Plus, Ruler, Truck } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
 
@@ -21,15 +22,10 @@ type ShippingViewTab = 'regular' | 'measured' | 'cod';
 
 export function ShippingFeeListView() {
   const queryClient = useQueryClient();
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const controls = useTableControls();
+  const isFetching = useIsFetching({ queryKey: shippingKeys.all }) > 0;
   const [guideOpen, setGuideOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ShippingViewTab>('regular');
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await queryClient.invalidateQueries({ queryKey: shippingKeys.all });
-    setIsRefreshing(false);
-  };
 
   return (
     <ListLayOut>
@@ -44,15 +40,16 @@ export function ShippingFeeListView() {
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <ShippingGuideButton onClick={() => setGuideOpen(true)} />
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
-              disabled={isRefreshing}
-              onClick={handleRefresh}
-            >
-              <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
+            <ResetRefreshButton
+              onReset={controls.resetAll}
+              isFetching={isFetching}
+              onRefresh={() =>
+                queryClient.invalidateQueries(
+                  { queryKey: shippingKeys.all },
+                  { throwOnError: true },
+                )
+              }
+            />
             {activeTab === 'measured' && (
               <Link href="/shipping-fees/new" className="w-full sm:w-auto">
                 <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
@@ -100,7 +97,7 @@ export function ShippingFeeListView() {
               description="Liquid, flammable, and big size products use postcode zones, carrier services, parcel type, and chargeable weight rates."
             />
             <div className="flex min-w-0 flex-col lg:flex-1 lg:min-h-0">
-              <ShippingFeeTable />
+              <ShippingFeeTable controls={controls} />
             </div>
           </TabsContent>
 

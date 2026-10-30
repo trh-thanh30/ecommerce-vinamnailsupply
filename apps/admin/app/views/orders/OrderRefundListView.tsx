@@ -4,6 +4,9 @@ import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { DesktopTableActions } from '@/app/components/data-table/DesktopTableActions';
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { orderKeys } from '@/app/features/orders/api/order.api';
+import { useQueryClient } from '@tanstack/react-query';
 import ListLayOut from '@/app/components/layout/list';
 import { RefundStatusBadge, RefundTypeBadge } from '@/app/features/orders/components/RefundBadges';
 import { OrderRefundStats } from '@/app/features/orders/components/OrderRefundStats';
@@ -20,19 +23,8 @@ import {
   type OrderRefund,
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Eye,
-  Plus,
-  RefreshCw,
-  Settings2,
-  X,
-  XCircle,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2, Clock, Eye, Plus, Settings2, X, XCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
@@ -47,6 +39,7 @@ const refundCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function OrderRefundListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -262,25 +255,28 @@ export function OrderRefundListView() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <ResetRefreshButton
+              onReset={resetAll}
+              isFetching={isFetching}
+              onRefresh={() =>
+                Promise.all([
+                  queryClient.invalidateQueries(
+                    { queryKey: orderKeys.refundLists() },
+                    { throwOnError: true },
+                  ),
+                  queryClient.invalidateQueries(
+                    { queryKey: orderKeys.refundStats() },
+                    { throwOnError: true },
+                  ),
+                ])
+              }
+            />
             <Link href="/order-refunds/create">
               <Button size="sm" className="h-9 w-full sm:w-auto">
                 <Plus className="mr-2 h-4 w-4" />
                 Create Refund
               </Button>
             </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              className={cn(
-                'h-9 w-full border-dashed font-semibold sm:w-auto',
-                isFetching && 'bg-accent',
-              )}
-              disabled={isFetching}
-              onClick={() => resetAll()}
-            >
-              <RefreshCw className={cn('mr-2 h-4 w-4', isFetching && 'animate-spin')} />
-              Reset & Sync
-            </Button>
           </div>
         </div>
 

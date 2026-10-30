@@ -1,24 +1,19 @@
 'use client';
 
 import ListLayOut from '@/app/components/layout/list';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { useTableControls } from '@/app/hooks/use-table-controls';
 import { Button } from '@repo/ui/button';
-import { Plus, RefreshCw } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { CouponTable } from '../../features/coupons/components/CouponTable';
-import { useQueryClient } from '@tanstack/react-query';
+import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { couponKeys } from '../../features/coupons/api/coupon.api';
-import { useState } from 'react';
-import { cn } from '@repo/ui/lib/utils';
 
 export function CouponListView() {
   const queryClient = useQueryClient();
-  const [isRefreshing, setIsRefreshing] = useState(false);
-
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    await queryClient.invalidateQueries({ queryKey: couponKeys.all });
-    setIsRefreshing(false);
-  };
+  const controls = useTableControls();
+  const isFetching = useIsFetching({ queryKey: couponKeys.lists() }) > 0;
 
   return (
     <ListLayOut>
@@ -31,19 +26,16 @@ export function CouponListView() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              size="sm"
-              className={cn(
-                'h-9 w-full border-dashed font-semibold transition-all hover:border-solid hover:bg-accent/50 sm:w-auto',
-                isRefreshing && 'bg-accent',
-              )}
-              disabled={isRefreshing}
-              onClick={handleRefresh}
-            >
-              <RefreshCw className={cn('h-4 w-4 mr-2', isRefreshing && 'animate-spin')} />
-              {isRefreshing ? 'Refreshing...' : 'Reset & Sync'}
-            </Button>
+            <ResetRefreshButton
+              onReset={controls.resetAll}
+              isFetching={isFetching}
+              onRefresh={() =>
+                queryClient.invalidateQueries(
+                  { queryKey: couponKeys.lists() },
+                  { throwOnError: true },
+                )
+              }
+            />
             <Link href="/coupons/new" className="w-full sm:w-auto">
               <Button
                 size="sm"
@@ -56,7 +48,7 @@ export function CouponListView() {
         </div>
 
         <div className="flex-1 min-h-0 overflow-auto flex flex-col">
-          <CouponTable />
+          <CouponTable controls={controls} />
         </div>
       </div>
     </ListLayOut>

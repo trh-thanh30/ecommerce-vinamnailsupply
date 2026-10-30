@@ -1,4 +1,7 @@
 'use client';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { inventoryKeys } from '@/app/features/inventory/api/inventory.api';
+import { useQueryClient } from '@tanstack/react-query';
 import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
 import { InventoryActionBadge } from '@/app/features/inventory/components/InventoryActionBadge';
@@ -11,10 +14,9 @@ import { useAllInventoryLogs } from '@/app/features/inventory/hooks/use-inventor
 import { useDebounce } from '@/app/hooks/use-debounce';
 import { useTableControls } from '@/app/hooks/use-table-controls';
 import { formatDate, STORE_TIME_ZONE } from '@repo/shared';
-import { Button } from '@repo/ui/button';
 import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
-import { Calendar, ChevronDown, RefreshCw } from 'lucide-react';
+import { Calendar, ChevronDown } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 const inventoryActionFilters = ['IMPORT', 'EXPORT', 'ADJUST', 'DAMAGE', 'RETURN'] as const;
@@ -34,14 +36,15 @@ function isInventoryActionFilter(value: string): value is InventoryAction {
 }
 
 export function InventoryLogsView() {
-  const { currentPage, pageSize, setCurrentPage, setPageSize } = useTableControls();
+  const queryClient = useQueryClient();
+  const { currentPage, pageSize, setCurrentPage, setPageSize, resetAll } = useTableControls();
 
   const [actionFilter, setActionFilter] = useState<InventoryAction | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>({});
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const { data, isLoading, isFetching, refetch } = useAllInventoryLogs({
+  const { data, isLoading, isFetching } = useAllInventoryLogs({
     page: currentPage,
     limit: pageSize,
     action: actionFilter === 'ALL' ? undefined : actionFilter,
@@ -253,15 +256,21 @@ export function InventoryLogsView() {
               Track stock imports, exports, adjustments, returns, and write-offs.
             </p>
           </div>
-          <Button
-            variant="outline"
-            className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
-            disabled={isFetching}
-            onClick={() => refetch()}
-          >
-            <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
-            {isFetching ? 'Refreshing...' : 'Refresh'}
-          </Button>
+          <ResetRefreshButton
+            onReset={() => {
+              resetAll();
+              setActionFilter('ALL');
+              setSearchQuery('');
+              setExpandedNotes({});
+            }}
+            isFetching={isFetching}
+            onRefresh={() =>
+              queryClient.invalidateQueries(
+                { queryKey: [...inventoryKeys.all, 'all-logs'] },
+                { throwOnError: true },
+              )
+            }
+          />
         </div>
 
         {/* Data Table Logs */}

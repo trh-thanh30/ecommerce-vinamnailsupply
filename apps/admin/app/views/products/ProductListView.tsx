@@ -1,4 +1,7 @@
 'use client';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { productKeys } from '@/app/features/products/api/product.api';
+import { useQueryClient } from '@tanstack/react-query';
 import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 
@@ -34,7 +37,6 @@ import {
   Edit,
   Package,
   Plus,
-  RefreshCw,
   Settings,
   Trash2,
   Upload,
@@ -79,6 +81,7 @@ function getAdminProductPrice(product: Product) {
 }
 
 export function ProductListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -130,7 +133,6 @@ export function ProductListView() {
     data,
     isLoading,
     isFetching: isFetchingProducts,
-    refetch: refetchProducts,
   } = useProducts({
     q: debouncedSearch || undefined,
     limit: pageSize,
@@ -146,7 +148,6 @@ export function ProductListView() {
     data: stats,
     isLoading: isStatsLoading,
     isFetching: isFetchingStats,
-    refetch: refetchStats,
   } = useGlobalProductStats();
 
   const isRefreshing = isFetchingProducts || isFetchingStats;
@@ -626,23 +627,13 @@ export function ProductListView() {
             <p className="text-muted-foreground">Manage your product catalog and inventory.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
-              disabled={isRefreshing}
-              onClick={() => {
-                refetchProducts();
-                refetchStats();
-              }}
-            >
-              <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
-            <Link href="/products/create">
-              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
-                <Plus className="h-4 w-4" /> Add Product
-              </Button>
-            </Link>
+            <ResetRefreshButton
+              onReset={resetAll}
+              isFetching={isRefreshing}
+              onRefresh={() =>
+                queryClient.invalidateQueries({ queryKey: productKeys.all }, { throwOnError: true })
+              }
+            />
             <Popover open={isOpenActionsPopover} onOpenChange={setIsOpenActionsPopover}>
               <PopoverTrigger asChild>
                 <Button
@@ -694,6 +685,11 @@ export function ProductListView() {
                 </div>
               </PopoverContent>
             </Popover>
+            <Link href="/products/create">
+              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
+                <Plus className="h-4 w-4" /> Add Product
+              </Button>
+            </Link>
           </div>
         </div>
 

@@ -5,6 +5,9 @@ import { DesktopTableActions } from '@/app/components/data-table/DesktopTableAct
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { reviewKeys } from '@/app/features/reviews/api/review.api';
+import { useQueryClient } from '@tanstack/react-query';
 import ListLayOut from '@/app/components/layout/list';
 import {
   useAdminReviews,
@@ -35,7 +38,6 @@ import {
   EyeOff,
   Maximize2,
   MessageSquareText,
-  RefreshCw,
   ShieldCheck,
   Star,
   Trash2,
@@ -77,6 +79,7 @@ function getReviewImageUrl(review: Review) {
 }
 
 export function ReviewListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -558,19 +561,16 @@ export function ReviewListView() {
               Moderate customer reviews and inspect product feedback.
             </p>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            className={cn(
-              'h-9 w-full border-dashed font-semibold transition-all sm:w-auto',
-              isFetching && 'bg-accent',
-            )}
-            disabled={isFetching}
-            onClick={() => resetAll()}
-          >
-            <RefreshCw className={cn('mr-2 h-4 w-4', isFetching && 'animate-spin')} />
-            Reset & Sync
-          </Button>
+          <ResetRefreshButton
+            onReset={resetAll}
+            isFetching={isFetching}
+            onRefresh={() =>
+              queryClient.invalidateQueries(
+                { queryKey: reviewKeys.lists() },
+                { throwOnError: true },
+              )
+            }
+          />
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">

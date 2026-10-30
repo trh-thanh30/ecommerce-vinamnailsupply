@@ -1,4 +1,7 @@
 'use client';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { inventoryKeys } from '@/app/features/inventory/api/inventory.api';
+import { useQueryClient } from '@tanstack/react-query';
 import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 
 import { InventoryActionBadge } from '@/app/features/inventory/components/InventoryActionBadge';
@@ -20,7 +23,6 @@ import { useTableControls } from '@/app/hooks/use-table-controls';
 import type { ApiError } from '@repo/shared';
 import { formatDate, STORE_TIME_ZONE, useDropdown, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
-import { Checkbox } from '@repo/ui/checkbox';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
@@ -39,10 +41,10 @@ import {
   Layers,
   Package,
   RefreshCcw,
-  RefreshCw as RefreshCwIcon,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { Switch } from 'radix-ui';
 import { useMemo, useState } from 'react';
 
 // ─── Stock Status Badge ───────────────────────────────────────────────────────
@@ -467,6 +469,7 @@ function InventoryActionMenu({ item }: { item: InventoryItem }) {
 // ─── Main View ────────────────────────────────────────────────────────────────
 
 export function InventoryStockView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -477,17 +480,13 @@ export function InventoryStockView() {
     setPageSize,
     setSearchQuery,
     handleSort,
+    resetAll,
   } = useTableControls();
 
   const [showLowStock, setShowLowStock] = useState(false);
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    refetch: refetchInventory,
-  } = useInventory({
+  const { data, isLoading, isFetching } = useInventory({
     q: debouncedSearch || undefined,
     page: currentPage,
     limit: pageSize,
@@ -500,7 +499,6 @@ export function InventoryStockView() {
     data: statsData,
     isLoading: isStatsLoading,
     isFetching: isFetchingStats,
-    refetch: refetchStats,
   } = useInventoryStats();
 
   const isRefreshing = isFetching || isFetchingStats;
@@ -824,29 +822,33 @@ export function InventoryStockView() {
             <p className="text-muted-foreground">Monitor and manage your product stock levels.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
-              disabled={isRefreshing}
-              onClick={() => {
-                refetchInventory();
-                refetchStats();
+            <ResetRefreshButton
+              onReset={() => {
+                resetAll();
+                setShowLowStock(false);
               }}
-            >
-              <RefreshCwIcon className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
+              isFetching={isRefreshing}
+              onRefresh={() =>
+                queryClient.invalidateQueries(
+                  { queryKey: inventoryKeys.all },
+                  { throwOnError: true },
+                )
+              }
+            />
             <div className="flex items-center gap-2 text-sm">
-              <Checkbox
+              <Switch.Root
                 id="low-stock-filter"
                 checked={showLowStock}
-                onCheckedChange={(checked: boolean) => {
+                onCheckedChange={(checked) => {
                   setShowLowStock(checked);
                   setCurrentPage(1);
                 }}
-              />
+                className="inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring/25 data-[state=checked]:bg-primary data-[state=unchecked]:bg-muted-foreground/25 motion-reduce:transition-none"
+              >
+                <Switch.Thumb className="pointer-events-none block h-4 w-4 rounded-full bg-background transition-[translate] duration-150 data-[state=checked]:translate-x-4.5 data-[state=unchecked]:translate-x-0.5 motion-reduce:transition-none" />
+              </Switch.Root>
               <Label htmlFor="low-stock-filter" className="cursor-pointer">
-                Low Stock Only
+                Low stock only
               </Label>
             </div>
           </div>

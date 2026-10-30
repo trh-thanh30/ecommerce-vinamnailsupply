@@ -1,4 +1,7 @@
 'use client';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { brandKeys } from '@/app/features/brands/api/brand.api';
+import { useQueryClient } from '@tanstack/react-query';
 import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 import { Badge } from '@/app/components/Badge';
 
@@ -21,7 +24,6 @@ import {
   Edit,
   Image as ImageIcon,
   Plus,
-  RefreshCw,
   Trash2,
   XCircle,
 } from 'lucide-react';
@@ -49,6 +51,7 @@ const brandCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function BrandListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -61,6 +64,7 @@ export function BrandListView() {
     setSearchQuery,
     setDateRange,
     handleSort,
+    resetAll,
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
@@ -81,7 +85,6 @@ export function BrandListView() {
     data,
     isLoading,
     isFetching: isFetchingBrands,
-    refetch: refetchBrands,
   } = useBrands({
     q: debouncedSearch || undefined,
     limit: pageSize,
@@ -98,12 +101,7 @@ export function BrandListView() {
   });
 
   const deleteBrand = useDeleteBrand();
-  const {
-    data: stats,
-    isLoading: isLoadingStats,
-    isFetching: isFetchingStats,
-    refetch: refetchStats,
-  } = useBrandStats();
+  const { data: stats, isLoading: isLoadingStats, isFetching: isFetchingStats } = useBrandStats();
 
   const isRefreshing = isFetchingBrands || isFetchingStats;
   const { error: toastError, success: toastSuccess } = useToast();
@@ -344,18 +342,13 @@ export function BrandListView() {
             <p className="text-muted-foreground">Manage your product brands.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
-              disabled={isRefreshing}
-              onClick={() => {
-                refetchBrands();
-                refetchStats();
-              }}
-            >
-              <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
+            <ResetRefreshButton
+              onReset={resetAll}
+              isFetching={isRefreshing}
+              onRefresh={() =>
+                queryClient.invalidateQueries({ queryKey: brandKeys.all }, { throwOnError: true })
+              }
+            />
             <Link href="/brands/create">
               <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
                 <Plus className="h-4 w-4" /> Add Brand

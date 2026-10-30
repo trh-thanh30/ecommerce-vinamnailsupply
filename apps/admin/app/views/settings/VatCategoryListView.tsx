@@ -1,4 +1,7 @@
 'use client';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { taxCategoryKeys } from '@/app/features/tax-categories/api/tax-category.api';
+import { useQueryClient } from '@tanstack/react-query';
 import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { Badge } from '@/app/components/Badge';
@@ -45,6 +48,7 @@ const vatUpdatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function VatCategoryListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -57,7 +61,7 @@ export function VatCategoryListView() {
     resetAll,
   } = useTableControls();
   const debouncedSearch = useDebounce(searchQuery, 300);
-  const { data = [], isLoading, isFetching, refetch } = useAdminTaxCategories();
+  const { data = [], isLoading, isFetching } = useAdminTaxCategories();
   const {
     data: audit,
     isLoading: isAuditLoading,
@@ -322,20 +326,16 @@ export function VatCategoryListView() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 sm:w-auto"
-              disabled={isFetching}
-              onClick={() => {
-                refetch();
-                refetchAudit();
-              }}
-            >
-              <RefreshCw
-                className={cn('h-4 w-4', (isFetching || isAuditFetching) && 'animate-spin')}
-              />
-              {isFetching || isAuditFetching ? 'Refreshing...' : 'Refresh'}
-            </Button>
+            <ResetRefreshButton
+              onReset={resetAll}
+              isFetching={isFetching || isAuditFetching}
+              onRefresh={() =>
+                queryClient.invalidateQueries(
+                  { queryKey: taxCategoryKeys.all },
+                  { throwOnError: true },
+                )
+              }
+            />
             <Link href="/vat/new" className="w-full sm:w-auto">
               <Button className="flex w-full items-center justify-center gap-2 sm:w-auto">
                 <Plus className="h-4 w-4" />
