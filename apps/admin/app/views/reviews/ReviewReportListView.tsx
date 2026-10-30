@@ -460,7 +460,7 @@ export function ReviewReportListView() {
               type="button"
               variant="ghost"
               size="sm"
-              className="h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+              className="h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-surface-subtle hover:text-primary"
               title="Open report detail"
             >
               <Maximize2 className="h-4 w-4" />

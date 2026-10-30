@@ -237,7 +237,7 @@ export function EditShippingAddressDialog({
                       key={address.id}
                       type="button"
                       className={`w-full rounded-md border p-3 text-left transition hover:border-primary/60 hover:bg-muted/40 ${
-                        isSelected ? 'border-primary bg-primary/5' : 'bg-background'
+                        isSelected ? 'border-primary bg-surface-subtle' : 'bg-background'
                       }`}
                       onClick={() => {
                         hasEditedAddressRef.current = true;

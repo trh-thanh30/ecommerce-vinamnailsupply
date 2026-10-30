@@ -125,7 +125,7 @@ function ShippingViewNote({
 }) {
   return (
     <div className="flex min-w-0 items-start gap-3 rounded-md border border-border bg-card px-4 py-3 text-card-foreground">
-      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-surface-subtle text-primary">
         {icon}
       </div>
       <div className="min-w-0">

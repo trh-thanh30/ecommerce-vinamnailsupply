@@ -161,7 +161,7 @@ export function DataTable<T>({
         {/* Progress Bar Loader */}
         <div
           className={cn(
-            'absolute top-0 left-0 right-0 h-0.5 bg-primary/20 overflow-hidden z-10 transition-opacity duration-300',
+            'absolute top-0 left-0 right-0 h-0.5 bg-muted overflow-hidden z-10 transition-opacity duration-300',
             isFetching ? 'opacity-100' : 'opacity-0',
           )}
         >

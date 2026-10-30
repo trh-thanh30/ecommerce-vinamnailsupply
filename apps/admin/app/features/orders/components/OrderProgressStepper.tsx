@@ -159,7 +159,7 @@ export function OrderProgressStepper({
                   className={cn(
                     'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-all duration-300',
                     isCompleted && 'bg-emerald-50 shadow-sm shadow-emerald-200',
-                    isActive && 'bg-slate-900/10 shadow-sm shadow-slate-300',
+                    isActive && 'bg-surface-subtle shadow-sm shadow-slate-300',
                   )}
                 >
                   <div
