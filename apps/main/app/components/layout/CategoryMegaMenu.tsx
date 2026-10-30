@@ -20,7 +20,7 @@ export const CategoryMegaMenu = ({
   onClose,
 }: CategoryMegaMenuProps) => {
   const pathname = usePathname();
-  if (!isOpen || !parentCategory || !parentCategory.children) return null;
+  if (!isOpen || !parentCategory || !parentCategory.children?.length) return null;
 
   const subCategories = parentCategory.children;
 

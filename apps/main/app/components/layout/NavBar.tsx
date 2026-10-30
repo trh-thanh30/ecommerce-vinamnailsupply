@@ -78,7 +78,7 @@ export default function NavBar({ isScrolled = false, initialStorefrontSetting }:
   const handleMouseEnter = (link: { label: string; category?: Category; hasMega?: boolean }) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     setActiveMenuLabel(link.label);
-    if (link.category) {
+    if (link.category && link.hasMega) {
       setActiveMegaCategory(link.category);
     } else {
       setActiveMegaCategory(null);
