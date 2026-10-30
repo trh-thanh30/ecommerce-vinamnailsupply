@@ -282,9 +282,14 @@ export function DataTable<T>({
 
       {/* Pagination Controls */}
       {totalPages > 0 && (
-        <div className="flex flex-col gap-4 border-t px-3 pt-4 sm:px-2">
-          <div className="flex flex-col gap-3 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-col gap-3 border-t px-3 pt-4 sm:px-2 xl:flex-row xl:items-center xl:justify-between xl:gap-4">
+          <div className="flex min-w-0 flex-col gap-2 text-sm text-muted-foreground sm:flex-row sm:items-center sm:gap-4">
+            <p className="text-xs sm:text-sm">
+              Showing {(currentPage - 1) * pageSize + 1} to{' '}
+              {Math.min(currentPage * pageSize, totalItems)} of {totalItems}
+            </p>
+
+            <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
               <span>Rows per page:</span>
               <Select
                 value={pageSize.toString()}
@@ -302,15 +307,10 @@ export function DataTable<T>({
                 </SelectContent>
               </Select>
             </div>
-
-            <p className="text-xs sm:text-sm">
-              Showing {(currentPage - 1) * pageSize + 1} to{' '}
-              {Math.min(currentPage * pageSize, totalItems)} of {totalItems}
-            </p>
           </div>
 
-          <Pagination className="mx-0 w-full justify-center sm:w-auto sm:justify-end">
-            <PaginationContent className="justify-center">
+          <Pagination className="mx-0 min-w-0 max-w-full justify-start overflow-x-auto pb-1 xl:w-auto xl:justify-end">
+            <PaginationContent className="w-full justify-between sm:w-auto sm:min-w-max sm:justify-start">
               <PaginationItem>
                 <PaginationPrevious
                   size={'sm'}
@@ -347,7 +347,7 @@ export function DataTable<T>({
 
               <PaginationItem className="sm:hidden">
                 <span className="whitespace-nowrap px-3 text-sm font-medium text-muted-foreground">
-                  Page {currentPage} / {totalPages}
+                  {currentPage} / {totalPages}
                 </span>
               </PaginationItem>
 
