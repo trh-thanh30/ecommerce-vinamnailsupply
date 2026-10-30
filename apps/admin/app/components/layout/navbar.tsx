@@ -2,15 +2,13 @@
 
 import NavHeader from '@/app/components/ui/nav-header';
 import { useCatalogSearch } from '@/app/features/catalog/hooks/use-catalog-search';
-import { Button } from '@repo/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@repo/ui/dialog';
 import { Input } from '@repo/ui/input';
-import { useAtom } from 'jotai';
-import { Loader2, Menu, Search, X } from 'lucide-react';
+import { Loader2, Search } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { isSidebarMobileOpenAtom } from '../../store/sidebar';
+import { MobileSidebar } from './mobile-sidebar';
 
 const routeTitleMap: Record<string, string> = {
   '/': 'Overview',
@@ -41,7 +39,6 @@ function getPageTitle(pathname: string) {
 
 export function Navbar() {
   const pathname = usePathname();
-  const [isSidebarMobileOpen, setIsSidebarMobileOpen] = useAtom(isSidebarMobileOpenAtom);
   const [searchValue, setSearchValue] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [debouncedSearchValue, setDebouncedSearchValue] = useState('');
@@ -73,16 +70,7 @@ export function Navbar() {
   return (
     <header className="sticky top-0 z-20 flex h-16 w-full shrink-0 items-center justify-between border-b bg-background px-4 transform-[translateZ(0)] backdrop-blur transition-all md:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-3 md:gap-4">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="shrink-0 lg:hidden"
-          onClick={() => setIsSidebarMobileOpen(!isSidebarMobileOpen)}
-          aria-label={isSidebarMobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-        >
-          {isSidebarMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </Button>
+        <MobileSidebar />
 
         <div className="min-w-0 md:hidden">
           <p className="truncate text-sm font-semibold text-foreground">{pageTitle}</p>
