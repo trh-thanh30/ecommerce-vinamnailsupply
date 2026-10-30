@@ -53,8 +53,8 @@ export default function ToggleCard({
         disabled
           ? 'cursor-not-allowed border-zinc-200 bg-zinc-50/70'
           : isSelected
-            ? 'border-primary-500 bg-white shadow-sm shadow-primary-500/10'
-            : 'bg-white border-zinc-100 text-zinc-600 hover:border-primary-500',
+            ? 'border-primary-500 bg-white shadow-sm shadow-primary-50'
+            : 'border-primary-100 bg-white text-zinc-600 hover:border-primary-500',
       )}
     >
       <div className="p-5 flex items-start gap-4">
