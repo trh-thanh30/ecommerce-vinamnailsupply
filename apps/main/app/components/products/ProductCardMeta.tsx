@@ -6,12 +6,19 @@ export default function ProductCardMeta({
   viewCount,
   soldCount,
   compact = false,
+  showViews = true,
+  showSold = true,
 }: {
   viewCount: number;
   soldCount: number;
   compact?: boolean;
+  showViews?: boolean;
+  showSold?: boolean;
 }) {
-  const hasMeta = viewCount > 0 || soldCount > 0;
+  if (!showViews && !showSold) return null;
+  const hasViews = showViews && viewCount > 0;
+  const hasSold = showSold && soldCount > 0;
+  const hasMeta = hasViews || hasSold;
 
   return (
     <div
@@ -22,7 +29,7 @@ export default function ProductCardMeta({
         compact ? 'text-[10px]' : 'text-[11px]',
       )}
     >
-      {viewCount > 0 && (
+      {hasViews && (
         <span className="inline-flex items-center gap-1 font-medium tabular-nums transition-colors duration-300 group-hover:text-primary-400">
           <Eye
             size={compact ? 10 : 11}
@@ -31,9 +38,9 @@ export default function ProductCardMeta({
           {formatCompactCount(viewCount)}
         </span>
       )}
-      {soldCount > 0 && (
+      {hasSold && (
         <>
-          {viewCount > 0 && (
+          {hasViews && (
             <span className="h-1 w-1 rounded-full bg-zinc-200 transition-colors duration-300 group-hover:bg-primary-400" />
           )}
           <span className="inline-flex items-center gap-1.5 font-medium tabular-nums transition-colors duration-300 group-hover:text-primary-400">

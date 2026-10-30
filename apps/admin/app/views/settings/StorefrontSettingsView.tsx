@@ -17,6 +17,8 @@ export function StorefrontSettingsView() {
   const handleSubmit = async (data: StorefrontGeneralSettingFormValues) => {
     try {
       const generalSettings = {
+        show_product_views: data.show_product_views,
+        show_products_sold: data.show_products_sold,
         header_category_ids: data.header_category_ids,
         hero_banners: data.hero_banners,
         campaign_banners: data.campaign_banners,
@@ -37,7 +39,7 @@ export function StorefrontSettingsView() {
     <div className="mx-auto max-w-8xl space-y-6">
       <SettingsPageHeader
         title="Storefront Setting"
-        description="Configure storefront navigation and footer content."
+        description="Configure storefront navigation, product cards, and footer content."
         guide="storefront"
       />
 

@@ -15,6 +15,8 @@ import {
 import type { UpdateStorefrontSettingDto } from '../dto/storefront-setting.dto';
 
 export type StorefrontSettingPayload = {
+  show_product_views?: boolean;
+  show_products_sold?: boolean;
   home_best_sellers_limit?: number;
   home_latest_products_limit?: number;
   home_most_viewed_limit?: number;
@@ -29,6 +31,12 @@ export function normalizeStorefrontPayload(
   dto: UpdateStorefrontSettingDto,
 ): StorefrontSettingPayload {
   const payload: StorefrontSettingPayload = {};
+  if (dto.show_product_views !== undefined) {
+    payload.show_product_views = dto.show_product_views;
+  }
+  if (dto.show_products_sold !== undefined) {
+    payload.show_products_sold = dto.show_products_sold;
+  }
 
   if (dto.home_best_sellers_limit !== undefined) {
     payload.home_best_sellers_limit = dto.home_best_sellers_limit;

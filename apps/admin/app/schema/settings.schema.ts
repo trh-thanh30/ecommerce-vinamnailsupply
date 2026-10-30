@@ -113,6 +113,8 @@ const socialLinkSchema = z.object({
 });
 
 export const storefrontSettingSchema = z.object({
+  show_product_views: z.boolean(),
+  show_products_sold: z.boolean(),
   homepage_product_sections: z
     .array(
       z

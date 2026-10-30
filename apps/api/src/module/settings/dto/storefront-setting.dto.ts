@@ -175,6 +175,22 @@ class StorefrontMiniBannerDto {
 }
 
 export class UpdateStorefrontSettingDto {
+  @ApiPropertyOptional({
+    description: 'Show product view counts throughout the storefront',
+    default: true,
+  })
+  @ValidateIf((_object: unknown, value: unknown) => value !== undefined)
+  @IsBoolean()
+  show_product_views?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Show product sold counts throughout the storefront',
+    default: true,
+  })
+  @ValidateIf((_object: unknown, value: unknown) => value !== undefined)
+  @IsBoolean()
+  show_products_sold?: boolean;
+
   @ApiPropertyOptional({ minimum: 1, maximum: 60 })
   @IsInt()
   @Min(1)
