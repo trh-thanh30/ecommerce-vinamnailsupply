@@ -6,6 +6,7 @@ import { stripeConfig } from 'app/config';
 import { PAYMENT_LINK_REGENERATE_COOLDOWN_MS } from '@repo/shared/core';
 import Stripe from 'stripe';
 import { OrderAdminRepository } from '../repositories/order-admin.repository';
+import { AdminOrderCheckoutSessionService } from '../services/admin-order-checkout-session.service';
 
 type PaymentLinkOrder = NonNullable<
   Awaited<ReturnType<OrderAdminRepository['findForPaymentLink']>>
@@ -21,6 +22,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
   constructor(
     private readonly orderAdminRepository: OrderAdminRepository,
     private readonly stripe: Stripe,
+    private readonly checkoutSessionService: AdminOrderCheckoutSessionService,
     @Inject(stripeConfig.KEY)
     private readonly configStripe: ConfigType<typeof stripeConfig>,
   ) {}
@@ -78,7 +80,7 @@ export class CreateAdminOrderPaymentLinkUseCase {
     const expiresAtUnix =
       Math.floor(now.getTime() / 1000) + CHECKOUT_SESSION_TTL_SECONDS;
 
-    await this.expirePreviousCheckoutSession(
+    await this.checkoutSessionService.expireIfOpen(
       this.resolvePreviousCheckoutSessionId(latestPayment),
     );
 
@@ -196,30 +198,6 @@ export class CreateAdminOrderPaymentLinkUseCase {
     return url.replace(/\/+$/, '');
   }
 
-  private async expirePreviousCheckoutSession(
-    checkoutSessionId: string | null | undefined,
-  ) {
-    if (!checkoutSessionId) {
-      return;
-    }
-
-    const session = await this.retrieveCheckoutSession(checkoutSessionId);
-
-    if (!session || session.status !== 'open') {
-      return;
-    }
-
-    try {
-      await this.stripe.checkout.sessions.expire(checkoutSessionId);
-    } catch (error) {
-      if (this.canIgnoreCheckoutSessionExpireError(error)) {
-        return;
-      }
-
-      throw error;
-    }
-  }
-
   private resolvePreviousCheckoutSessionId(payment: PaymentLinkPayment) {
     if (payment.checkout_session_id) return payment.checkout_session_id;
 
@@ -239,29 +217,6 @@ export class CreateAdminOrderPaymentLinkUseCase {
     }
 
     return null;
-  }
-
-  private async retrieveCheckoutSession(checkoutSessionId: string) {
-    try {
-      return await this.stripe.checkout.sessions.retrieve(checkoutSessionId);
-    } catch (error) {
-      if (this.canIgnoreCheckoutSessionExpireError(error)) {
-        return null;
-      }
-
-      throw error;
-    }
-  }
-
-  private canIgnoreCheckoutSessionExpireError(error: unknown) {
-    const message = error instanceof Error ? error.message.toLowerCase() : '';
-
-    return (
-      message.includes('already expired') ||
-      message.includes('has a status of `expired`') ||
-      message.includes('has a status of expired') ||
-      message.includes('no such checkout.session')
-    );
   }
 
   private buildLineItems(

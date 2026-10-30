@@ -396,7 +396,7 @@ export class OrderAdminRepository {
 
   findForPaymentLink(orderCode: string, client: DbClient = this.prisma) {
     return client.order.findFirst({
-      where: { order_code: orderCode, source: order_source.ADMIN },
+      where: { order_code: orderCode },
       include: {
         items: { orderBy: { position: 'asc' } },
         payments: {

@@ -3,6 +3,7 @@ import { order_status, payment_method, payment_status } from '@prisma/client';
 jest.mock('stripe', () => jest.fn(), { virtual: true });
 
 import { CreateAdminOrderPaymentLinkUseCase } from '../use-cases/create-admin-order-payment-link.use-case';
+import { AdminOrderCheckoutSessionService } from '../services/admin-order-checkout-session.service';
 
 function makeOrder(overrides: Record<string, unknown> = {}) {
   return {
@@ -63,6 +64,7 @@ function makeUseCase(order = makeOrder()) {
     useCase: new CreateAdminOrderPaymentLinkUseCase(
       orderRepository as any,
       stripe as any,
+      new AdminOrderCheckoutSessionService(stripe as any),
       { frontendUrl: 'https://shop.example.com' } as any,
     ),
     orderRepository,
