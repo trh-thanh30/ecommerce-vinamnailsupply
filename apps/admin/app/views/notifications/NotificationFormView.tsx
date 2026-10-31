@@ -1,5 +1,7 @@
 'use client';
 
+import { DiscardButton } from '@/app/components/ui/discard-button';
+
 import { useCreateAdminNotification } from '@/app/features/notifications/hooks/use-notifications';
 import { useNotificationMetadataFields } from '@/app/features/notifications/hooks/use-notification-metadata-fields';
 import {
@@ -112,9 +114,14 @@ export function NotificationFormView() {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="outline" type="button" onClick={() => router.push('/notifications')}>
-            Cancel
-          </Button>
+          <DiscardButton
+            isDirty={form.formState.isDirty || metadataFields.isDirty}
+            onDiscard={() => {
+              form.reset();
+              metadataFields.reset();
+            }}
+            disabled={createNotification.isPending}
+          />
           <Button type="submit" disabled={createNotification.isPending}>
             {createNotification.isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -1,5 +1,7 @@
 'use client';
 
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+
 import { BrandSelect } from '@/app/features/brands/components/BrandSelect';
 import { CreateBrandModal } from '@/app/features/brands/components/CreateBrandModal';
 import { CategorySelect } from '@/app/features/categories/components/CategorySelect';
@@ -138,16 +140,32 @@ export function ProductFormView({
     return tags.filter(Boolean);
   }, [initialData?.tags]);
 
+  const initialVariantPricing = useMemo(
+    () => getRepresentativeVariantPricing(initialData?.variants ?? []),
+    [initialData?.variants],
+  );
+
   const defaultFormValues = useMemo<ProductFormValues>(
     () => ({
       ...initialData,
       name: initialData?.name || '',
+      sku: initialData?.sku ?? '',
+      barcode: initialData?.barcode ?? '',
+      description: initialData?.description ?? '',
+      short_desc: initialData?.short_desc ?? '',
       images: initialData?.images || [],
       category_id: initialData?.category_id || '',
       tax_category_id: initialData?.tax_category_id || '',
       brand_id: initialData?.brand_id || '',
-      base_price: initialData?.base_price ?? (undefined as unknown as number),
-      wholesale_price: initialData?.wholesale_price,
+      base_price:
+        initialVariantPricing?.price ?? initialData?.base_price ?? (undefined as unknown as number),
+      sale_price: initialVariantPricing ? undefined : initialData?.sale_price,
+      wholesale_price: initialVariantPricing
+        ? initialVariantPricing.wholesale_price
+        : initialData?.wholesale_price,
+      cost_price: initialVariantPricing
+        ? initialVariantPricing.cost_price
+        : initialData?.cost_price,
       weight: initialData?.weight,
       is_physical: initialData?.is_physical ?? true,
       length: initialData?.length,
@@ -166,7 +184,7 @@ export function ProductFormView({
       tag_items: initialTags.length > 0 ? initialTags.map((v) => ({ value: v })) : [{ value: '' }],
       variants: initialData?.variants || [],
     }),
-    [initialData, initialTags],
+    [initialData, initialTags, initialVariantPricing],
   );
 
   const form = useForm<ProductFormValues>({
@@ -405,6 +423,11 @@ export function ProductFormView({
     setIsQuickActionOpen(false);
   };
 
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty || JSON.stringify(previewImages) !== JSON.stringify(initImages),
+    handleDiscard,
+  );
+
   const handleQuickSubmit = () => {
     setIsQuickActionOpen(false);
     void form.handleSubmit(onSubmit, handleInvalidSubmit)();
@@ -436,7 +459,13 @@ export function ProductFormView({
     form.watch('cost_price') !== undefined;
   const actionButtons = (
     <>
-      <Button variant="outline" type="button" className="w-full sm:w-auto" onClick={handleDiscard}>
+      <Button
+        variant="outline"
+        type="button"
+        className="w-full sm:w-auto"
+        onClick={requestDiscard}
+        disabled={!canDiscard || isSubmitting}
+      >
         Discard
       </Button>
 
@@ -461,6 +490,7 @@ export function ProductFormView({
 
   return (
     <>
+      {confirmationDialog}
       <form
         id={formId}
         onSubmit={form.handleSubmit(onSubmit, handleInvalidSubmit)}
@@ -1368,7 +1398,8 @@ export function ProductFormView({
                   type="button"
                   variant="ghost"
                   className="w-full justify-start"
-                  onClick={handleDiscard}
+                  onClick={requestDiscard}
+                  disabled={!canDiscard || isSubmitting}
                 >
                   <RotateCcw className="h-4 w-4" />
                   Discard

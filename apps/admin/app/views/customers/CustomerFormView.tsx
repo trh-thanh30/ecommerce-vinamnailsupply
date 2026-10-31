@@ -1,5 +1,7 @@
 'use client';
 
+import { DiscardButton } from '@/app/components/ui/discard-button';
+
 import {
   useChangeCustomerPassword,
   useCreateCustomer,
@@ -214,6 +216,16 @@ export function CustomerFormView({
   const isCreateSubmitting = createCustomer.isPending || uploadAvatar.isPending;
   const isInfoSubmitting = updateCustomerInfo.isPending || uploadAvatar.isPending;
   const isPasswordSubmitting = changeCustomerPassword.isPending;
+  const handleDiscard = () => {
+    if (isCreateMode) {
+      createForm.reset();
+      setCreateAvatarFile(null);
+    } else {
+      infoForm.reset();
+      passwordForm.reset();
+      setEditAvatarFile(null);
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-10">
@@ -234,15 +246,18 @@ export function CustomerFormView({
             {isCreateMode ? 'Add Customer' : 'Edit Customer'}
           </h2>
         </div>
-
-        <Button
-          variant="outline"
-          type="button"
-          className="w-full sm:w-auto"
-          onClick={() => router.push('/customers')}
-        >
-          {isCreateMode ? 'Cancel' : 'Back to Customers'}
-        </Button>
+        {!isCreateMode && (
+          <DiscardButton
+            isDirty={
+              infoForm.formState.isDirty ||
+              passwordForm.formState.isDirty ||
+              editAvatarFile !== null
+            }
+            onDiscard={handleDiscard}
+            disabled={isInfoSubmitting || isPasswordSubmitting}
+            className="w-full sm:w-auto"
+          />
+        )}
       </div>
 
       {isCreateMode ? (
@@ -264,14 +279,15 @@ export function CustomerFormView({
           </Card>
 
           <div className="flex flex-col sm:flex-row justify-end gap-2">
-            <Button
+            <DiscardButton
+              isDirty={createForm.formState.isDirty || createAvatarFile !== null}
               variant="outline"
-              type="button"
               className="flex-1 sm:flex-none"
-              onClick={() => router.push('/customers')}
+              onDiscard={handleDiscard}
+              disabled={isCreateSubmitting}
             >
               Discard
-            </Button>
+            </DiscardButton>
             <Button type="submit" className="flex-1 sm:flex-none" disabled={isCreateSubmitting}>
               {isCreateSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Save Customer

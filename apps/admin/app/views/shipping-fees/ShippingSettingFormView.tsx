@@ -1,5 +1,7 @@
 'use client';
 
+import { DiscardButton } from '@/app/components/ui/discard-button';
+
 import {
   useCreateShippingSetting,
   useShippingSettings,
@@ -24,7 +26,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, ReactNode, useEffect, useState } from 'react';
+import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react';
 
 const checkboxClass =
   'h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50';
@@ -49,21 +51,36 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
   const [liquidUnits, setLiquidUnits] = useState(4);
   const [isDefault, setIsDefault] = useState(false);
   const isPending = createSetting.isPending || updateSetting.isPending;
+  const isDirty =
+    name !== (setting?.name ?? '') ||
+    enabled !== (setting?.free_shipping_enabled ?? true) ||
+    threshold !== Number(setting?.free_shipping_min_order_value ?? 150) ||
+    regularEnabled !== (setting?.regular_shipping_enabled ?? true) ||
+    regularFee !== Number(setting?.regular_shipping_fee ?? 8) ||
+    regularThreshold !== Number(setting?.regular_free_shipping_min_order_value ?? 150) ||
+    combineRegularFeeWithMeasured !== (setting?.combine_regular_fee_with_measured ?? false) ||
+    liquidEnabled !== (setting?.liquid_shipping_enabled ?? true) ||
+    liquidFee !== Number(setting?.liquid_shipping_fee_per_package ?? 8) ||
+    liquidUnits !== Number(setting?.liquid_units_per_package ?? 4) ||
+    isDefault !== (setting?.is_default ?? false);
+
+  const handleDiscard = useCallback(() => {
+    setName(setting?.name ?? '');
+    setEnabled(setting?.free_shipping_enabled ?? true);
+    setThreshold(Number(setting?.free_shipping_min_order_value ?? 150));
+    setRegularEnabled(setting?.regular_shipping_enabled ?? true);
+    setRegularFee(Number(setting?.regular_shipping_fee ?? 8));
+    setRegularThreshold(Number(setting?.regular_free_shipping_min_order_value ?? 150));
+    setCombineRegularFeeWithMeasured(setting?.combine_regular_fee_with_measured ?? false);
+    setLiquidEnabled(setting?.liquid_shipping_enabled ?? true);
+    setLiquidFee(Number(setting?.liquid_shipping_fee_per_package ?? 8));
+    setLiquidUnits(Number(setting?.liquid_units_per_package ?? 4));
+    setIsDefault(setting?.is_default ?? false);
+  }, [setting]);
 
   useEffect(() => {
-    if (!setting) return;
-    setName(setting.name);
-    setEnabled(setting.free_shipping_enabled);
-    setThreshold(Number(setting.free_shipping_min_order_value));
-    setRegularEnabled(setting.regular_shipping_enabled);
-    setRegularFee(Number(setting.regular_shipping_fee));
-    setRegularThreshold(Number(setting.regular_free_shipping_min_order_value));
-    setCombineRegularFeeWithMeasured(setting.combine_regular_fee_with_measured);
-    setLiquidEnabled(setting.liquid_shipping_enabled);
-    setLiquidFee(Number(setting.liquid_shipping_fee_per_package));
-    setLiquidUnits(Number(setting.liquid_units_per_package));
-    setIsDefault(setting.is_default);
-  }, [setting]);
+    handleDiscard();
+  }, [handleDiscard]);
 
   const isInvalid =
     name.trim().length === 0 ||
@@ -346,9 +363,7 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
                 )}
                 {isEditing ? 'Save Changes' : 'Create Setting'}
               </Button>
-              <Button type="button" variant="outline" asChild disabled={isPending}>
-                <Link href="/shipping-fees">Cancel</Link>
-              </Button>
+              <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isPending} />
             </div>
           </div>
         </aside>

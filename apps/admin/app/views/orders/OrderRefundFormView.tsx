@@ -1,5 +1,7 @@
 'use client';
 
+import { DiscardButton } from '@/app/components/ui/discard-button';
+
 import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
 import {
   PaymentMethodBadge,
@@ -109,6 +111,24 @@ export function OrderRefundFormView() {
       ) / 100
     : 0;
   const isSubmitting = fullRefund.isPending || partialRefund.isPending;
+  const handleDiscard = () => {
+    const initialOrderCode = orderCodeParam.trim().replace(/^#/, '');
+    setOrderCodeInput(initialOrderCode);
+    setOrderCode(initialOrderCode);
+    setMode('PARTIAL');
+    setReason('Out of stock');
+    setNotifyCustomer(true);
+    setSelectedRefundItems({});
+    setReturnFullRefundToInventory(false);
+    setIsConfirmOpen(false);
+  };
+  const isDirty =
+    orderCodeInput !== orderCodeParam.trim().replace(/^#/, '') ||
+    mode !== 'PARTIAL' ||
+    reason !== 'Out of stock' ||
+    !notifyCustomer ||
+    Object.keys(selectedRefundItems).length > 0 ||
+    returnFullRefundToInventory;
 
   const handleLoadOrder = () => {
     const nextOrderCode = orderCodeInput.trim().replace(/^#/, '');
@@ -469,9 +489,7 @@ export function OrderRefundFormView() {
           ) : null}
 
           <div className="flex justify-end gap-3">
-            <Link href="/order-refunds">
-              <Button variant="outline">Cancel</Button>
-            </Link>
+            <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isSubmitting} />
             <Button onClick={handleOpenConfirm} disabled={isSubmitting}>
               {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               Create Refund

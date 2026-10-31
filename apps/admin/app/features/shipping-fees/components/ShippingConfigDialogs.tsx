@@ -1,5 +1,7 @@
 'use client';
 
+import { DiscardButton } from '@/app/components/ui/discard-button';
+
 import { useUkAreas } from '@/app/features/common/hooks/use-uk-areas';
 import {
   PARCEL_TYPES,
@@ -156,6 +158,7 @@ export function ShippingConfigTabs({
   services,
   onRateSaved,
   onCancel,
+  discardOnCancel = false,
   formIdPrefix = 'shipping-config',
   onActionContextChange,
 }: {
@@ -164,6 +167,7 @@ export function ShippingConfigTabs({
   services: ShippingService[];
   onRateSaved: () => void;
   onCancel: () => void;
+  discardOnCancel?: boolean;
   formIdPrefix?: string;
   onActionContextChange?: (context: ShippingConfigActionContext) => void;
 }) {
@@ -248,6 +252,7 @@ export function ShippingConfigTabs({
       </TabsList>
       <TabsContent value="rate" className="mt-5">
         <RateForm
+          discardOnCancel={discardOnCancel}
           formId={`${formIdPrefix}-rate-form`}
           zones={zones}
           services={services}
@@ -266,6 +271,7 @@ export function ShippingConfigTabs({
           />
         )}
         <ZoneForm
+          discardOnCancel={discardOnCancel}
           formId={`${formIdPrefix}-zone-form`}
           zone={editingZone}
           onSaved={() => setEditingZone(null)}
@@ -291,6 +297,7 @@ export function ShippingConfigTabs({
           />
         )}
         <CarrierForm
+          discardOnCancel={discardOnCancel}
           formId={`${formIdPrefix}-carrier-form`}
           carrier={editingCarrier}
           onSaved={() => setEditingCarrier(null)}
@@ -316,6 +323,7 @@ export function ShippingConfigTabs({
           />
         )}
         <ServiceForm
+          discardOnCancel={discardOnCancel}
           formId={`${formIdPrefix}-service-form`}
           service={editingService}
           carriers={carriers}
@@ -364,11 +372,13 @@ function ZoneForm({
   zone,
   onSaved,
   onCancel,
+  discardOnCancel = false,
 }: {
   formId?: string;
   zone?: ShippingZone | null;
   onSaved: () => void;
   onCancel: () => void;
+  discardOnCancel?: boolean;
 }) {
   const toast = useToast();
   const createZone = useCreateShippingZone();
@@ -537,6 +547,12 @@ function ZoneForm({
         Active
       </label>
       <FormFooter
+        onDiscard={() => {
+          form.reset();
+          setPostcodeQuery('');
+        }}
+        discardOnCancel={discardOnCancel}
+        isDirty={form.formState.isDirty}
         onCancel={onCancel}
         isPending={isPending}
         submitLabel={zone ? 'Update zone' : 'Create zone'}
@@ -550,11 +566,13 @@ function CarrierForm({
   carrier,
   onSaved,
   onCancel,
+  discardOnCancel = false,
 }: {
   formId?: string;
   carrier?: ShippingCarrier | null;
   onSaved: () => void;
   onCancel: () => void;
+  discardOnCancel?: boolean;
 }) {
   const toast = useToast();
   const createCarrier = useCreateShippingCarrier();
@@ -615,6 +633,9 @@ function CarrierForm({
         Active
       </label>
       <FormFooter
+        onDiscard={() => form.reset()}
+        discardOnCancel={discardOnCancel}
+        isDirty={form.formState.isDirty}
         onCancel={onCancel}
         isPending={isPending}
         submitLabel={carrier ? 'Update carrier' : 'Create carrier'}
@@ -629,12 +650,14 @@ function ServiceForm({
   carriers,
   onSaved,
   onCancel,
+  discardOnCancel = false,
 }: {
   formId?: string;
   service?: ShippingService | null;
   carriers: ShippingCarrier[];
   onSaved: () => void;
   onCancel: () => void;
+  discardOnCancel?: boolean;
 }) {
   const toast = useToast();
   const createService = useCreateShippingService();
@@ -768,6 +791,9 @@ function ServiceForm({
         </label>
       </div>
       <FormFooter
+        onDiscard={() => form.reset()}
+        discardOnCancel={discardOnCancel}
+        isDirty={form.formState.isDirty}
         onCancel={onCancel}
         isPending={isPending}
         submitLabel={service ? 'Update service' : 'Create service'}
@@ -783,6 +809,7 @@ export function RateForm({
   services,
   onSaved,
   onCancel,
+  discardOnCancel = false,
 }: {
   formId?: string;
   rate?: ShippingRate;
@@ -790,6 +817,7 @@ export function RateForm({
   services: ShippingService[];
   onSaved: () => void;
   onCancel: () => void;
+  discardOnCancel?: boolean;
 }) {
   const toast = useToast();
   const createRate = useCreateShippingRate();
@@ -921,6 +949,9 @@ export function RateForm({
         Active
       </label>
       <FormFooter
+        onDiscard={() => form.reset()}
+        discardOnCancel={discardOnCancel}
+        isDirty={form.formState.isDirty}
         onCancel={onCancel}
         isPending={isPending}
         submitLabel={rate ? 'Update rate' : 'Create rate'}
@@ -1345,18 +1376,33 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 
 function FormFooter({
   onCancel,
+  onDiscard,
+  discardOnCancel,
+  isDirty,
   isPending,
   submitLabel,
 }: {
   onCancel: () => void;
+  onDiscard: () => void;
+  discardOnCancel: boolean;
+  isDirty: boolean;
   isPending: boolean;
   submitLabel: string;
 }) {
   return (
     <DialogFooter className="gap-2 pt-2 sm:space-x-0">
-      <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onCancel}>
-        Cancel
-      </Button>
+      {discardOnCancel ? (
+        <DiscardButton
+          isDirty={isDirty}
+          onDiscard={onDiscard}
+          disabled={isPending}
+          className="w-full sm:w-auto"
+        />
+      ) : (
+        <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={onCancel}>
+          Cancel
+        </Button>
+      )}
       <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
         {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
         {submitLabel}

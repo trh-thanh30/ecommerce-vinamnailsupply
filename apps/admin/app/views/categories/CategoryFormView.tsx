@@ -1,5 +1,7 @@
 'use client';
 
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
 import { CreateCategoryModal } from '@/app/features/categories/components/CreateCategoryModal';
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
@@ -185,6 +187,11 @@ export function CategoryFormView({
     setIsQuickActionOpen(false);
   };
 
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty || imageFile !== null,
+    handleDiscard,
+  );
+
   const handleQuickSubmit = () => {
     setIsQuickActionOpen(false);
     void form.handleSubmit(onSubmit)();
@@ -192,6 +199,7 @@ export function CategoryFormView({
 
   return (
     <>
+      {confirmationDialog}
       <form
         onSubmit={form.handleSubmit(onSubmit)}
         className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6"
@@ -216,9 +224,9 @@ export function CategoryFormView({
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               variant="outline"
-              className="w-full cursor-pointer sm:w-auto"
               type="button"
-              onClick={() => router.push('/categories')}
+              onClick={requestDiscard}
+              disabled={!canDiscard || isSubmitting}
             >
               Discard
             </Button>
@@ -412,7 +420,8 @@ export function CategoryFormView({
                 type="button"
                 variant="ghost"
                 className="w-full justify-start"
-                onClick={handleDiscard}
+                onClick={requestDiscard}
+                disabled={!canDiscard || isSubmitting}
               >
                 <RotateCcw className="h-4 w-4" />
                 Discard

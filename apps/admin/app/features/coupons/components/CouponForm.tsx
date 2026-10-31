@@ -1,5 +1,7 @@
 'use client';
 
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
 import { ProductMultiSelect } from '@/app/features/products/components/ProductMultiSelect';
 import { useCreateCoupon, useUpdateCoupon } from '@/app/features/coupons/hooks/use-coupons';
@@ -129,9 +131,14 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
   };
 
   const handleDiscard = () => {
+    form.reset();
     setIsQuickActionOpen(false);
-    router.push('/coupons');
   };
+
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty,
+    handleDiscard,
+  );
 
   const handleQuickSubmit = () => {
     setIsQuickActionOpen(false);
@@ -143,6 +150,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
       onSubmit={form.handleSubmit(onSubmit)}
       className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-10"
     >
+      {confirmationDialog}
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
@@ -160,12 +168,12 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
             {mode === 'create' ? 'Add Coupon' : 'Edit Coupon'}
           </h2>
         </div>
-        <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
           <Button
             variant="outline"
-            className="cursor-pointer sm:w-auto"
             type="button"
-            onClick={() => router.push('/coupons')}
+            onClick={requestDiscard}
+            disabled={!canDiscard || isSubmitting}
           >
             Discard
           </Button>
@@ -636,7 +644,8 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                 type="button"
                 variant="ghost"
                 className="w-full justify-start"
-                onClick={handleDiscard}
+                onClick={requestDiscard}
+                disabled={!canDiscard || isSubmitting}
               >
                 <RotateCcw className="h-4 w-4" />
                 Discard

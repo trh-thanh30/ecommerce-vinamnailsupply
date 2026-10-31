@@ -1,5 +1,7 @@
 'use client';
 
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
 import AdminFormPageSkeleton from '@/app/components/loading/AdminFormPageSkeleton';
 import { useBrand, useCreateBrand, useUpdateBrand } from '@/app/features/brands/hooks/use-brands';
@@ -144,6 +146,11 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
     setIsQuickActionOpen(false);
   };
 
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty || logoFile !== null,
+    handleDiscard,
+  );
+
   const handleQuickSubmit = () => {
     setIsQuickActionOpen(false);
     void form.handleSubmit(onSubmit)();
@@ -158,6 +165,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
       onSubmit={form.handleSubmit(onSubmit)}
       className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6"
     >
+      {confirmationDialog}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
@@ -176,16 +184,14 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
           </h2>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Link href="/brands">
-            <Button
-              variant="outline"
-              type="button"
-              disabled={isPending}
-              className="w-full sm:w-auto"
-            >
-              Cancel
-            </Button>
-          </Link>
+          <Button
+            variant="outline"
+            type="button"
+            onClick={requestDiscard}
+            disabled={!canDiscard || isPending}
+          >
+            Discard
+          </Button>
           <Button type="submit" disabled={isPending} className="w-full cursor-pointer sm:w-auto">
             {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             <Save className="mr-2 h-4 w-4" />
@@ -343,7 +349,8 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
                 type="button"
                 variant="ghost"
                 className="w-full justify-start"
-                onClick={handleDiscard}
+                onClick={requestDiscard}
+                disabled={!canDiscard || isPending}
               >
                 <RotateCcw className="h-4 w-4" />
                 Discard

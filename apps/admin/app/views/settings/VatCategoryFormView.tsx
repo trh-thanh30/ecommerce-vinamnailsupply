@@ -1,5 +1,7 @@
 'use client';
 
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+
 import {
   useCreateTaxCategory,
   useTaxCategory,
@@ -112,6 +114,11 @@ export function VatCategoryFormView({
     setIsQuickActionOpen(false);
   };
 
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty,
+    handleDiscard,
+  );
+
   const handleQuickSubmit = () => {
     setIsQuickActionOpen(false);
     void form.handleSubmit(onSubmit)();
@@ -142,6 +149,7 @@ export function VatCategoryFormView({
 
   return (
     <>
+      {confirmationDialog}
       <div className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
@@ -168,7 +176,12 @@ export function VatCategoryFormView({
             </div>
           </div>
           <div className="hidden gap-2 sm:flex sm:items-center">
-            <Button variant="outline" type="button" onClick={handleDiscard} disabled={isSubmitting}>
+            <Button
+              variant="outline"
+              type="button"
+              onClick={requestDiscard}
+              disabled={!canDiscard || isSubmitting}
+            >
               <RotateCcw className="h-4 w-4" />
               Discard
             </Button>
@@ -311,7 +324,8 @@ export function VatCategoryFormView({
                 type="button"
                 variant="ghost"
                 className="w-full justify-start"
-                onClick={handleDiscard}
+                onClick={requestDiscard}
+                disabled={!canDiscard || isSubmitting}
               >
                 <RotateCcw className="h-4 w-4" />
                 Discard

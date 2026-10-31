@@ -91,16 +91,6 @@ export function ShippingFeeFormView({
               {isEditMode ? 'Edit Shipping Rate' : 'Add Shipping'}
             </h2>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              className="w-full cursor-pointer sm:w-auto"
-              type="button"
-              onClick={goBack}
-            >
-              Discard
-            </Button>
-          </div>
         </div>
 
         <div className="grid min-w-0 gap-6">
@@ -130,6 +120,7 @@ export function ShippingFeeFormView({
                 </div>
               ) : isEditMode && rate ? (
                 <RateForm
+                  discardOnCancel
                   key={rate.id}
                   formId={currentFormId}
                   rate={rate}
@@ -140,6 +131,7 @@ export function ShippingFeeFormView({
                 />
               ) : (
                 <ShippingConfigTabs
+                  discardOnCancel
                   formIdPrefix="shipping-create"
                   zones={zones}
                   carriers={carriers}
