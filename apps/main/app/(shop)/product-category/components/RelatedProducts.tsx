@@ -4,6 +4,7 @@ import useEmblaCarousel from 'embla-carousel-react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 import { ProductCardItem } from '@/app/components/products/ProductCard';
+import RelatedProductsSkeleton from '@/app/components/products/RelatedProductsSkeleton';
 
 import { useRelatedProducts } from '@/app/hooks/useProduct';
 
@@ -32,11 +33,7 @@ export default function RelatedProducts({ productId }: { productId: string }) {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex justify-center py-10">
-        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-primary-400"></div>
-      </div>
-    );
+    return <RelatedProductsSkeleton />;
   }
 
   if (!products.length) return null;

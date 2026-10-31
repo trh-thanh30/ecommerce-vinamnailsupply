@@ -50,6 +50,7 @@ export function useOrderDetailState(orderCode: string) {
       cancellationRestoreStatus: undefined,
       cancellationRestoreBlockedReason: undefined,
       canConfirmPayment: false,
+      canConfirmStripePayment: false,
       canMarkPaymentPending: false,
       canMarkPaymentFailed: false,
       activities: [],
@@ -98,6 +99,13 @@ export function useOrderDetailState(orderCode: string) {
     paymentSummary.status !== 'PAID' &&
     paymentSummary.status !== 'REFUNDED' &&
     paymentSummary.status !== 'PARTIALLY_REFUNDED';
+  const canConfirmStripePayment =
+    !paymentSummary.isMixed &&
+    latestPayment?.payment_method === 'STRIPE' &&
+    (latestPayment.status === 'PENDING' || latestPayment.status === 'FAILED') &&
+    paymentSummary.status !== 'PAID' &&
+    paymentSummary.status !== 'REFUNDED' &&
+    paymentSummary.status !== 'PARTIALLY_REFUNDED';
   const canMarkPaymentPending =
     !paymentSummary.isMixed &&
     paymentSummary.status !== 'PARTIALLY_PAID' &&
@@ -132,6 +140,7 @@ export function useOrderDetailState(orderCode: string) {
     cancellationRestoreStatus,
     cancellationRestoreBlockedReason,
     canConfirmPayment,
+    canConfirmStripePayment,
     canMarkPaymentPending,
     canMarkPaymentFailed,
     activities,

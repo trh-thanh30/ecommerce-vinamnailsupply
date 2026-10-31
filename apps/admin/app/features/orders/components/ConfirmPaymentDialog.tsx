@@ -1,7 +1,7 @@
 'use client';
 
 import { useUpdateOrderPayment } from '@/app/features/orders/hooks/useOrders';
-import { formatGBP, useToast } from '@repo/shared';
+import { ApiError, formatGBP, useToast } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import {
   Dialog,
@@ -40,8 +40,10 @@ export function ConfirmPaymentDialog({
       });
       toastSuccess('Payment confirmed successfully.');
       onOpenChange(false);
-    } catch {
-      toastError('Failed to confirm payment. Please try again.');
+    } catch (error) {
+      toastError(
+        error instanceof ApiError ? error.message : 'Failed to confirm payment. Please try again.',
+      );
     }
   };
 

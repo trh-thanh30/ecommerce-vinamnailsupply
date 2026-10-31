@@ -67,7 +67,7 @@ export default function OrderReview({
 
   return (
     <div className="bg-white p-0 space-y-8 animate-in fade-in zoom-in-95 duration-700">
-      <div className="flex items-center gap-4 mb-2">
+      <div className="flex items-center gap-4 mb-4">
         <h3 className="text-base lg:text-2xl font-medium text-primary-400 uppercase tracking-[0.2em] text-center w-full">
           Your Order
         </h3>
@@ -75,7 +75,7 @@ export default function OrderReview({
 
       <div className="space-y-6">
         {/* Table Head */}
-        <div className="flex justify-between pb-4 border-b border-zinc-200 text-xs font-medium uppercase tracking-widest text-zinc-400">
+        <div className="flex justify-between pb-4 border-b border-zinc-200 text-xs font-medium uppercase tracking-widest text-zinc-500">
           <span>Product</span>
           <span>Subtotal</span>
         </div>

@@ -110,7 +110,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <Toaster
         closeButton
         richColors
-        position="top-right"
+        position="bottom-right"
         toastOptions={{
           duration: 2500,
         }}

@@ -84,10 +84,10 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
                 <div
                   key={address.id}
                   onClick={() => handleSelect(address)}
-                  className="group relative bg-white border border-zinc-200 p-6 cursor-pointer hover:border-primary-400 hover:shadow-2xl hover:shadow-primary-500/10 transition-all duration-500 flex flex-col h-full active:scale-[0.98] ring-1 ring-transparent hover:ring-primary-400/20"
+                  className="group relative flex h-full cursor-pointer flex-col border border-primary-100 bg-white p-6 ring-1 ring-transparent transition-all duration-500 hover:border-primary-400 hover:shadow-2xl hover:shadow-primary-50 hover:ring-primary-400/20 active:scale-[0.98]"
                 >
                   {address.is_default && (
-                    <div className="absolute -top-3 left-6 bg-primary-400 text-white px-3 py-1 text-[9px] font-medium uppercase tracking-widest flex items-center gap-2 shadow-lg shadow-primary-400/20">
+                    <div className="absolute -top-3 left-6 flex items-center gap-2 bg-primary-400 px-3 py-1 text-[9px] font-medium uppercase tracking-widest text-white shadow-lg shadow-primary-50">
                       <CheckCircle2 size={10} strokeWidth={3} />
                       Default
                     </div>

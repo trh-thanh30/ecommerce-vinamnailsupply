@@ -112,8 +112,8 @@ export default function BillingForm({
       className={cn(
         'animate-in fade-in duration-700 billing-form-container transition-all bg-white',
         isOpen
-          ? 'border border-primary-400 shadow-xl shadow-primary-500/5'
-          : 'border border-zinc-100 hover:border-primary-400',
+          ? 'border border-primary-400 shadow-xl shadow-primary-50'
+          : 'border border-primary-100 hover:border-primary-400',
         className,
       )}
     >

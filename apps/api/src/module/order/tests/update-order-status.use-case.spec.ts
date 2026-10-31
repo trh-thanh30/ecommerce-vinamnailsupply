@@ -42,6 +42,7 @@ function buildRepository(overrides: Record<string, unknown> = {}) {
     adminOrder,
     findForConfirmation: jest.fn().mockResolvedValue(adminOrder),
     findPaymentsByOrderId: jest.fn().mockResolvedValue([]),
+    syncItemFulfillmentByOrderStatus: jest.fn().mockResolvedValue(undefined),
     updateById: jest.fn(),
     updateByCode: jest.fn().mockResolvedValue({
       id: 'order-id',
@@ -80,6 +81,36 @@ function buildInvoiceNumberAllocator() {
 }
 
 describe('UpdateOrderStatusUseCase', () => {
+  it('synchronizes item fulfillment when updating an order by id', async () => {
+    const repository = buildRepository({
+      findById: jest.fn().mockResolvedValue({
+        id: 'customer-order-id',
+        source: order_source.CLIENT,
+        status: order_status.SHIPPING,
+        refund_status: 'NONE',
+      }),
+      updateById: jest.fn().mockResolvedValue({
+        id: 'customer-order-id',
+        status: order_status.DELIVERED,
+      }),
+    });
+    const useCase = new UpdateOrderStatusUseCase(
+      repository as any,
+      buildIncrementSoldCountUseCase() as any,
+      buildNotificationService() as any,
+      buildProcessAdminOrderStockUseCase() as any,
+      buildInvoiceNumberAllocator() as any,
+    );
+
+    await useCase.byId('customer-order-id', order_status.DELIVERED);
+
+    expect(repository.syncItemFulfillmentByOrderStatus).toHaveBeenCalledWith(
+      'customer-order-id',
+      order_status.DELIVERED,
+      tx,
+    );
+  });
+
   it('processes admin order stock when moving into processing', async () => {
     const repository = buildRepository();
     const incrementSoldCountUseCase = buildIncrementSoldCountUseCase();
@@ -287,6 +318,11 @@ describe('UpdateOrderStatusUseCase', () => {
     expect(
       invoiceNumberAllocator.issueForOrderWithTransaction,
     ).toHaveBeenCalledWith('customer-order-id', tx);
+    expect(repository.syncItemFulfillmentByOrderStatus).toHaveBeenCalledWith(
+      'customer-order-id',
+      order_status.DELIVERED,
+      tx,
+    );
   });
 
   it('rejects invalid status transitions', async () => {

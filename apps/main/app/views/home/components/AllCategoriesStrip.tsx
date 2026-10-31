@@ -4,10 +4,10 @@ import SectionDivider from '@/app/components/ui/SectionDivider';
 import { useCategoryTree } from '@/app/hooks/useCategory';
 import { isVisibleCategory } from '@/app/utils/category-display';
 import { Skeleton } from '@repo/ui/skeleton';
-import { ChevronLeft, ChevronRight, Tags } from 'lucide-react';
+import { Tags } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 
 const MAX_CATEGORY_CARDS = 6;
 
@@ -21,26 +21,12 @@ function formatProductCount(count?: number) {
 
 export default function AllCategoriesStrip() {
   const { data: categories = [], isLoading } = useCategoryTree();
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const visibleCategories = useMemo(
     () => categories.filter(isVisibleCategory).sort((a, b) => a.sort_order - b.sort_order),
     [categories],
   );
   const categoryCards = visibleCategories.slice(0, MAX_CATEGORY_CARDS);
-
-  const scrollCategories = (direction: 'left' | 'right') => {
-    const container = scrollContainerRef.current;
-
-    if (!container) {
-      return;
-    }
-
-    container.scrollBy({
-      left: direction === 'left' ? -container.clientWidth : container.clientWidth,
-      behavior: 'smooth',
-    });
-  };
 
   if (isLoading) {
     return (
@@ -71,33 +57,10 @@ export default function AllCategoriesStrip() {
         icon={Tags}
         actionHref="/product-category"
         actionLabel="View all"
-        controls={
-          <div className="flex items-center gap-1 sm:hidden">
-            <button
-              type="button"
-              aria-label="Previous categories"
-              onClick={() => scrollCategories('left')}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-primary-100 text-primary-400 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-500"
-            >
-              <ChevronLeft className="h-4 w-4" strokeWidth={2.5} />
-            </button>
-            <button
-              type="button"
-              aria-label="Next categories"
-              onClick={() => scrollCategories('right')}
-              className="flex h-7 w-7 items-center justify-center rounded-full border border-primary-100 text-primary-400 transition hover:border-primary-200 hover:bg-primary-50 hover:text-primary-500"
-            >
-              <ChevronRight className="h-4 w-4" strokeWidth={2.5} />
-            </button>
-          </div>
-        }
         spacing="none"
       />
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div
-          ref={scrollContainerRef}
-          className="custom-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-6 lg:gap-4"
-        >
+        <div className="custom-scrollbar flex snap-x snap-mandatory gap-3 overflow-x-auto pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-3 sm:overflow-visible sm:pb-0 lg:grid-cols-6 lg:gap-4">
           <Link
             href="/product-category"
             className="group flex min-h-63 w-[calc((100%_-_0.75rem)/2)] shrink-0 snap-start flex-col items-center justify-center rounded-md border border-primary-100 shadow-sm shadow-primary-50  px-4 text-center  transition hover:-translate-y-0.5 hover:border-primary-200 hover:bg-primary-50 sm:hidden"

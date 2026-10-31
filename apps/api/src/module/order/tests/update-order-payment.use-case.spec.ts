@@ -33,6 +33,17 @@ function buildInvoiceNumberAllocator() {
   };
 }
 
+function buildCheckoutSessionService() {
+  return {
+    invalidateForManualSettlement: jest.fn().mockResolvedValue({
+      checkout_session_id: null,
+      payment_link_url: null,
+      payment_link_expires_at: null,
+      payment_link_generated_at: null,
+    }),
+  };
+}
+
 describe('UpdateOrderPaymentUseCase', () => {
   it('creates a payment when the order has no payment yet', async () => {
     const repository = buildRepository();
@@ -40,6 +51,7 @@ describe('UpdateOrderPaymentUseCase', () => {
     const useCase = new UpdateOrderPaymentUseCase(
       repository as any,
       invoiceNumberAllocator as any,
+      buildCheckoutSessionService() as any,
     );
 
     await useCase.byCode('ORD-001', {
@@ -91,6 +103,7 @@ describe('UpdateOrderPaymentUseCase', () => {
     const useCase = new UpdateOrderPaymentUseCase(
       repository as any,
       invoiceNumberAllocator as any,
+      buildCheckoutSessionService() as any,
     );
 
     await useCase.byCode('ORD-001', {
@@ -121,6 +134,7 @@ describe('UpdateOrderPaymentUseCase', () => {
     const useCase = new UpdateOrderPaymentUseCase(
       repository as any,
       invoiceNumberAllocator as any,
+      buildCheckoutSessionService() as any,
     );
 
     await useCase.byCode('ORD-001', {
@@ -163,6 +177,7 @@ describe('UpdateOrderPaymentUseCase', () => {
     const useCase = new UpdateOrderPaymentUseCase(
       repository as any,
       buildInvoiceNumberAllocator() as any,
+      buildCheckoutSessionService() as any,
     );
 
     await useCase.byCode('ORD-001', {
@@ -181,6 +196,53 @@ describe('UpdateOrderPaymentUseCase', () => {
     );
   });
 
+  it('invalidates an active Stripe link before manually marking its payment paid', async () => {
+    const repository = buildRepository({
+      findForPayment: jest.fn().mockResolvedValue({
+        id: 'order-id',
+        order_code: 'ORD-001',
+        status: order_status.PENDING,
+        total_amount: 52,
+        payments: [
+          {
+            id: 'stripe-payment-id',
+            status: payment_status.PENDING,
+            amount: 52,
+            payment_method: payment_method.STRIPE,
+            checkout_session_id: 'cs_open',
+            payment_link_url: 'https://checkout.stripe.test/open',
+            gateway_data: { provider: 'stripe' },
+          },
+        ],
+      }),
+    });
+    const checkoutSessionService = buildCheckoutSessionService();
+    const useCase = new UpdateOrderPaymentUseCase(
+      repository as any,
+      buildInvoiceNumberAllocator() as any,
+      checkoutSessionService as any,
+    );
+
+    await useCase.byCode('ORD-001', {
+      payment_status: payment_status.PAID,
+    });
+
+    expect(
+      checkoutSessionService.invalidateForManualSettlement,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({ checkout_session_id: 'cs_open' }),
+    );
+    expect(repository.updatePayment).toHaveBeenCalledWith(
+      'stripe-payment-id',
+      expect.objectContaining({
+        status: payment_status.PAID,
+        checkout_session_id: null,
+        payment_link_url: null,
+      }),
+      tx,
+    );
+  });
+
   it('rejects missing orders', async () => {
     const repository = buildRepository({
       findForPayment: jest.fn().mockResolvedValue(null),
@@ -188,6 +250,7 @@ describe('UpdateOrderPaymentUseCase', () => {
     const useCase = new UpdateOrderPaymentUseCase(
       repository as any,
       buildInvoiceNumberAllocator() as any,
+      buildCheckoutSessionService() as any,
     );
 
     await expect(
@@ -212,6 +275,7 @@ describe('UpdateOrderPaymentUseCase', () => {
     const useCase = new UpdateOrderPaymentUseCase(
       repository as any,
       buildInvoiceNumberAllocator() as any,
+      buildCheckoutSessionService() as any,
     );
 
     await expect(

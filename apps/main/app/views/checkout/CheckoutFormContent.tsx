@@ -5,6 +5,7 @@ import { loyaltyApi } from '@/app/api/loyalty.api';
 import { paymentApi } from '@/app/api/payment.api';
 import { shippingApi } from '@/app/api/shipping.api';
 import BillingForm from '@/app/components/checkout/BillingForm';
+import CheckoutGuestNotice from '@/app/components/checkout/CheckoutGuestNotice';
 import CouponLoginToggles, { CustomToggleCard } from '@/app/components/checkout/CouponLoginToggles';
 import OrderReview from '@/app/components/checkout/OrderReview';
 import PaymentSection from '@/app/components/checkout/PaymentSection';
@@ -516,7 +517,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       type="submit"
       form="checkout-form"
       disabled={isPlaceOrderDisabled}
-      className={`w-full bg-primary-400 text-white py-4 lg:py-5 rounded-none font-medium text-sm sm:text-base lg:text-xl hover:bg-primary-500 transition-all duration-500 ease-out disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:lg:translate-y-2 active:lg:scale-[0.98] uppercase tracking-[0.12em] sm:tracking-[0.18em] lg:tracking-[0.2em] items-center justify-between gap-3 px-4 sm:px-6 lg:px-10 overflow-hidden group shadow-[0_-8px_30px_-15px_rgba(0,0,0,0.3)] lg:shadow-xl hover:lg:shadow-primary-500/20 ${className}`}
+      className={`group w-full cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-none bg-primary-400 px-4 py-4 text-sm font-medium uppercase tracking-[0.12em] text-white shadow-[0_-8px_30px_-15px_var(--tw-shadow-color)] shadow-primary-50 transition-all duration-500 ease-out hover:bg-primary-500 hover:lg:shadow-primary-50 active:lg:translate-y-2 active:lg:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:px-6 sm:text-base sm:tracking-[0.18em] lg:px-10 lg:py-5 lg:text-xl lg:tracking-[0.2em] lg:shadow-xl ${className}`}
     >
       {isSubmitting ? (
         <div className="flex items-center justify-center w-full gap-3">
@@ -538,37 +539,17 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
   );
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+    <div className="grid grid-cols-1 lg:grid-cols-12 md:gap-10 gap-0">
       <CheckoutReloadWarning enabled={shouldWarnBeforeLeaving} />
 
-      <div className="lg:col-span-7 space-y-8">
+      <div className="lg:col-span-7">
         <form
           id="checkout-form"
           onSubmit={handleSubmit(onSubmit, onError)}
           noValidate
-          className="space-y-8"
+          className="flex flex-col gap-5"
         >
-          {!user && (
-            <div className="border border-amber-200 bg-amber-50/70 px-6 py-5 text-sm">
-              <p className="font-medium uppercase tracking-[0.16em] text-amber-900">
-                Checkout as Guest
-              </p>
-              <p className="mt-2 text-amber-800">
-                You can place this order without signing in. Use your email address to receive
-                invoice and order updates.
-              </p>
-              <p className="mt-2 text-zinc-900">
-                Already have an account?{' '}
-                <button
-                  type="button"
-                  onClick={() => setShowAuthModal(true)}
-                  className="font-medium underline underline-offset-4 cursor-pointer"
-                >
-                  Sign in
-                </button>
-              </p>
-            </div>
-          )}
+          {!user && <CheckoutGuestNotice onSignIn={() => setShowAuthModal(true)} />}
 
           <CouponLoginToggles
             onApplyCoupon={handleApplyCoupon}
@@ -582,7 +563,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           />
 
           {user && loyaltyData?.setting.is_enabled && loyaltyData.is_enabled_for_customer && (
-            <div className="space-y-2 mb-2">
+            <div>
               <CustomToggleCard
                 icon={Coins}
                 title="LOYALTY POINTS"
@@ -670,7 +651,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             </div>
           )}
 
-          <div className="bg-white shadow-sm overflow-hidden">
+          <div className="overflow-hidden bg-white shadow-sm shadow-primary-50">
             <BillingForm
               register={register}
               errors={errors}
@@ -680,7 +661,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             />
           </div>
 
-          <div className="bg-white p-4 md:p-8 border border-zinc-100 shadow-sm">
+          <div className="border border-primary-100 bg-white p-4 shadow-sm shadow-primary-50 md:p-8">
             <ShippingOptions
               register={register}
               shippingOptions={previewData?.shippingOptions}
@@ -691,7 +672,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             />
           </div>
 
-          <div className="bg-white p-4 md:p-8 border border-zinc-100 shadow-sm">
+          <div className="border border-primary-100 bg-white p-4 shadow-sm shadow-primary-50 md:p-8">
             <PaymentSection
               selectedMethod={paymentMethod}
               codDisabled={codDisabled}
@@ -711,12 +692,12 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             />
           </div>
 
-          <div className="bg-white py-4 px-6 md:p-8 border border-zinc-100 shadow-sm space-y-4">
+          <div className="space-y-4 border border-primary-100 bg-white px-6 py-4 shadow-sm shadow-primary-50 md:p-8">
             <div>
-              <p className="text-base font-medium text-primary-400 uppercase tracking-[0.2em] lg:text-2xl text-center">
+              <p className="text-base font-medium text-primary-500 uppercase tracking-[0.2em] lg:text-2xl text-center">
                 Confirm Order
               </p>
-              <p className="mt-2 text-sm text-center text-gray-600 font-medium">
+              <p className="mt-2 text-sm text-center text-gray-400 font-medium">
                 Please review your contact information, shipping details, and order total before
                 continuing to payment.
               </p>
@@ -752,7 +733,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
             </div>
           </div>
 
-          {renderPlaceOrderButton('hidden lg:flex lg:mt-6')}
+          {renderPlaceOrderButton('hidden lg:flex')}
         </form>
       </div>
 
@@ -773,7 +754,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
 
       <div className="lg:col-span-5 relative">
         <div className="lg:sticky lg:top-10 space-y-6">
-          <div className="bg-white p-4 md:p-8 border border-zinc-100 shadow-sm">
+          <div className="border border-primary-100 bg-white p-4 shadow-sm shadow-primary-50 md:p-8">
             <OrderReview
               previewData={previewData}
               isPreviewLoading={isPreviewLoading}
@@ -786,8 +767,6 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
           </div>
 
           <div className="lg:hidden">{renderPlaceOrderButton('flex')}</div>
-
-          <div className="h-6 md:h-0" />
         </div>
       </div>
     </div>
