@@ -349,11 +349,6 @@ export function BrandListView() {
                 queryClient.invalidateQueries({ queryKey: brandKeys.all }, { throwOnError: true })
               }
             />
-            <Link href="/brands/create">
-              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
-                <Plus className="h-4 w-4" /> Add Brand
-              </Button>
-            </Link>
             <Button
               variant="outline"
               className="flex w-full items-center justify-center gap-2 sm:w-auto"
@@ -363,6 +358,11 @@ export function BrandListView() {
               <Download className={cn('h-4 w-4', isExporting && 'animate-bounce')} />
               {isExporting ? 'Exporting...' : 'Export Excel'}
             </Button>
+            <Link href="/brands/create">
+              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
+                <Plus className="h-4 w-4" /> Add Brand
+              </Button>
+            </Link>
           </div>
         </div>
 
