@@ -1,4 +1,7 @@
 'use client';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { categoryKeys } from '@/app/features/categories/api/category.api';
+import { useQueryClient } from '@tanstack/react-query';
 import { StatCard, StatCardSkeleton } from '@/app/components/stat-card';
 import { NativeTable, TableCell } from '@/app/components/data-table/Table';
 import { Badge } from '@/app/components/Badge';
@@ -38,7 +41,6 @@ import {
   Folder,
   ListTree,
   Plus,
-  RefreshCw,
   Tag,
   Trash2,
   Upload,
@@ -56,6 +58,7 @@ const categoryCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function CategoryListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -68,6 +71,7 @@ export function CategoryListView() {
     setSearchQuery,
     setDateRange,
     handleSort,
+    resetAll,
   } = useTableControls();
   const [isOpenActionsPopover, setIsOpenActionsPopover] = useState(false);
 
@@ -85,12 +89,7 @@ export function CategoryListView() {
     );
   };
 
-  const {
-    data,
-    isLoading,
-    isFetching,
-    refetch: refetchCategories,
-  } = useCategories({
+  const { data, isLoading, isFetching } = useCategories({
     q: debouncedSearch || undefined,
     limit: pageSize,
     page: currentPage,
@@ -108,7 +107,6 @@ export function CategoryListView() {
     data: stats,
     isLoading: isStatsLoading,
     isFetching: isFetchingStats,
-    refetch: refetchStats,
   } = useCategoryStats();
 
   const isRefreshing = isFetching || isFetchingStats;
@@ -500,23 +498,16 @@ export function CategoryListView() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
-              disabled={isRefreshing}
-              onClick={() => {
-                refetchCategories();
-                refetchStats();
-              }}
-            >
-              <RefreshCw className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
-              {isRefreshing ? 'Refreshing...' : 'Refresh'}
-            </Button>
-            <Link href="/categories/create">
-              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
-                <Plus className="h-4 w-4" /> Create Category
-              </Button>
-            </Link>
+            <ResetRefreshButton
+              onReset={resetAll}
+              isFetching={isRefreshing}
+              onRefresh={() =>
+                queryClient.invalidateQueries(
+                  { queryKey: categoryKeys.all },
+                  { throwOnError: true },
+                )
+              }
+            />
             <Popover open={isOpenActionsPopover} onOpenChange={setIsOpenActionsPopover}>
               <PopoverTrigger asChild>
                 <Button
@@ -555,6 +546,11 @@ export function CategoryListView() {
                 </div>
               </PopoverContent>
             </Popover>
+            <Link href="/categories/create">
+              <Button className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto">
+                <Plus className="h-4 w-4" /> Create Category
+              </Button>
+            </Link>
           </div>
         </div>
 

@@ -1,4 +1,7 @@
 'use client';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { customerKeys } from '@/app/features/customers/api/customer.api';
+import { useQueryClient } from '@tanstack/react-query';
 import { TableFilterSelect } from '@/app/components/data-table/table-filters';
 import { Badge } from '@/app/components/Badge';
 
@@ -14,9 +17,8 @@ import { formatDate, STORE_TIME_ZONE, useToast } from '@repo/shared';
 import { Avatar, AvatarFallback, AvatarImage } from '@repo/ui/avatar';
 import { Button } from '@repo/ui/button';
 import { ConfirmDialog } from '@repo/ui/confirm-dialog';
-import { cn } from '@repo/ui/lib/utils';
 import { Select, SelectContent, SelectItem, SelectValue } from '@repo/ui/select';
-import { ArrowUpDown, Calendar, Edit, Plus, RefreshCw, Trash2, UserRound, X } from 'lucide-react';
+import { ArrowUpDown, Calendar, Edit, Plus, Trash2, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useMemo } from 'react';
 
@@ -28,6 +30,7 @@ const customerCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function CustomerListView() {
+  const queryClient = useQueryClient();
   const {
     currentPage,
     pageSize,
@@ -42,11 +45,12 @@ export function CustomerListView() {
     handleSort,
     clearSort,
     setSortDirect,
+    resetAll,
   } = useTableControls();
 
   const debouncedSearch = useDebounce(searchQuery, 500);
 
-  const { data, isLoading, isFetching, refetch } = useCustomers({
+  const { data, isLoading, isFetching } = useCustomers({
     q: debouncedSearch || undefined,
     limit: pageSize,
     page: currentPage,
@@ -273,15 +277,16 @@ export function CustomerListView() {
             <p className="text-muted-foreground">Manage your store customers and users.</p>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              className="flex-1 items-center gap-2 cursor-pointer sm:flex-none"
-              disabled={isFetching}
-              onClick={() => refetch()}
-            >
-              <RefreshCw className={cn('h-4 w-4', isFetching && 'animate-spin')} />
-              {isFetching ? 'Refreshing...' : 'Refresh'}
-            </Button>
+            <ResetRefreshButton
+              onReset={resetAll}
+              isFetching={isFetching}
+              onRefresh={() =>
+                queryClient.invalidateQueries(
+                  { queryKey: customerKeys.all },
+                  { throwOnError: true },
+                )
+              }
+            />
             <Link href="/customers/create" className="flex-1 sm:flex-none">
               <Button className="w-full flex items-center justify-center gap-2 cursor-pointer">
                 <Plus className="h-4 w-4" /> Add Customer

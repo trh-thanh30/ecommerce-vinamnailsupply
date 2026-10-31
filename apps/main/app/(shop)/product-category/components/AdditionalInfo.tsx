@@ -1,6 +1,10 @@
+'use client';
+
 import { type Product } from '@repo/shared';
+import { useProductMetricsSettings } from '@/app/providers/StorefrontSettingsProvider';
 
 export default function AdditionalInfo({ product }: { product: Product }) {
+  const { show_product_views, show_products_sold } = useProductMetricsSettings();
   const tags = product.tags
     ?.map((tag) => tag.name)
     .filter(Boolean)
@@ -13,8 +17,10 @@ export default function AdditionalInfo({ product }: { product: Product }) {
     { label: 'CATEGORY', value: product.category_name, hiddenOnMobile: true },
     { label: 'BRAND', value: product.brand_name || 'Professional' },
     { label: 'TAGS', value: tags || 'N/A' },
-    { label: 'VIEWS', value: formatCount(product.view_count) },
-    ...(product.sold_count > 0 ? [{ label: 'SOLD', value: formatCount(product.sold_count) }] : []),
+    ...(show_product_views ? [{ label: 'VIEWS', value: formatCount(product.view_count) }] : []),
+    ...(show_products_sold && product.sold_count > 0
+      ? [{ label: 'SOLD', value: formatCount(product.sold_count) }]
+      : []),
   ];
 
   return (

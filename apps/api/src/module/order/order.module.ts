@@ -44,6 +44,7 @@ import { PreviewAdminOrderEditUseCase } from './use-cases/preview-admin-order-ed
 import { UpdateAdminOrderUseCase } from './use-cases/update-admin-order.use-case';
 import { AdminOrderInventoryReconciliationService } from './services/admin-order-inventory-reconciliation.service';
 import { AdminOrderPaymentReconciliationService } from './services/admin-order-payment-reconciliation.service';
+import { AdminOrderCheckoutSessionService } from './services/admin-order-checkout-session.service';
 import Stripe from 'stripe';
 
 @Module({
@@ -93,6 +94,7 @@ import Stripe from 'stripe';
     UpdateAdminOrderUseCase,
     AdminOrderInventoryReconciliationService,
     AdminOrderPaymentReconciliationService,
+    AdminOrderCheckoutSessionService,
     {
       provide: Stripe,
       useFactory: (config: ConfigType<typeof stripeConfig>) => {

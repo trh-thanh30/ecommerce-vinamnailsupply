@@ -2,7 +2,7 @@
 
 import type { PaymentMethodIcon } from '@/app/constants/icons';
 import { cn } from '@/lib/utils';
-import { CheckCircle2, Circle, CreditCard, HandCoins } from 'lucide-react';
+import { Check, CreditCard, HandCoins } from 'lucide-react';
 import Image from 'next/image';
 import type { KeyboardEvent, ReactNode } from 'react';
 
@@ -49,30 +49,44 @@ export default function ToggleCard({
       onClick={handleSelect}
       onKeyDown={handleKeyDown}
       className={cn(
-        'relative cursor-pointer transition-all duration-500 overflow-hidden border rounded-none group',
+        'group relative cursor-pointer overflow-hidden rounded-md border transition-all duration-300',
         disabled
           ? 'cursor-not-allowed border-zinc-200 bg-zinc-50/70'
           : isSelected
-            ? 'border-primary-500 bg-white shadow-sm shadow-primary-500/10'
-            : 'bg-white border-zinc-100 text-zinc-600 hover:border-primary-500',
+            ? 'border-primary-500 bg-white shadow-sm shadow-primary-50'
+            : 'border-primary-100 bg-white text-zinc-600 hover:border-primary-500',
       )}
     >
-      <div className="p-5 flex items-start gap-4">
+      <div className="flex items-start gap-3 p-5">
+        <span
+          aria-hidden="true"
+          className={cn(
+            'mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border transition-colors duration-300',
+            disabled
+              ? 'border-zinc-200 text-transparent'
+              : isSelected
+                ? 'border-primary-500 bg-primary-500 text-white'
+                : 'border-zinc-300 text-transparent group-hover:border-primary-400',
+          )}
+        >
+          <Check className="h-2.5 w-2.5" strokeWidth={3} />
+        </span>
+
         <div
           className={cn(
-            'p-0 transition-all duration-500',
+            'mt-0.5 p-0 transition-colors duration-300',
             disabled
               ? 'text-zinc-300'
               : isSelected
-                ? 'text-primary-500 scale-110'
-                : 'text-zinc-400 group-hover:text-gray-900',
+                ? 'text-primary-500'
+                : 'text-zinc-400 group-hover:text-primary-500',
           )}
         >
-          {id === 'STRIPE' ? <CreditCard size={20} /> : <HandCoins size={20} />}
+          {id === 'STRIPE' ? <CreditCard size={18} /> : <HandCoins size={18} />}
         </div>
 
-        <div className="grow">
-          <div className="flex items-center justify-between mb-1">
+        <div className="min-w-0 grow">
+          <div className="mb-1 flex items-center justify-between">
             <p
               className={cn(
                 'text-xs font-medium uppercase tracking-widest transition-colors duration-300',
@@ -85,26 +99,6 @@ export default function ToggleCard({
             >
               {title}
             </p>
-            <div className="relative">
-              <Circle
-                size={18}
-                className={cn(
-                  'transition-all duration-500',
-                  disabled
-                    ? 'text-zinc-200'
-                    : isSelected
-                      ? 'text-gray-900 opacity-0 scale-0'
-                      : 'text-zinc-200 group-hover:text-zinc-400',
-                )}
-              />
-              <CheckCircle2
-                size={18}
-                className={cn(
-                  'absolute inset-0 text-primary-500 transition-all duration-500',
-                  isSelected ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-50 -rotate-12',
-                )}
-              />
-            </div>
           </div>
 
           <p
@@ -116,10 +110,6 @@ export default function ToggleCard({
             {description}
           </p>
 
-          {notice && (
-            <p className="mt-1 text-[12px] font-medium leading-relaxed text-red-500">{notice}</p>
-          )}
-
           {disabledReason && (
             <p className="mt-1 text-[12px] font-medium leading-relaxed text-zinc-600">
               {disabledReason}
@@ -129,7 +119,7 @@ export default function ToggleCard({
           <div
             className={cn(
               'grid transition-all duration-500 ease-in-out',
-              isSelected && icons
+              isSelected && icons?.length
                 ? 'grid-rows-[1fr] opacity-100 mt-4 pt-4 border-t border-zinc-100'
                 : 'grid-rows-[0fr] opacity-0',
             )}
@@ -161,6 +151,10 @@ export default function ToggleCard({
           </div>
         </div>
       </div>
+
+      {notice && (
+        <div className="border-t border-primary-100 bg-primary-50/30 px-5 py-3.5">{notice}</div>
+      )}
     </div>
   );
 }

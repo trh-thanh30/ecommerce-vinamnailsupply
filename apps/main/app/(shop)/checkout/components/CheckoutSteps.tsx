@@ -22,7 +22,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
       {/* Mobile View: Simple current step indicator */}
       <div className="flex md:hidden flex-col items-center justify-center py-4 bg-zinc-50 rounded-2xl border border-zinc-100">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-white border-2 border-primary-400 flex items-center justify-center shadow-sm">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-primary-400 bg-white shadow-sm shadow-primary-50">
             <span className="text-primary-400 font-medium text-xs">{currentStep}</span>
           </div>
           <div className="flex flex-col">
@@ -67,7 +67,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
                 className={cn(
                   'w-12 h-12 rounded-full flex items-center justify-center border-2 transition-all duration-700 ease-[cubic-bezier(0.34,1.56,0.64,1)] relative z-10',
                   isActive
-                    ? 'bg-white border-primary-400 text-primary-400 shadow-[0_4px_15px_-4px_rgba(251,47,154,0.1)]'
+                    ? 'border-primary-400 bg-white text-primary-400 shadow-sm shadow-primary-50'
                     : 'bg-white border-zinc-100 text-zinc-300',
                   isClickable && 'group-hover:bg-zinc-50 group-hover:scale-110 cursor-pointer',
                 )}

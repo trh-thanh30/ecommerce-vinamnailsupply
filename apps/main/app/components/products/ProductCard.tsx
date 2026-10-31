@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import AddToBasketButton from './AddToBasketButton';
 import AddToWishlistButton from './AddToWishlistButton';
 import ProductCardMeta from './ProductCardMeta';
+import { useProductMetricsSettings } from '@/app/providers/StorefrontSettingsProvider';
 import ProductLink from './ProductLink';
 
 import { useWishlist } from '@/app/hooks/useWishlist';
@@ -36,6 +37,7 @@ export function ProductCardItem({
   variant = 'default',
   className = '',
 }: ProductCardItemProps) {
+  const { show_product_views, show_products_sold } = useProductMetricsSettings();
   const { id, images, slug, name, category_name, is_featured } = product;
   const { items: wishlistItems, isInWishlist } = useWishlist();
 
@@ -184,7 +186,13 @@ export function ProductCardItem({
               {name}
             </h3>
           </ProductLink>
-          <ProductCardMeta viewCount={product.view_count} soldCount={product.sold_count} compact />
+          <ProductCardMeta
+            viewCount={product.view_count}
+            soldCount={product.sold_count}
+            showViews={show_product_views}
+            showSold={show_products_sold}
+            compact
+          />
           <div className="mt-auto">
             <div className="mb-2 flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
               {isVariantPrice && (
@@ -285,7 +293,12 @@ export function ProductCardItem({
               {name}
             </h3>
           </ProductLink>
-          <ProductCardMeta viewCount={product.view_count} soldCount={product.sold_count} />
+          <ProductCardMeta
+            viewCount={product.view_count}
+            soldCount={product.sold_count}
+            showViews={show_product_views}
+            showSold={show_products_sold}
+          />
 
           <div className="mt-auto pt-2">
             {/* ------------------------------------- */}

@@ -279,6 +279,8 @@ export type PreviewHomepageProductSectionPayload = Omit<
 
 export interface StorefrontSetting {
   id: string;
+  show_product_views: boolean;
+  show_products_sold: boolean;
   home_best_sellers_limit: number;
   home_latest_products_limit: number;
   home_most_viewed_limit: number;
@@ -425,6 +427,8 @@ export const DEFAULT_STOREFRONT_FOOTER_CONFIG: StorefrontFooterConfig = {
 };
 
 export const DEFAULT_STOREFRONT_SETTING_VALUES = {
+  show_product_views: true,
+  show_products_sold: true,
   home_best_sellers_limit: 20,
   home_latest_products_limit: 20,
   home_most_viewed_limit: 20,

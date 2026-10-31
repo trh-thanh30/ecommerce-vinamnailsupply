@@ -3,6 +3,9 @@ import { Badge } from '@/app/components/Badge';
 
 import type { Column } from '@/app/components/data-table/data-table';
 import { DataTableCard } from '@/app/components/data-table/data-table-card';
+import { ResetRefreshButton } from '@/app/components/data-table/ResetRefreshButton';
+import { orderKeys } from '@/app/features/orders/api/order.api';
+import { useQueryClient } from '@tanstack/react-query';
 import ListLayOut from '@/app/components/layout/list';
 import { useOrders } from '@/app/features/orders/hooks/useOrders';
 import { useDebounce } from '@/app/hooks/use-debounce';
@@ -20,8 +23,7 @@ import {
 } from '@repo/shared';
 import { Button } from '@repo/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@repo/ui/tooltip';
-import { cn } from '@repo/ui/lib/utils';
-import { Plus, RefreshCw } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useMemo } from 'react';
 import { OrderStats } from '../../features/orders/components/OrderStats';
@@ -42,6 +44,7 @@ const orderCreatedDateFormatter = new Intl.DateTimeFormat('en-GB', {
 });
 
 export function OrderListView() {
+  const queryClient = useQueryClient();
   // Default date range: show all orders by default
   const initialDateRange = undefined;
 
@@ -338,25 +341,28 @@ export function OrderListView() {
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <ResetRefreshButton
+              onReset={resetAll}
+              isFetching={isFetching}
+              onRefresh={() =>
+                Promise.all([
+                  queryClient.invalidateQueries(
+                    { queryKey: orderKeys.lists() },
+                    { throwOnError: true },
+                  ),
+                  queryClient.invalidateQueries(
+                    { queryKey: orderKeys.stats() },
+                    { throwOnError: true },
+                  ),
+                ])
+              }
+            />
             <Link href="/orders/create">
               <Button size="sm" className="h-9 w-full gap-2 font-semibold sm:w-auto">
                 <Plus className="h-4 w-4" />
                 Create Order
               </Button>
             </Link>
-            <Button
-              variant="outline"
-              size="sm"
-              className={cn(
-                'h-9 w-full border-dashed font-semibold transition-all hover:border-solid hover:bg-accent/50 sm:w-auto',
-                isFetching && 'bg-accent',
-              )}
-              disabled={isFetching}
-              onClick={() => resetAll()}
-            >
-              <RefreshCw className={cn('h-4 w-4 mr-2', isFetching && 'animate-spin')} />
-              Reset & Sync
-            </Button>
           </div>
         </div>
 

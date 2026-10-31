@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { order_status, payment_method, payment_status } from '@prisma/client';
 import { BadRequestError, NotFoundError } from 'app/common/response';
 import { InvoiceNumberAllocatorService } from '../services/invoice-number-allocator.service';
+import { AdminOrderCheckoutSessionService } from '../services/admin-order-checkout-session.service';
 import { UpdateOrderPaymentDto } from '../dto/update-order-payment.dto';
 import { OrderAdminRepository } from '../repositories/order-admin.repository';
 import { isPaidInvoiceTrigger } from './invoice-issuance.policy';
@@ -11,6 +12,7 @@ export class UpdateOrderPaymentUseCase {
   constructor(
     private readonly orderAdminRepository: OrderAdminRepository,
     private readonly invoiceNumberAllocator: InvoiceNumberAllocatorService,
+    private readonly checkoutSessionService: AdminOrderCheckoutSessionService,
   ) {}
 
   async byCode(orderCode: string, dto: UpdateOrderPaymentDto) {
@@ -60,12 +62,21 @@ export class UpdateOrderPaymentUseCase {
         dto.payment_status === payment_status.PAID
           ? new Date(dto.paid_at || Date.now())
           : null;
+      const paymentLinkInvalidation =
+        latestPayment &&
+        nextMethod === payment_method.STRIPE &&
+        dto.payment_status === payment_status.PAID
+          ? await this.checkoutSessionService.invalidateForManualSettlement(
+              latestPayment,
+            )
+          : {};
       const paymentData = {
         status: dto.payment_status,
         payment_method: nextMethod,
         amount: order.total_amount,
         transaction_id: dto.transaction_id?.trim() || null,
         paid_at: paidAt,
+        ...paymentLinkInvalidation,
       };
 
       if (latestPayment) {

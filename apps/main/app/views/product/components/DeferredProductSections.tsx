@@ -1,37 +1,23 @@
 'use client';
 
-import { cn } from '@/lib/utils';
+import RelatedProductsSkeleton from '@/app/components/products/RelatedProductsSkeleton';
+import ReviewListSkeleton from '@/app/components/reviews/ReviewListSkeleton';
 import type { Product } from '@repo/shared';
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
 
 const ReviewList = dynamic(() => import('@/app/components/reviews/ReviewList'), {
   ssr: false,
-  loading: () => <SectionPlaceholder className="min-h-112" label="Loading customer reviews" />,
+  loading: () => <ReviewListSkeleton />,
 });
 
 const RelatedProducts = dynamic(
   () => import('@/app/(shop)/product-category/components/RelatedProducts'),
   {
     ssr: false,
-    loading: () => <SectionPlaceholder className="min-h-80" label="Loading related products" />,
+    loading: () => <RelatedProductsSkeleton />,
   },
 );
-
-function SectionPlaceholder({ className, label }: { className: string; label: string }) {
-  return (
-    <div
-      aria-label={label}
-      aria-live="polite"
-      className={cn('flex items-center justify-center border-t border-zinc-100', className)}
-    >
-      <span
-        aria-hidden="true"
-        className="size-8 animate-spin rounded-full border-2 border-primary-200 border-t-primary-500"
-      />
-    </div>
-  );
-}
 
 function useNearViewport(rootMargin = '600px') {
   const elementRef = useRef<HTMLDivElement>(null);
@@ -70,7 +56,7 @@ export function DeferredReviewList({ product }: { product: Product }) {
 
   return (
     <div ref={elementRef}>
-      <SectionPlaceholder className="min-h-112" label="Customer reviews load on scroll" />
+      <ReviewListSkeleton />
     </div>
   );
 }
@@ -82,7 +68,7 @@ export function DeferredRelatedProducts({ productId }: { productId: string }) {
 
   return (
     <div ref={elementRef}>
-      <SectionPlaceholder className="min-h-80" label="Related products load on scroll" />
+      <RelatedProductsSkeleton />
     </div>
   );
 }

@@ -27,7 +27,7 @@ export default function ShippingOptions({
   );
 
   return (
-    <div className="space-y-4 animate-in fade-in duration-700 pt-4">
+    <div className="animate-in space-y-4 fade-in duration-700">
       {/* Additional Info Section */}
       <div className="space-y-4">
         <div className="flex items-center gap-4 mb-2">

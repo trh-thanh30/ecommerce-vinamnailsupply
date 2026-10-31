@@ -29,7 +29,7 @@ export const CustomToggleCard = ({
       onClick={onToggle}
       className={cn(
         'flex items-center justify-between p-6 border cursor-pointer transition-all duration-500 group bg-white',
-        !isStatic && isOpen ? 'border-primary-400' : 'border-zinc-100 hover:border-primary-400',
+        !isStatic && isOpen ? 'border-primary-400' : 'border-primary-100 hover:border-primary-400',
       )}
     >
       <div className="flex items-center gap-5">
@@ -73,7 +73,7 @@ export const CustomToggleCard = ({
     {!isStatic && children && (
       <div
         className={cn(
-          'overflow-hidden transition-all duration-500 ease-in-out border-x border-b border-zinc-100 bg-white',
+          'overflow-hidden border-x border-b border-primary-100 bg-white transition-all duration-500 ease-in-out',
           isOpen
             ? 'max-h-[800px] opacity-100 p-6 visible'
             : 'max-h-0 opacity-0 p-0 invisible border-none',
@@ -105,7 +105,7 @@ export default function CouponLoginToggles({
     Boolean(disabledReason) || isApplying || !normalizedInput || isAppliedCode;
 
   return (
-    <div className="space-y-2 mb-2">
+    <div className="shadow-sm shadow-primary-50">
       <CustomToggleCard
         icon={Tag}
         title="Have a coupon?"

@@ -2,6 +2,7 @@ import { PAYMENT_CARD_ICONS, type PaymentMethodIcon } from '@/app/constants/icon
 import { PAYMENT_DISABLED } from '@/lib/payment-config';
 import { toast } from '@repo/shared';
 import { ExpressCheckoutElement, PaymentElement, useStripe } from '@stripe/react-stripe-js';
+import { MapPin } from 'lucide-react';
 import React, { useState } from 'react';
 import ToggleCard from './ToggleCard';
 
@@ -195,17 +196,44 @@ export default function PaymentSection({
                 description={option.description}
                 notice={
                   option.id === 'CASH_ON_DELIVERY' ? (
-                    <>
-                      <span className="block">
-                        Only apply for Merseyside (Liverpool area) only.
-                      </span>
-                      {(codPostcodesLoading || codPostcodePatterns.length > 0) && (
-                        <span className="block">
-                          Available postcodes:{' '}
-                          {codPostcodesLoading ? 'Loading...' : codPostcodePatterns.join(', ')}
-                        </span>
-                      )}
-                    </>
+                    <div className="flex items-start gap-3">
+                      <MapPin
+                        aria-hidden="true"
+                        className="mt-0.5 h-4 w-4 shrink-0 text-primary-500"
+                      />
+                      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                          <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+                            Delivery area
+                          </p>
+                          <p className="mt-0.5 text-xs font-medium text-zinc-700">
+                            Merseyside (Liverpool area) only
+                          </p>
+                        </div>
+
+                        {(codPostcodesLoading || codPostcodePatterns.length > 0) && (
+                          <div className="sm:text-right">
+                            <p className="text-[10px] text-zinc-400">Available postcodes</p>
+                            <div className="mt-1 flex flex-wrap gap-1 sm:justify-end">
+                              {codPostcodesLoading ? (
+                                <span className="inline-flex rounded border border-primary-200 bg-white px-2 py-0.5 text-[10px] font-medium text-primary-500">
+                                  Loading...
+                                </span>
+                              ) : (
+                                codPostcodePatterns.map((postcode) => (
+                                  <span
+                                    key={postcode}
+                                    className="inline-flex rounded border border-primary-200 bg-white px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-primary-500"
+                                  >
+                                    {postcode}
+                                  </span>
+                                ))
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    </div>
                   ) : undefined
                 }
                 icons={option.icons}

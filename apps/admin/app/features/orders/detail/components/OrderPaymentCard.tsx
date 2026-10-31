@@ -20,6 +20,7 @@ export function OrderPaymentCard({
   showVat,
   vatLabel,
   canConfirmPayment,
+  canConfirmStripePayment,
   canMarkPaymentPending,
   canMarkPaymentFailed,
   isUpdatingPayment,
@@ -35,6 +36,7 @@ export function OrderPaymentCard({
   showVat: boolean;
   vatLabel: string;
   canConfirmPayment: boolean;
+  canConfirmStripePayment: boolean;
   canMarkPaymentPending: boolean;
   canMarkPaymentFailed: boolean;
   isUpdatingPayment: boolean;
@@ -170,7 +172,9 @@ export function OrderPaymentCard({
                   variant={paymentLinkUrl ? 'outline' : 'default'}
                   className="h-9 gap-2 rounded-full text-xs font-semibold"
                   onClick={onCreatePaymentLink}
-                  disabled={isCreatingPaymentLink || paymentLinkCooldown.isCoolingDown}
+                  disabled={
+                    isCreatingPaymentLink || isUpdatingPayment || paymentLinkCooldown.isCoolingDown
+                  }
                 >
                   <RefreshCw className={`h-4 w-4 ${isCreatingPaymentLink ? 'animate-spin' : ''}`} />
                   {paymentLinkCooldown.isCoolingDown
@@ -179,6 +183,18 @@ export function OrderPaymentCard({
                       ? 'Regenerate link'
                       : 'Generate link'}
                 </Button>
+                {canConfirmStripePayment ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-9 gap-2 rounded-full border-emerald-200 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800"
+                    onClick={onOpenConfirmPayment}
+                    disabled={isUpdatingPayment || isCreatingPaymentLink}
+                  >
+                    <BanknoteIcon className="h-4 w-4" />
+                    Mark paid
+                  </Button>
+                ) : null}
               </div>
               {paymentLinkExpiresAt ? (
                 <p className="text-[11px] text-muted-foreground">

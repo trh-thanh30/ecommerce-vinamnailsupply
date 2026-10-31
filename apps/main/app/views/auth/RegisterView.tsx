@@ -54,7 +54,7 @@ export function RegisterView({ onSwitchToLogin, isModal }: RegisterViewProps) {
 
   return (
     <div className="w-full animate-in fade-in slide-in-from-bottom-2 duration-500">
-      <Card className="w-full  border-pink-100/50 backdrop-blur-sm bg-white/95">
+      <Card className="w-full border-pink-100/50 bg-white">
         <CardHeader className="space-y-1">
           <CardTitle className="text-2xl font-medium text-center text-zinc-800">Sign Up</CardTitle>
           <CardDescription className="text-center text-zinc-500">

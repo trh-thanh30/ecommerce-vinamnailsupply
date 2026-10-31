@@ -60,6 +60,12 @@ export class UpdateOrderStatusUseCase {
           tx,
         );
 
+        await this.orderAdminRepository.syncItemFulfillmentByOrderStatus(
+          updatedOrder.id,
+          status,
+          tx,
+        );
+
         const payments = await this.orderAdminRepository.findPaymentsByOrderId(
           currentOrder.id,
           tx,
@@ -158,6 +164,12 @@ export class UpdateOrderStatusUseCase {
             currentOrder.status,
             currentOrder.metadata,
           ),
+          tx,
+        );
+
+        await this.orderAdminRepository.syncItemFulfillmentByOrderStatus(
+          updatedOrder.id,
+          status,
           tx,
         );
 

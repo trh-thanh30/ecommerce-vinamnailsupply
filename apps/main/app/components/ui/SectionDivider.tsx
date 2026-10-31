@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { LucideIcon } from 'lucide-react';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 interface SectionDividerProps {
@@ -26,7 +26,7 @@ export default function SectionDivider({
           <div className="h-px flex-1 bg-primary-100"></div>
           <div className="flex items-center gap-2 px-3 py-1 border border-primary-100 rounded-full bg-white shadow-xs max-w-[90vw] sm:max-w-none">
             <Icon className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-primary-400 shrink-0" />
-            <h2 className="text-[10px] sm:text-xs md:text-sm lg:text-base tracking-[0.12em] sm:tracking-[0.2em] text-primary-400 uppercase font-medium whitespace-nowrap">
+            <h2 className=" text-xs md:text-sm lg:text-base tracking-[0.12em] sm:tracking-[0.2em] text-primary-400 uppercase font-medium whitespace-nowrap">
               {title}
             </h2>
           </div>

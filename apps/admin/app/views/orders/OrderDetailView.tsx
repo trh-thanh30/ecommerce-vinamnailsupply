@@ -134,6 +134,7 @@ export function OrderDetailView({ order_code }: OrderDetailViewProps) {
             showVat={state.showVat}
             vatLabel={state.vatLabel}
             canConfirmPayment={state.canConfirmPayment}
+            canConfirmStripePayment={state.canConfirmStripePayment}
             canMarkPaymentPending={state.canMarkPaymentPending}
             canMarkPaymentFailed={state.canMarkPaymentFailed}
             isUpdatingPayment={actions.isUpdatingPayment}
