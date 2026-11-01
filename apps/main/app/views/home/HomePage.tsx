@@ -11,7 +11,9 @@ import { HomeSectionGroup } from '@/app/views/home/components/HomeSection';
 import HomepageProductSectionSlot from '@/app/views/home/components/HomepageProductSectionSlot';
 import MiniHero from '@/app/views/home/components/MiniHero';
 import WholesaleSalonCta from '@/app/views/home/components/WholesaleSalonCta';
+import { shouldHidePublicHomepageProducts } from '@/app/views/home/utils/homepage-pricing.utils';
 import type { StorefrontHomepageData } from '@repo/shared';
+import { useEffect, useState } from 'react';
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 export default function HomePage({
@@ -19,13 +21,23 @@ export default function HomePage({
 }: {
   initialHomepageData?: StorefrontHomepageData;
 }) {
+  const [hasClientMounted, setHasClientMounted] = useState(false);
   const pricingTier = useAuthStore((state) => state.user?.customer_tier ?? 'GUEST');
-  const { data: homepageData, isFetching } = useStorefrontHomepage(initialHomepageData);
+  const { data: homepageData, isFetching, hasSession } = useStorefrontHomepage(initialHomepageData);
   const storefrontSetting = homepageData?.setting ?? initialHomepageData?.setting;
   const visibleProductSections =
     homepageData?.product_sections ?? initialHomepageData?.product_sections ?? [];
-  const isProductSectionLoading =
-    (pricingTier !== 'GUEST' && !homepageData) || (isFetching && !homepageData);
+  const isProductSectionLoading = shouldHidePublicHomepageProducts({
+    hasClientMounted,
+    hasSession,
+    pricingTier,
+    hasHomepageData: Boolean(homepageData),
+    isFetching,
+  });
+
+  useEffect(() => {
+    setHasClientMounted(true);
+  }, []);
 
   return (
     <main>
