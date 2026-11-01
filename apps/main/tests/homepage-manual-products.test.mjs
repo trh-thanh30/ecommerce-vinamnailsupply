@@ -34,6 +34,9 @@ test('homepage resolves ordered pins and keeps an empty manual section empty', a
   assert.match(homepageProducts, /section\.selection_mode === 'MANUAL'/);
   assert.match(homepageProducts, /configuredPinnedIds\.flatMap/);
   assert.match(homepageProducts, /origin: 'PINNED'/);
-  assert.match(homePage, /products=\{visibleProductSections\[0\]\.products\}/);
+  assert.match(
+    homePage,
+    /isProductSectionLoading \? undefined : visibleProductSections\[0\]\.products/,
+  );
   assert.match(slot, /products=\{products\}/);
 });

@@ -39,5 +39,8 @@ test('homepage loads, sorts, and links automatic category products', async () =>
   assert.match(links, /section\.category\.is_active && !section\.category\.is_deleted/);
   assert.match(homepageService, /section\.category\?\.is_active !== false/);
   assert.match(homepageService, /section\.category\?\.is_deleted !== true/);
-  assert.match(homePage, /homepageData\?\.product_sections \?\? \[\]/);
+  assert.match(
+    homePage,
+    /homepageData\?\.product_sections \?\? initialHomepageData\?\.product_sections \?\? \[\]/,
+  );
 });

@@ -22,7 +22,10 @@ test('storefront renders active custom homepage sections', async () => {
     readRepoFile('apps', 'main', 'app', 'views', 'home', 'components', 'CustomProductsSection.tsx'),
   ]);
 
-  assert.match(homePage, /homepageData\?\.product_sections \?\? \[\]/);
+  assert.match(
+    homePage,
+    /homepageData\?\.product_sections \?\? initialHomepageData\?\.product_sections \?\? \[\]/,
+  );
   assert.match(sectionSlot, /<CustomProductsSection section=\{section\}/);
   assert.match(customSection, /products\?: Product\[\]/);
   assert.match(customSection, /ProductCard products=\{products\}/);
