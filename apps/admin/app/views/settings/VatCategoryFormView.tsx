@@ -168,7 +168,7 @@ export function VatCategoryFormView({
               <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
                 {isEditMode ? 'Edit VAT Category' : 'Create VAT Category'}
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {isEditMode
                   ? 'Update this VAT rate and product assignment state.'
                   : 'Create a VAT rate products can use.'}

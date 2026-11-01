@@ -88,7 +88,7 @@ export function InventoryDetailView() {
             Back
           </Button>
           <div className="w-full min-w-0">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground sm:text-3xl [overflow-wrap:anywhere]">
               {item.variant_name || item.product_name}
             </h1>
             <div className="mt-1 flex min-w-0 flex-col items-start gap-2 text-sm text-muted-foreground sm:flex-row sm:flex-wrap sm:items-center">

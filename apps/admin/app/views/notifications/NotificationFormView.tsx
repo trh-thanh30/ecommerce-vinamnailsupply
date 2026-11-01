@@ -107,7 +107,7 @@ export function NotificationFormView() {
           </Button>
           <div className="w-full min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight">Create Notification</h1>
-            <p className="text-sm text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               Compose a message for all users, selected roles, or a custom user list.
             </p>
           </div>

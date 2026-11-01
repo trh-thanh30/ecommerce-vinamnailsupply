@@ -58,8 +58,8 @@ export default function MediaView() {
     <div className="space-y-4 sm:space-y-6">
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Media Library</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Media Library</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Upload product images first, copy their asset links, then paste those links into the
             product import Excel file.
           </p>

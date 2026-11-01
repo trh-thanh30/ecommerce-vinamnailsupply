@@ -273,8 +273,10 @@ export function CustomerListView() {
       <div className="flex flex-col gap-6 h-full">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-3xl font-bold tracking-tight">Customers</h2>
-            <p className="text-muted-foreground">Manage your store customers and users.</p>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Customers</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Manage your store customers and users.
+            </p>
           </div>
           <div className="flex items-center gap-2">
             <ResetRefreshButton

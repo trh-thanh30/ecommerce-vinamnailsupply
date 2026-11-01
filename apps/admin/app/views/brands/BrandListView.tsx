@@ -338,8 +338,8 @@ export function BrandListView() {
       <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Brands</h2>
-            <p className="text-muted-foreground">Manage your product brands.</p>
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Brands</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Manage your product brands.</p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <ResetRefreshButton

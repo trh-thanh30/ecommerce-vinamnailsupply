@@ -260,7 +260,7 @@ export function LoyaltyPointsSettingsView() {
     <div className="mx-auto max-w-7xl space-y-6 pb-10">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Loyalty Points</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Loyalty Points</h1>
           <p className="text-sm text-muted-foreground">
             Configure how customers earn, expire, and redeem reward points.
           </p>

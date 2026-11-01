@@ -25,7 +25,7 @@ export function OverviewView() {
       {/* Header section */}
       <div className="flex min-w-0 flex-col justify-between gap-4 border-b pb-4 sm:flex-row sm:items-end sm:pb-6">
         <div className="flex min-w-0 flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Dashboard Overview</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Dashboard Overview</h1>
           <p className="text-sm text-muted-foreground">
             Welcome back! Here&apos;s what&apos;s happening with your store{' '}
             {period === 'day' ? 'today' : 'this month'}.

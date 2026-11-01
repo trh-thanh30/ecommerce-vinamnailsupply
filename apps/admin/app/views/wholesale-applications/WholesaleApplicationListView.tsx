@@ -538,7 +538,7 @@ export function WholesaleApplicationListView() {
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Wholesale Applications
             </h1>
-            <p className="mt-1 text-sm font-medium text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               Review business requests for salon wholesale pricing.
             </p>
           </div>

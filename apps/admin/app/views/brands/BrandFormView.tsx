@@ -179,7 +179,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
               Back to brands
             </Link>
           </Button>
-          <h2 className="w-full min-w-0 truncate text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="w-full min-w-0 truncate text-2xl font-semibold tracking-tight sm:text-3xl">
             {isEdit ? 'Edit Brand' : 'Create Brand'}
           </h2>
         </div>

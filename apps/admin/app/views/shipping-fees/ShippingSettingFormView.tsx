@@ -166,7 +166,7 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
           </Button>
           <div className="w-full min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                 {isEditing ? 'Edit Shipping Setting' : 'Create Shipping Setting'}
               </h1>
               {setting?.is_default && <Badge variant="success">Current default</Badge>}

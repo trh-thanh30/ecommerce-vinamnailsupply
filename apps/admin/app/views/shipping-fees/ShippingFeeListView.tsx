@@ -32,8 +32,8 @@ export function ShippingFeeListView() {
       <div className="flex min-w-0 flex-col gap-4 sm:gap-6">
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Shipping</h2>
-            <p className="text-muted-foreground">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Shipping</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               Manage regular flat shipping and measured shipping rates for liquid, flammable, and
               big size products, plus postcode eligibility for Cash on Delivery.
             </p>
