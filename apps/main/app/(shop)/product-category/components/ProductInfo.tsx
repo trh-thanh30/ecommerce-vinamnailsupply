@@ -1,8 +1,8 @@
 'use client';
-import FormWholesale from '@/app/components/wholesale/FormWholesale';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import StarRating from '@/app/components/ui/StarRating';
+import FormWholesale from '@/app/components/wholesale/FormWholesale';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { getProductDescriptionHtml } from '@/app/utils/product-description';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
@@ -200,7 +200,7 @@ export default function ProductInfo({
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
             {hasDiscount && (
-              <span className="text-xs text-zinc-400 font-medium line-through">
+              <span className="text-sm text-zinc-400 font-medium line-through">
                 {currency}
                 {formatPrice(originPrice)}
               </span>
@@ -229,7 +229,7 @@ export default function ProductInfo({
                 </span>
               )}
               {product.price_tier === 'WHOLESALE' && (
-                <span className="text-[10px] font-medium text-primary-500 uppercase tracking-widest">
+                <span className="text-xs font-medium text-primary-500 uppercase tracking-widest">
                   Wholesale
                 </span>
               )}
@@ -353,7 +353,7 @@ export default function ProductInfo({
                 <span className="text-[10px] font-medium text-zinc-500 uppercase tracking-[0.18em]">
                   {attr.name}
                 </span>
-                <span className="text-[10px] font-medium text-primary-500 uppercase tracking-wide">
+                <span className="text-xs font-medium text-primary-500 uppercase tracking-wide">
                   Selected: {selectedAttributes[attr.name]}
                 </span>
               </div>
@@ -362,7 +362,7 @@ export default function ProductInfo({
                   <button
                     key={tIdx}
                     onClick={() => handleAttributeSelect(attr.name, term.name)}
-                    className={`min-h-10 px-4 py-2 text-[11px] font-medium transition-all border uppercase tracking-[0.12em] shadow-sm
+                    className={`min-h-10 px-4 py-2 text-xs cursor-pointer font-medium transition-all border uppercase tracking-[0.12em] shadow-sm
                       ${
                         selectedAttributes[attr.name] === term.name
                           ? 'border-primary-400 bg-primary-50 text-primary-600 shadow-primary-100'

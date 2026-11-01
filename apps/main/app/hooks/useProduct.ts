@@ -1,6 +1,14 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useAuthStore } from '../(shop)/store/useAuthStore';
 import { productApi } from '../api/product.api';
-import type { Product, ProductFeedQueryParams, ProductQueryParams } from '@repo/shared';
+import {
+  tokenStore,
+  type Product,
+  type ProductFeedQueryParams,
+  type ProductQueryParams,
+} from '@repo/shared';
+
+const usePricingTier = () => useAuthStore((state) => state.user?.customer_tier ?? 'GUEST');
 
 export const isInvalidProductFeedCursorError = (error: unknown) => {
   if (!error || typeof error !== 'object') return false;
@@ -19,8 +27,10 @@ export const isInvalidProductFeedCursorError = (error: unknown) => {
  * @param params Query parameters for filtering, sorting, and pagination
  */
 export const useProducts = (params?: ProductQueryParams, options?: { enabled?: boolean }) => {
+  const pricingTier = usePricingTier();
+
   return useQuery({
-    queryKey: ['products', params],
+    queryKey: ['products', params, pricingTier],
     queryFn: () => productApi.getProducts(params),
     staleTime: 2 * 60 * 1000,
     placeholderData: (previousData) => previousData,
@@ -29,8 +39,10 @@ export const useProducts = (params?: ProductQueryParams, options?: { enabled?: b
 };
 
 export const useProductsByIds = (ids: string[], options?: { enabled?: boolean }) => {
+  const pricingTier = usePricingTier();
+
   return useQuery({
-    queryKey: ['products', 'by-ids', ids],
+    queryKey: ['products', 'by-ids', ids, pricingTier],
     queryFn: () => productApi.getProductsByIds(ids),
     enabled: ids.length > 0,
     staleTime: 2 * 60 * 1000,
@@ -42,8 +54,10 @@ export const useInfiniteProducts = (
   params: Omit<ProductFeedQueryParams, 'cursor'>,
   options?: { enabled?: boolean },
 ) => {
+  const pricingTier = usePricingTier();
+
   return useInfiniteQuery({
-    queryKey: ['products', 'feed', params],
+    queryKey: ['products', 'feed', params, pricingTier],
     queryFn: ({ pageParam }) => productApi.getProductFeed({ ...params, cursor: pageParam }),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (lastPage) =>
@@ -64,18 +78,25 @@ export const useProductBySlug = (
     initialData?: Product;
   },
 ) => {
+  const pricingTier = usePricingTier();
+  const shouldRefreshPersonalizedPrice =
+    Boolean(options?.initialData) && tokenStore.hasRefreshToken();
+
   return useQuery({
-    queryKey: ['product', slug, options?.includeDiscount],
+    queryKey: ['product', slug, options?.includeDiscount, pricingTier],
     queryFn: () => productApi.getProductBySlug(slug!, options),
     enabled: !!slug,
     initialData: options?.initialData,
     staleTime: options?.initialData ? 60_000 : undefined,
+    refetchOnMount: shouldRefreshPersonalizedPrice ? 'always' : false,
   });
 };
 
 export const useRelatedProducts = (productId: string, limit = 20) => {
+  const pricingTier = usePricingTier();
+
   return useQuery({
-    queryKey: ['products', 'related', productId, limit],
+    queryKey: ['products', 'related', productId, limit, pricingTier],
     queryFn: () => productApi.getRelatedProducts(productId, limit),
     enabled: Boolean(productId),
   });
