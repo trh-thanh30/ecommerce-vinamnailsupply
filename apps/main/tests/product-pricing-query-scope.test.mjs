@@ -25,4 +25,6 @@ test('personalized product caches are scoped by the current customer tier', asyn
 
   assert.match(homepageHook, /useAuthStore/);
   assert.match(homepageHook, /\.\.\.STOREFRONT_HOMEPAGE_QUERY_KEY, pricingTier/);
+  assert.match(homepageHook, /pricingTier === ['"]GUEST['"] \? initialData : undefined/);
+  assert.match(homepageHook, /pricingTier !== ['"]GUEST['"]/);
 });

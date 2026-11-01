@@ -176,6 +176,11 @@ describe('wholesale application use cases', () => {
       transaction: jest.fn((fn) =>
         fn({
           customer: {
+            findUnique: jest.fn().mockResolvedValue({
+              id: 'customer-1',
+              user_id: 'user-1',
+              is_guest: false,
+            }),
             update: customerUpdate,
           },
         }),
@@ -212,6 +217,7 @@ describe('wholesale application use cases', () => {
         status: wholesale_application_status.APPROVED,
         reviewed_by_id: 'admin-1',
         admin_note: 'Approved',
+        customer_id: 'customer-1',
       }),
       expect.any(Object),
     );

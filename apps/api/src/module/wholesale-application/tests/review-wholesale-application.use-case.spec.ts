@@ -19,7 +19,23 @@ function setup(
     customer_id: userId ? 'customer-1' : null,
     customer: userId ? { user_id: userId } : null,
   };
-  const tx = { customer: { update: jest.fn().mockResolvedValue({}) } };
+  const tx = {
+    customer: {
+      findUnique: jest
+        .fn()
+        .mockResolvedValue(
+          userId
+            ? { id: 'customer-1', user_id: userId, is_guest: false }
+            : null,
+        ),
+      findFirst: jest.fn().mockResolvedValue(null),
+      create: jest.fn().mockResolvedValue({
+        id: 'created-customer',
+        user_id: null,
+      }),
+      update: jest.fn().mockResolvedValue({}),
+    },
+  };
   const repository = {
     transaction: jest.fn(
       async (callback: (client: typeof tx) => Promise<unknown>) => {
@@ -112,6 +128,102 @@ describe('Wholesale application review messages', () => {
     await useCase.execute('application-1', { id: 'admin-1' }, 'APPROVED', {});
     expect(email.sendJob).toHaveBeenCalledTimes(1);
     expect(notifications.execute).not.toHaveBeenCalled();
+  });
+
+  it('links an unlinked application to the matching account customer and upgrades its tier', async () => {
+    const { useCase, repository, tx } = setup(
+      wholesale_application_status.PENDING,
+      null,
+    );
+    tx.customer.findFirst.mockResolvedValueOnce({
+      id: 'matched-customer',
+      user_id: 'matched-user',
+      is_guest: false,
+    });
+
+    await useCase.execute('application-1', { id: 'admin-1' }, 'APPROVED', {});
+
+    expect(tx.customer.findFirst).toHaveBeenCalledWith({
+      where: {
+        user: {
+          email: {
+            equals: 'alice@example.com',
+            mode: 'insensitive',
+          },
+        },
+      },
+      select: { id: true, user_id: true, is_guest: true },
+    });
+    expect(tx.customer.update).toHaveBeenCalledWith({
+      where: { id: 'matched-customer' },
+      data: { customer_tier: 'WHOLESALE' },
+    });
+    expect(repository.update).toHaveBeenCalledWith(
+      'application-1',
+      expect.objectContaining({ customer_id: 'matched-customer' }),
+      tx,
+    );
+  });
+
+  it('prefers a registered account over the anonymous customer attached to the application', async () => {
+    const { useCase, repository, tx } = setup();
+    repository.findById.mockResolvedValue({
+      id: 'application-1',
+      status: wholesale_application_status.PENDING,
+      full_name: 'Alice Buyer',
+      email: 'alice@example.com',
+      phone: '07123456789',
+      business_name: 'Alice Nails',
+      customer_id: 'guest-customer',
+      customer: { user_id: null },
+    });
+    tx.customer.findUnique.mockResolvedValue({
+      id: 'guest-customer',
+      user_id: null,
+      is_guest: true,
+    });
+    tx.customer.findFirst.mockResolvedValueOnce({
+      id: 'registered-customer',
+      user_id: 'user-1',
+      is_guest: false,
+    });
+
+    await useCase.execute('application-1', { id: 'admin-1' }, 'APPROVED', {});
+
+    expect(tx.customer.update).toHaveBeenCalledWith({
+      where: { id: 'registered-customer' },
+      data: { customer_tier: 'WHOLESALE' },
+    });
+    expect(repository.update).toHaveBeenCalledWith(
+      'application-1',
+      expect.objectContaining({ customer_id: 'registered-customer' }),
+      tx,
+    );
+  });
+
+  it('creates a wholesale customer profile when an approved applicant has no customer yet', async () => {
+    const { useCase, repository, tx } = setup(
+      wholesale_application_status.PENDING,
+      null,
+    );
+
+    await useCase.execute('application-1', { id: 'admin-1' }, 'APPROVED', {});
+
+    expect(tx.customer.create).toHaveBeenCalledWith({
+      data: {
+        username: 'Alice Buyer',
+        email: 'alice@example.com',
+        phone: undefined,
+        customer_tier: 'WHOLESALE',
+        is_guest: false,
+      },
+      select: { id: true, user_id: true, is_guest: true },
+    });
+    expect(repository.update).toHaveBeenCalledWith(
+      'application-1',
+      expect.objectContaining({ customer_id: 'created-customer' }),
+      tx,
+    );
   });
 
   it('does not send messages when the transaction fails', async () => {
