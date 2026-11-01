@@ -14,6 +14,7 @@ import { type Product } from '@repo/shared';
 import { CreditCard, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import ProductBulkDiscount from './ProductBulkDiscount';
+import ProductMetadataChips from './ProductMetadataChips';
 import QuantitySelector from './QuantitySelector';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
@@ -388,19 +389,7 @@ export default function ProductInfo({
         </div>
       )}
 
-      {/* Tags Display */}
-      {!isList && product.tags && product.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {product.tags.map((tag, i) => (
-            <span
-              key={i}
-              className="text-xs font-medium text-zinc-500 uppercase tracking-widest border border-zinc-200 px-2 py-1 hover:border-primary-400 hover:text-primary-400 transition-colors cursor-default"
-            >
-              #{tag.name}
-            </span>
-          ))}
-        </div>
-      )}
+      {!isList && <ProductMetadataChips product={product} />}
 
       {/* Key Info Grid - Only Horizontal/List */}
       {isHorizontal && (
