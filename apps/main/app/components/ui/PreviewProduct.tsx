@@ -7,6 +7,7 @@ import ProductNotFoundState from '@/app/components/products/ProductNotFoundState
 import FallbackImage, { DEFAULT_IMAGE_FALLBACK, getImageListSrc } from './FallbackImage';
 import { Star, Minus, Plus, ArrowRight, X, ChevronLeft, ChevronRight } from 'lucide-react';
 import SaleBtn from './SaleBtn';
+import { resolveProductPricePresentation } from '@/app/utils/product-price-presentation';
 import { formatPrice, cn } from '@/lib/utils';
 import { useProductBySlug } from '@/app/hooks/useProduct';
 import { motion } from 'framer-motion';
@@ -147,7 +148,12 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
     ? (priceVariant.display_compare_price ?? null)
     : (product?.display_compare_price ?? null);
   const isVariantPrice = !!priceVariant;
-  const hasDiscount = comparePrice !== null && comparePrice > priceNow;
+  const priceTier = priceVariant?.price_tier ?? product?.price_tier;
+  const { badgeText, hasComparePrice } = resolveProductPricePresentation({
+    price: priceNow,
+    comparePrice,
+    priceTier,
+  });
   const descriptionHtml = useMemo(
     () => rewriteLegacyStoreLinks(getProductDescriptionHtml(product)),
     [product],
@@ -355,13 +361,13 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   </>
                 )}
 
-                {hasDiscount && (
+                {badgeText && (
                   <motion.div
                     initial={{ scale: 0, rotate: -15 }}
                     animate={{ scale: 1, rotate: 0 }}
                     className="absolute top-6 left-6 z-20"
                   >
-                    <SaleBtn />
+                    <SaleBtn text={badgeText} />
                   </motion.div>
                 )}
               </div>
@@ -427,7 +433,7 @@ export default function PreviewProduct({ isOpen, onClose, slug }: PreviewProduct
                   )}
                   £{formatPrice(priceNow)}
                 </span>
-                {hasDiscount && (
+                {hasComparePrice && (
                   <div className="flex items-baseline gap-2">
                     <span className="text-lg font-medium text-muted-foreground line-through">
                       £{formatPrice(comparePrice)}

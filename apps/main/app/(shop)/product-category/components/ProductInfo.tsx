@@ -6,6 +6,7 @@ import FormWholesale from '@/app/components/wholesale/FormWholesale';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { getProductDescriptionHtml } from '@/app/utils/product-description';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
+import { resolveProductPricePresentation } from '@/app/utils/product-price-presentation';
 import { hasProductVat } from '@/app/utils/product-tax';
 import { rewriteLegacyStoreLinks } from '@/app/utils/rewrite-legacy-store-links';
 import { formatPrice } from '@/lib/utils';
@@ -21,6 +22,7 @@ type SelectedVariantSummary = {
   quantity: number;
   display_price?: number;
   display_compare_price?: number | null;
+  price_tier?: 'PUBLIC' | 'WHOLESALE';
   price?: number;
 };
 
@@ -129,7 +131,13 @@ export default function ProductInfo({
     ? (priceVariant.display_compare_price ?? null)
     : product.display_compare_price;
   const isVariantPrice = !!priceVariant;
-  const hasDiscount = originPrice !== null && originPrice !== undefined && originPrice > priceNow;
+  const priceTier = priceVariant?.price_tier ?? product.price_tier;
+  const { hasComparePrice, isWholesalePrice, isSalePrice, savingsPercent } =
+    resolveProductPricePresentation({
+      price: priceNow,
+      comparePrice: originPrice,
+      priceTier,
+    });
   const currency = CURRENCY_SYMBOL;
   const availableQuantity = Math.max(
     0,
@@ -158,6 +166,7 @@ export default function ProductInfo({
             quantity: priceVariant.quantity,
             display_price: priceVariant.display_price,
             display_compare_price: priceVariant.display_compare_price,
+            price_tier: priceVariant.price_tier,
             price: priceVariant.price,
           }
         : undefined,
@@ -198,7 +207,7 @@ export default function ProductInfo({
 
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
-            {hasDiscount && (
+            {hasComparePrice && (
               <span className="text-sm text-zinc-400 font-medium line-through">
                 {currency}
                 {formatPrice(originPrice)}
@@ -227,9 +236,9 @@ export default function ProductInfo({
                   inc. VAT
                 </span>
               )}
-              {product.price_tier === 'WHOLESALE' && (
+              {isWholesalePrice && (
                 <span className="text-xs font-medium text-primary-500 uppercase tracking-widest">
-                  Wholesale
+                  Salon price
                 </span>
               )}
               {isNormalUser && (
@@ -324,7 +333,7 @@ export default function ProductInfo({
       </header>
 
       {/* Promo Banner - Optional, using a placeholder logic for now since API doesn't have it explicitly */}
-      {hasDiscount && (
+      {hasComparePrice && (
         <div
           className={
             isHorizontal
@@ -333,9 +342,11 @@ export default function ProductInfo({
           }
         >
           <p className="text-[12px] font-medium  text-primary-600 uppercase tracking-tight">
-            Special Offer: SAVE {Math.round((1 - priceNow / originPrice) * 100)}%
+            {isWholesalePrice
+              ? `Your Salon Price: You save ${savingsPercent}% with your Salon account`
+              : `Special Offer: SAVE ${savingsPercent}%`}
           </p>
-          {isHorizontal && !isList && (
+          {isHorizontal && !isList && isSalePrice && (
             <span className="text-[10px] font-medium text-primary-400 uppercase group-hover:text-primary-600 transition-colors">
               Limited Time Only
             </span>

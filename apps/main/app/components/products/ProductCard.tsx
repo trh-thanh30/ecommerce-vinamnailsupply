@@ -15,6 +15,7 @@ import ProductLink from './ProductLink';
 
 import { useWishlist } from '@/app/hooks/useWishlist';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
+import { resolveProductPricePresentation } from '@/app/utils/product-price-presentation';
 import { hasProductVat } from '@/app/utils/product-tax';
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
@@ -58,16 +59,21 @@ export function ProductCardItem({
   const {
     price: priceNow,
     comparePrice,
+    priceTier,
     variantId,
     isVariantPrice,
     availableQuantity,
   } = getProductCardPricing(product);
   const isOutOfStock = availableQuantity <= 0;
   const originPrice = Number(comparePrice ?? 0);
-  const hasDiscount = !!comparePrice && originPrice > priceNow;
   const showVatLabel = hasProductVat(product);
   const isNew = is_featured; // Mapping is_featured to isNew as a placeholder if needed
-  const badgeText = hasDiscount ? 'SALE' : isNew ? 'NEW' : null;
+  const { badgeText, hasComparePrice } = resolveProductPricePresentation({
+    price: priceNow,
+    comparePrice,
+    priceTier,
+    isNew,
+  });
   const isWishlisted =
     product.is_wishlist ||
     isInWishlist(id, variantId) ||
@@ -307,7 +313,7 @@ export function ProductCardItem({
             <div className="hidden md:block relative h-12 overflow-hidden">
               <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
                 <div className="flex items-baseline justify-center gap-x-3">
-                  {hasDiscount && (
+                  {hasComparePrice && (
                     <span className="text-xs font-medium text-gray-900/30 line-through">
                       £{formatPrice(originPrice)}
                     </span>
