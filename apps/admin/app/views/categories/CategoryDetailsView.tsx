@@ -60,6 +60,7 @@ export function CategoryDetailsView({ categoryId }: CategoryDetailsViewProps) {
         name: category.name,
         description: category.description ?? '',
         image_url: category.image_url ?? '',
+        banner_url: category.banner_url ?? '',
         parent_id: category.parent_id,
         is_active: category.is_active,
         child_ids: category.child_ids || [],

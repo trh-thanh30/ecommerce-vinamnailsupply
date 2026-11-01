@@ -33,8 +33,10 @@ export class HardDeleteCategoryUseCase {
 
     await this.categoryRepository.hardDelete(id);
 
-    if (category.image_url) {
-      await this.assetsService.deleteAssetByUrl(category.image_url, {
+    const imageUrls = new Set([category.image_url, category.banner_url]);
+    for (const imageUrl of imageUrls) {
+      if (!imageUrl) continue;
+      await this.assetsService.deleteAssetByUrl(imageUrl, {
         types: [asset_type.IMAGE, asset_type.THUMBNAIL],
       });
     }

@@ -7,6 +7,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  IsUrl,
   Min,
 } from 'class-validator';
 
@@ -21,10 +22,22 @@ export class CreateCategoryDto {
   @IsOptional()
   description?: string;
 
-  @ApiPropertyOptional({ description: 'Category image URL' })
+  @ApiPropertyOptional({ description: 'Category thumbnail URL' })
   @IsString()
   @IsOptional()
   image_url?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Category page banner URL',
+    nullable: true,
+  })
+  @IsUrl({
+    protocols: ['http', 'https'],
+    require_protocol: true,
+    require_tld: false,
+  })
+  @IsOptional()
+  banner_url?: string | null;
 
   @ApiPropertyOptional({ description: 'Parent category ID', example: null })
   @IsUUID('4', { message: 'Invalid parent category ID' })

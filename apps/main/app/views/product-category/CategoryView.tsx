@@ -182,7 +182,7 @@ export default function CategoryView({ slug }: { slug: string }) {
       {/* Gorgeous Hero Banner for Category */}
       <div className="relative w-full h-70 md:h-120 flex items-center justify-center overflow-hidden mb-12  shadow-sm z-10">
         <Image
-          src="/image-category-view.jpg"
+          src={categoryData?.banner_url || '/image-category-view.jpg'}
           alt={`${categoryTitle || 'Category'} Background`}
           fill
           className="object-cover"
