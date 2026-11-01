@@ -62,15 +62,79 @@ describe('MergeWishlistUseCase', () => {
 });
 
 describe('ListWishlistUseCase', () => {
-  it('delegates listing to repository', () => {
+  it('resolves current wholesale prices instead of returning stored snapshots', async () => {
     const repository = {
-      findWishlistForList: jest.fn().mockReturnValue({ id: 'wishlist-1' }),
+      findCustomerTier: jest
+        .fn()
+        .mockResolvedValue({ customer_tier: 'WHOLESALE' }),
+      findWishlistForList: jest.fn().mockResolvedValue({
+        id: 'wishlist-1',
+        items: [
+          {
+            id: 'wish-item-1',
+            price: 20,
+            product: {
+              base_price: 18,
+              sale_price: 16,
+              wholesale_price: 12,
+            },
+            variant: null,
+          },
+        ],
+      }),
     } as any;
 
-    expect(new ListWishlistUseCase(repository).execute('customer-1')).toEqual({
+    const result = await new ListWishlistUseCase(repository).execute(
+      'customer-1',
+    );
+
+    expect(result).toMatchObject({
       id: 'wishlist-1',
+      items: [
+        {
+          id: 'wish-item-1',
+          price: 12,
+          display_price: 12,
+          display_compare_price: 16,
+          price_tier: 'WHOLESALE',
+        },
+      ],
     });
+    expect(result?.items[0]?.product).not.toHaveProperty('wholesale_price');
     expect(repository.findWishlistForList).toHaveBeenCalledWith('customer-1');
+    expect(repository.findCustomerTier).toHaveBeenCalledWith('customer-1');
+  });
+
+  it('resolves current variant prices after an admin price update', async () => {
+    const repository = {
+      findCustomerTier: jest
+        .fn()
+        .mockResolvedValue({ customer_tier: 'MEMBER' }),
+      findWishlistForList: jest.fn().mockResolvedValue({
+        id: 'wishlist-1',
+        items: [
+          {
+            id: 'wish-item-1',
+            price: 30,
+            product: {
+              base_price: 25,
+              sale_price: null,
+              wholesale_price: 20,
+            },
+            variant: {
+              price: 22,
+              wholesale_price: 17,
+            },
+          },
+        ],
+      }),
+    } as any;
+
+    await expect(
+      new ListWishlistUseCase(repository).execute('customer-1'),
+    ).resolves.toMatchObject({
+      items: [{ id: 'wish-item-1', price: 22 }],
+    });
   });
 });
 
