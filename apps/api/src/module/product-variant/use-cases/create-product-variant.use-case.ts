@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma, ProductVariant } from '@prisma/client';
+import { normalizeOptionalWholesalePrice } from 'app/common/utils/price.util';
 import { GenerateProductSkuUseCase } from 'app/module/product/use-cases/generate-sku.use-case';
 import { InventoryService } from '../../inventory/inventory.service';
 import { CreateProductVariantDto } from '../dto/create-product-variant.dto';
@@ -33,6 +34,7 @@ export class CreateProductVariantUseCase {
       options,
       ...variantData
     } = dto;
+    const wholesalePrice = normalizeOptionalWholesalePrice(dto.wholesale_price);
 
     const client = tx;
     const product = await this.productVariantRepository.findProductById(
@@ -56,7 +58,11 @@ export class CreateProductVariantUseCase {
       );
     }
 
-    validateVariantPrices(dto.price, dto.wholesale_price, dto.cost_price);
+    validateVariantPrices(
+      dto.price,
+      wholesalePrice ?? undefined,
+      dto.cost_price,
+    );
 
     let sku = variantData.sku?.trim() || null;
     if (sku) {
@@ -83,6 +89,7 @@ export class CreateProductVariantUseCase {
       const variant = await this.productVariantRepository.create(
         {
           ...variantData,
+          wholesale_price: wholesalePrice,
           product_id,
           sku,
           attributes,

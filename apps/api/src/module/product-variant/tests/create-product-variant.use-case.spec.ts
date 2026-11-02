@@ -124,6 +124,22 @@ describe('CreateProductVariantUseCase', () => {
     );
   });
 
+  it('stores a zero wholesale price as not configured', async () => {
+    const repository = makeRepository();
+    const useCase = new CreateProductVariantUseCase(
+      repository,
+      { generateSku: jest.fn().mockResolvedValue('SKU000001') } as any,
+      { create: jest.fn().mockResolvedValue({}) } as any,
+    );
+
+    await useCase.execute({ ...dto, wholesale_price: 0 });
+
+    expect(repository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ wholesale_price: null }),
+      { tx: true },
+    );
+  });
+
   it('uses provided transaction and transaction SKU generator', async () => {
     const tx = { tx: true };
     const repository = makeRepository();

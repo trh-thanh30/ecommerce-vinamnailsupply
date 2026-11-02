@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Category, Prisma, brand_status, product_status } from '@prisma/client';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { normalizeOptionalWholesalePrice } from 'app/common/utils/price.util';
 import { toSlug } from 'common/utils/string.util';
 import { ProductImportSession } from '../types/product-import.types';
 import { CategoryPathConflictError } from '../category-path-conflict.error';
@@ -16,7 +17,9 @@ export class ProductImportCatalogRepository {
       select: { sku: true },
     });
     return new Set(
-      products.map((product) => product.sku).filter(Boolean) as string[],
+      products
+        .map((product) => product.sku)
+        .filter((sku): sku is string => sku !== null),
     );
   }
 
@@ -270,7 +273,9 @@ export class ProductImportCatalogRepository {
       short_desc: item.product.short_desc,
       base_price: item.product.base_price ?? 0,
       sale_price: item.product.sale_price,
-      wholesale_price: item.product.wholesale_price,
+      wholesale_price: normalizeOptionalWholesalePrice(
+        item.product.wholesale_price,
+      ),
       cost_price: item.product.cost_price,
       ...(!existing || item.product.images.length > 0
         ? { images: item.product.images }
@@ -341,7 +346,9 @@ export class ProductImportCatalogRepository {
         sku: variant.sku,
         barcode: this.cleanUniqueValue(variant.barcode),
         price: variant.price ?? item.product.base_price ?? 0,
-        wholesale_price: variant.wholesale_price,
+        wholesale_price: normalizeOptionalWholesalePrice(
+          variant.wholesale_price,
+        ),
         cost_price: variant.cost_price,
         weight: variant.weight,
         length: variant.length,
