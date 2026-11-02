@@ -2,6 +2,7 @@
 
 import FallbackImage, { getImageSrc } from '@/app/components/ui/FallbackImage';
 import SaleBtn from '@/app/components/ui/SaleBtn';
+import { useProductMetricsSettings } from '@/app/providers/StorefrontSettingsProvider';
 import { cn } from '@/lib/utils';
 import { Eye } from 'lucide-react';
 import dynamic from 'next/dynamic';
@@ -10,12 +11,11 @@ import { useEffect, useState } from 'react';
 import AddToBasketButton from './AddToBasketButton';
 import AddToWishlistButton from './AddToWishlistButton';
 import ProductCardMeta from './ProductCardMeta';
-import { useProductMetricsSettings } from '@/app/providers/StorefrontSettingsProvider';
 import ProductLink from './ProductLink';
 
 import { useWishlist } from '@/app/hooks/useWishlist';
-import { getProductCardPricing } from '@/app/utils/product-pricing';
 import { resolveProductPricePresentation } from '@/app/utils/product-price-presentation';
+import { getProductCardPricing } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
@@ -79,7 +79,7 @@ export function ProductCardItem({
     isInWishlist(id, variantId) ||
     wishlistItems.some((item) => item.product_id === id);
   const wishlistButtonClass = cn(
-    'absolute top-3 right-3 z-10 opacity-100 transition-all duration-300',
+    'absolute top-2 right-2 z-10 opacity-100 transition-all duration-300',
     isWishlisted
       ? 'md:opacity-100 md:scale-100'
       : 'md:opacity-0 md:group-hover:opacity-100 md:scale-90 md:group-hover:scale-100',

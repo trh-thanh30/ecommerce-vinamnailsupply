@@ -3,12 +3,15 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { getUniqueProductMetadataLabels } from '../app/utils/product-metadata.ts';
+import {
+  getUniqueProductMetadataItems,
+  getUniqueProductMetadataLabels,
+} from '../app/utils/product-metadata.ts';
 
 const testDirectory = path.dirname(fileURLToPath(import.meta.url));
 
 test('product details delegate metadata rendering to a dedicated component', async () => {
-  const [productInfo, metadataChips] = await Promise.all([
+  const [productInfo, metadataChips, searchView] = await Promise.all([
     readFile(
       path.resolve(testDirectory, '../app/(shop)/product-category/components/ProductInfo.tsx'),
       'utf8',
@@ -20,11 +23,42 @@ test('product details delegate metadata rendering to a dedicated component', asy
       ),
       'utf8',
     ),
+    readFile(path.resolve(testDirectory, '../app/views/search/SearchView.tsx'), 'utf8'),
   ]);
 
   assert.match(productInfo, /<ProductMetadataChips product=\{product\} \/>/);
-  assert.match(metadataChips, /getUniqueProductMetadataLabels\(product\)/);
+  assert.match(metadataChips, /getUniqueProductMetadataItems\(product\)/);
+  assert.match(metadataChips, /href=\{href\}/);
   assert.match(metadataChips, /#\{label\}/);
+  assert.match(searchView, /router\.back\(\)/);
+  assert.match(searchView, /router\.push\('\/product-category'\)/);
+  assert.doesNotMatch(searchView, /line-clamp-2 break-all text-3xl/);
+});
+
+test('metadata items link each source to its exact search filter', () => {
+  const items = getUniqueProductMetadataItems({
+    tags: [{ name: 'DND Duo' }],
+    category_name: 'Gel Polish',
+    brand_name: 'Moonshine',
+  });
+
+  assert.deepEqual(items, [
+    {
+      label: 'DND Duo',
+      kind: 'tag',
+      href: '/search?tag=DND+Duo',
+    },
+    {
+      label: 'Gel Polish',
+      kind: 'category',
+      href: '/search?category=Gel+Polish',
+    },
+    {
+      label: 'Moonshine',
+      kind: 'brand',
+      href: '/search?brand=Moonshine',
+    },
+  ]);
 });
 
 test('metadata labels keep tag-category-brand order and remove equivalent duplicates', () => {

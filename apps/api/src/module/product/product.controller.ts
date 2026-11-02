@@ -148,6 +148,7 @@ export class ProductController {
         status: z.nativeEnum(product_status).optional(),
         category_id: z.string().optional(),
         category_name: z.string().optional(),
+        tag_name: z.string().trim().max(80).optional(),
         brand_id: z.string().optional(),
         brand_name: z.string().optional(),
         min_base_price: z
@@ -228,6 +229,7 @@ export class ProductController {
         status: z.nativeEnum(product_status).optional(),
         category_id: z.string().optional(),
         category_name: z.string().optional(),
+        tag_name: z.string().trim().max(80).optional(),
         brand_id: z.string().optional(),
         brand_name: z.string().optional(),
         min_base_price: z

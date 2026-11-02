@@ -15,7 +15,7 @@ describe('resolveProductListWhere category descendants', () => {
 
     await expect(
       resolveProductListWhere(
-        repository as never,
+        repository,
         { category_id: 'category-parent', include_descendants: true },
         null,
       ),
@@ -29,7 +29,7 @@ describe('resolveProductListWhere category descendants', () => {
   it('keeps an exact category filter when descendants are disabled', async () => {
     await expect(
       resolveProductListWhere(
-        repository as never,
+        repository,
         { category_id: 'category-child', include_descendants: false },
         null,
       ),
@@ -38,5 +38,23 @@ describe('resolveProductListWhere category descendants', () => {
     );
 
     expect(repository.findAllDescendantCategoryIds).not.toHaveBeenCalled();
+  });
+
+  it('translates a tag name into an exact case-insensitive relation filter', async () => {
+    await expect(
+      resolveProductListWhere(repository, { tag_name: ' Gel Polish ' }, null),
+    ).resolves.toEqual(
+      expect.objectContaining({
+        AND: [
+          {
+            tags: {
+              some: {
+                name: { equals: 'Gel Polish', mode: 'insensitive' },
+              },
+            },
+          },
+        ],
+      }),
+    );
   });
 });

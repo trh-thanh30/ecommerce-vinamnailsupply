@@ -11,27 +11,38 @@ import { useBrands } from '@/app/hooks/useBrand';
 import { useCategories } from '@/app/hooks/useCategory';
 import { useFilterApplication } from '@/app/hooks/useFilterApplication';
 import { isInvalidProductFeedCursorError, useInfiniteProducts } from '@/app/hooks/useProduct';
-import { useTopLoaderOnFetch } from '@/app/hooks/useTopLoaderOnFetch';
 import {
   useProductFeedHydration,
   useProductFeedRestoration,
 } from '@/app/hooks/useProductFeedSession';
+import { useTopLoaderOnFetch } from '@/app/hooks/useTopLoaderOnFetch';
 import { formatCompactCount } from '@/app/utils/format-count';
 import { EMPTY_ADVANCED_FILTERS, hasAdvancedFilters } from '@/lib/constants/filters';
 import { normalizeSearchQuery } from '@/lib/constants/search';
-import { cn, getGridClasses } from '@/lib/utils';
 import type { ProductFeedSessionV1 } from '@/lib/product-feed-session';
+import { cn, getGridClasses } from '@/lib/utils';
 import { useQueryClient } from '@tanstack/react-query';
-import { Search } from 'lucide-react';
-import { useSearchParams } from 'next/navigation';
+import { ArrowLeft, Search } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boolean }) {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const query = normalizeSearchQuery(searchParams.get('q') || '');
+  const tagFilter = normalizeSearchQuery(searchParams.get('tag') || '');
+  const categoryFilter = normalizeSearchQuery(searchParams.get('category') || '');
+  const brandFilter = normalizeSearchQuery(searchParams.get('brand') || '');
   const initialSort = searchParams.get('sort') || 'menu_order';
-  const storageKey = `product-feed:v1:search:${encodeURIComponent(query)}:${encodeURIComponent(initialSort)}`;
+  const metadataFilter = tagFilter
+    ? { kind: 'Tag', value: tagFilter }
+    : categoryFilter
+      ? { kind: 'Category', value: categoryFilter }
+      : brandFilter
+        ? { kind: 'Brand', value: brandFilter }
+        : null;
+  const storageKey = `product-feed:v1:search:${encodeURIComponent(query)}:${encodeURIComponent(tagFilter)}:${encodeURIComponent(categoryFilter)}:${encodeURIComponent(brandFilter)}:${encodeURIComponent(initialSort)}`;
 
   const [selectedBrand, setSelectedBrand] = useState<string | null>(null);
   const [isMoreFiltersOpen, setIsMoreFiltersOpen] = useState(false);
@@ -92,6 +103,9 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
     () => ({
       limit: itemsPerPage,
       q: query,
+      tag_name: tagFilter || undefined,
+      category_name: categoryFilter || undefined,
+      brand_name: brandFilter || undefined,
       brand_id: selectedBrand || advancedFilters.brandId || undefined,
       category_id: advancedFilters.categoryId || undefined,
       is_featured: advancedFilters.isFeatured || undefined,
@@ -101,7 +115,17 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
       min_base_price: advancedFilters.minPrice ?? undefined,
       max_base_price: advancedFilters.maxPrice ?? undefined,
     }),
-    [advancedFilters, itemsPerPage, query, selectedBrand, sortBy, sortDir],
+    [
+      advancedFilters,
+      brandFilter,
+      categoryFilter,
+      itemsPerPage,
+      query,
+      selectedBrand,
+      sortBy,
+      sortDir,
+      tagFilter,
+    ],
   );
 
   const {
@@ -177,6 +201,15 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
     setIsMoreFiltersOpen(false);
   }, []);
 
+  const handleBack = useCallback(() => {
+    if (window.history.length > 1) {
+      router.back();
+      return;
+    }
+
+    router.push('/product-category');
+  }, [router]);
+
   const { applyFilters, isApplyingFilters } = useFilterApplication({
     isFetching,
     isError: isProductsError,
@@ -213,29 +246,55 @@ function SearchResultsContent({ noneMarginTop = false }: { noneMarginTop?: boole
   const clearSearchFilters = () => {
     handleBrandChange(null);
     applyFilters(EMPTY_ADVANCED_FILTERS);
+    if (metadataFilter) router.replace('/search');
   };
 
-  const hasSelectedFilters = Boolean(selectedBrand) || hasAdvancedFilters(advancedFilters);
+  const hasSelectedFilters =
+    Boolean(metadataFilter) || Boolean(selectedBrand) || hasAdvancedFilters(advancedFilters);
 
   return (
     <div className="relative min-h-screen pb-16 bg-white">
-      <div className={`relative z-10 ${noneMarginTop ? 'mt-0' : 'mt-20'}`}>
+      <div className={`relative z-10 ${noneMarginTop ? 'mt-0' : 'md:mt-16 mt-6'}`}>
         <div
           className={`max-w-7xl mx-auto ${noneMarginTop ? 'px-0' : 'px-4 sm:px-6 lg:px-8 '} w-full`}
         >
           <div className="mb-10 grid grid-cols-1 items-end gap-4 text-center md:grid-cols-[minmax(0,1fr)_auto] md:text-left">
             <div className="min-w-0 md:max-w-[calc(100vw-28rem)]">
+              <button
+                type="button"
+                onClick={handleBack}
+                className="group mb-4 inline-flex min-h-8 items-center gap-2 text-xs font-medium uppercase tracking-widest text-zinc-500 transition-colors hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-300 focus-visible:ring-offset-2"
+                aria-label="Back to previous page"
+              >
+                <ArrowLeft
+                  size={14}
+                  aria-hidden="true"
+                  className="transition-transform duration-200 group-hover:-translate-x-1"
+                />
+                Back
+              </button>
               <p className="text-sm font-medium text-primary-500 uppercase tracking-widest mb-2 flex items-center justify-center md:justify-start gap-1.5">
                 <Search size={14} className="text-primary-500" />
                 Search Results
               </p>
               <h1
-                className="line-clamp-2 break-all text-3xl md:text-5xl font-medium text-gray-600 tracking-tight"
-                title={query ? `Results for "${query}"` : undefined}
+                className="break-words pb-1 text-3xl font-medium leading-[1.15] tracking-tight text-gray-600 md:text-5xl"
+                title={
+                  query
+                    ? `Results for "${query}"`
+                    : metadataFilter
+                      ? `${metadataFilter.kind}: ${metadataFilter.value}`
+                      : undefined
+                }
               >
                 {query ? (
                   <>
                     Results for <span className="text-primary-400">&quot;{query}&quot;</span>
+                  </>
+                ) : metadataFilter ? (
+                  <>
+                    {metadataFilter.kind}{' '}
+                    <span className="text-primary-400">&quot;{metadataFilter.value}&quot;</span>
                   </>
                 ) : (
                   'All Products'

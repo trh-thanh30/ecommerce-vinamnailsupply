@@ -40,7 +40,7 @@ export default function RelatedProducts({ productId }: { productId: string }) {
 
   return (
     <div>
-      <div className="mb-10 flex items-center justify-between gap-4">
+      <div className="md:mb-10 mb-6 flex items-center justify-between gap-4">
         <h2 className="text-sm md:text-[20px] font-medium uppercase tracking-[0.2em] text-primary-500">
           Related Products
         </h2>
