@@ -20,7 +20,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
   return (
     <div className="max-w-4xl mx-auto mb-12 md:mb-20 px-4">
       {/* Mobile View: Simple current step indicator */}
-      <div className="flex md:hidden flex-col items-center justify-center py-4 bg-zinc-50 rounded-2xl border border-zinc-100">
+      <div className="flex md:hidden flex-col items-center justify-center py-4 bg-primary-50 rounded-md border border-primary-100">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-primary-400 bg-white shadow-sm shadow-primary-50">
             <span className="text-primary-400 font-medium text-xs">{currentStep}</span>
@@ -35,7 +35,7 @@ export default function CheckoutSteps({ currentStep }: CheckoutStepsProps) {
           </div>
         </div>
         {/* Simple progress bar for mobile */}
-        <div className="w-48 h-1 bg-zinc-200 mt-4 rounded-full overflow-hidden">
+        <div className="w-48 h-1 bg-primary-200 mt-4 rounded-full overflow-hidden">
           <div
             className="h-full bg-primary-400 transition-all duration-700 ease-out"
             style={{ width: `${(currentStep / steps.length) * 100}%` }}

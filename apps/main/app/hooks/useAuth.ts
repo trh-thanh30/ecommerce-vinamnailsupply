@@ -51,7 +51,7 @@ export const useAuth = () => {
       try {
         const { cartApi } = await import('../api/cart.api');
         await cartApi.mergeCart();
-        queryClient.invalidateQueries({ queryKey: ['cart'] });
+        await queryClient.invalidateQueries({ queryKey: ['cart'] });
       } catch (error) {
         console.error('Failed to merge cart:', error);
       }

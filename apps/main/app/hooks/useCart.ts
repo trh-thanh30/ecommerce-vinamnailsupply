@@ -159,20 +159,27 @@ export const useCart = (options?: UseCartOptions) => {
   const startLoading = useLoadingStore((state) => state.startLoading);
   const stopLoading = useLoadingStore((state) => state.stopLoading);
 
-  const { data: cart, isLoading } = useQuery({
+  const {
+    data: cart,
+    isLoading,
+    isFetching,
+  } = useQuery({
     queryKey: ['cart'],
     queryFn: cartApi.getCart,
     // Enable for everyone. Backend handles guest/user identity.
     enabled: true,
   });
 
+  const isRefreshingEmptyCart = isFetching && (cart?.items?.length ?? 0) === 0;
+  const isCartLoading = isLoading || isRefreshingEmptyCart;
+
   const addItemMutation = useMutation({
     mutationFn: cartApi.addItem,
     onMutate: () => {
       startLoading();
     },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
+    onSuccess: async (data) => {
+      await queryClient.invalidateQueries({ queryKey: ['cart'] });
       clearShippingInfo();
       toast.success('Item added to cart');
 
@@ -419,10 +426,10 @@ export const useCart = (options?: UseCartOptions) => {
   );
 
   useEffect(() => {
-    if (!isLoading && items.length > 0 && selectedItemIds === null) {
+    if (!isCartLoading && items.length > 0 && selectedItemIds === null) {
       setSelectedItems(items.map((i) => i.id));
     }
-  }, [isLoading, items, selectedItemIds, setSelectedItems]);
+  }, [isCartLoading, items, selectedItemIds, setSelectedItems]);
 
   const getTotalPrice = () => {
     return Number(
@@ -501,7 +508,7 @@ export const useCart = (options?: UseCartOptions) => {
   return {
     items,
     selectedItemIds,
-    isLoading,
+    isLoading: isCartLoading,
     addItem,
     removeItem,
     updateQuantity,
