@@ -161,7 +161,7 @@ export class CreateProductUseCase {
         tx,
       );
 
-      return serializeProduct(fullProduct!, user.customer_tier);
+      return serializeProduct(fullProduct!, user);
     });
   }
 }

@@ -218,7 +218,7 @@ export class UpdateProductUseCase {
 
       const freshProduct = await this.productRepository.findFullById(id, tx);
 
-      return serializeProduct(freshProduct!, user.customer_tier);
+      return serializeProduct(freshProduct!, user);
     });
   }
 

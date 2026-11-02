@@ -128,9 +128,7 @@ export class ListProductFeedUseCase {
         : null;
 
     return {
-      data: pageRows.map((product) =>
-        serializeProduct(product, currentUser?.customer_tier),
-      ),
+      data: pageRows.map((product) => serializeProduct(product, currentUser)),
       pagination: {
         limit,
         total,
@@ -199,7 +197,7 @@ export class ListProductFeedUseCase {
 
     return {
       data: pageRows.map((product) =>
-        serializeProduct(product, params.currentUser?.customer_tier),
+        serializeProduct(product, params.currentUser),
       ),
       pagination: {
         limit: params.limit,

@@ -2,6 +2,10 @@ import { Prisma, User, customer_tier, user_role } from '@prisma/client';
 import { MAX_PRODUCT_IMAGES } from '@repo/shared/core';
 import { resolvePrice } from 'app/common/utils/price.util';
 import { BadRequestError } from 'app/common/response';
+import {
+  canViewPrivatePricing,
+  omitPrivatePricing,
+} from 'common/utils/private-pricing.util';
 
 export type ProductRequestUser = User & {
   customer_tier?: customer_tier;
@@ -121,7 +125,9 @@ export function serializeProduct<
       wholesale_price?: Prisma.Decimal | number | null;
     }>;
   },
->(product: T, customerTier?: customer_tier) {
+>(product: T, currentUser?: ProductPricingUser | null) {
+  const customerTier = currentUser?.customer_tier;
+  const includePrivatePricing = canViewPrivatePricing(currentUser);
   const resolvedPrice = resolvePrice({
     basePrice: product.base_price,
     salePrice: product.sale_price,
@@ -129,7 +135,7 @@ export function serializeProduct<
     customerTier: customerTier as customer_tier | null | undefined,
   });
 
-  return {
+  const serializedProduct = {
     ...product,
     display_price: resolvedPrice.display_price,
     display_compare_price: resolvedPrice.display_compare_price,
@@ -144,12 +150,20 @@ export function serializeProduct<
         customerTier: customerTier as customer_tier | null | undefined,
       });
 
-      return {
+      const serializedVariant = {
         ...variant,
         display_price: variantResolvedPrice.display_price,
         display_compare_price: variantResolvedPrice.display_compare_price,
         price_tier: variantResolvedPrice.price_tier,
       };
+
+      return includePrivatePricing
+        ? serializedVariant
+        : omitPrivatePricing(serializedVariant);
     }),
   };
+
+  return includePrivatePricing
+    ? serializedProduct
+    : omitPrivatePricing(serializedProduct);
 }

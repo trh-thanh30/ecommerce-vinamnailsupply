@@ -85,9 +85,7 @@ export class ListProductsUseCase {
     }
 
     return {
-      data: data.map((product) =>
-        serializeProduct(product, currentUser?.customer_tier),
-      ),
+      data: data.map((product) => serializeProduct(product, currentUser)),
       pagination: {
         total,
         page: Math.floor(skip / take) + 1,

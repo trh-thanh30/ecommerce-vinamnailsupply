@@ -8,18 +8,20 @@ import {
   Post,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { user_role } from '@prisma/client';
+import { user_role, type User } from '@prisma/client';
 import {
   FilterParse,
   type FilterParseResult,
 } from 'common/decorators/filter-parse.decorator';
-import { Public } from 'common/decorators/public.decorator';
+import { OptionalAuth } from 'common/decorators/option-auth.decorator';
 import { Roles } from 'common/decorators/roles.decorator';
+import { User as CurrentUser } from 'common/decorators/user.decorator';
 import { PaginatedResponse } from 'common/response/success/success';
 import { z } from 'zod';
 import { CreateProductVariantDto } from './dto/create-product-variant.dto';
 import { UpdateProductVariantDto } from './dto/update-product-variant.dto';
 import { ProductVariantService } from './product-variant.service';
+import { serializeProductVariantForAccess } from './utils/product-variant-response.utils';
 
 @ApiTags('Product Variants')
 @Controller('product-variants')
@@ -39,7 +41,7 @@ export class ProductVariantController {
   }
 
   @Get('product/:productId')
-  @Public()
+  @OptionalAuth()
   @ApiOperation({ summary: 'List all variants for a product' })
   async findAll(
     @Param('productId') productId: string,
@@ -55,13 +57,14 @@ export class ProductVariantController {
       }),
     })
     query: FilterParseResult<{ is_active?: boolean }>,
+    @CurrentUser() user?: User,
   ) {
     const { items, total } = await this.variantService.findAllByProduct(
       productId,
       query.prismaQuery,
     );
     return PaginatedResponse.from(
-      items,
+      items.map((item) => serializeProductVariantForAccess(item, user)),
       query.page,
       query.limit,
       total,
@@ -70,14 +73,14 @@ export class ProductVariantController {
   }
 
   @Get(':id')
-  @Public()
+  @OptionalAuth()
   @ApiOperation({ summary: 'Get variant by ID' })
-  async findOne(@Param('id') id: string) {
+  async findOne(@Param('id') id: string, @CurrentUser() user?: User) {
     const data = await this.variantService.findOne(id);
     return {
       success: true,
       message: 'Product variant details fetched successfully',
-      data,
+      data: serializeProductVariantForAccess(data, user),
     };
   }
 
