@@ -39,3 +39,16 @@ test('search autocomplete reloads personalized prices when the customer tier cha
   assert.match(searchBar, /signal:\s*controller\.signal/);
   assert.match(searchBar, /return \(\) => controller\.abort\(\)/);
 });
+
+test('authenticated profile polling keeps the browser customer tier in sync', async () => {
+  const providers = await readAppFile('providers.tsx');
+
+  assert.match(providers, /PROFILE_REFETCH_INTERVAL_MS\s*=\s*60\s*\*\s*1000/);
+  assert.match(
+    providers,
+    /refetchInterval:\s*hasSession\s*\?\s*PROFILE_REFETCH_INTERVAL_MS\s*:\s*false/,
+  );
+  assert.match(providers, /refetchIntervalInBackground:\s*false/);
+  assert.match(providers, /refetchOnWindowFocus:\s*['"]always['"]/);
+  assert.match(providers, /refetchOnReconnect:\s*['"]always['"]/);
+});
