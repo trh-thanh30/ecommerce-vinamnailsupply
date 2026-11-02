@@ -20,7 +20,7 @@ export default function QuantitySelector({
   const canIncrease = quantity < max && !isOutOfStock;
 
   return (
-    <div className="w-full flex items-center border border-zinc-200 bg-white overflow-hidden shadow-sm h-full min-h-11 ">
+    <div className="w-full flex items-center border border-primary-100 bg-white overflow-hidden shadow-sm shadow-primary-50 h-full min-h-11 ">
       <button
         type="button"
         onClick={() => setQuantity(clampQuantity(quantity - 1))}

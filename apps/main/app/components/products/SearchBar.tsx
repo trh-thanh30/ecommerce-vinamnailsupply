@@ -1,6 +1,7 @@
 'use client';
 import FallbackImage from '@/app/components/ui/FallbackImage';
 import useSearch from '@/app/hooks/useSearch';
+import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import {
   ArrowLeft,
   ChevronDown,
@@ -40,6 +41,7 @@ const POPULAR_SUGGESTIONS_PAGE_SIZE = 15;
 
 export default function SearchBar({ className = '', onClose, variant = 'input' }: SearchBarProps) {
   const { query, setQuery, debouncedQuery, clearSearch, isTyping } = useSearch();
+  const pricingTier = useAuthStore((state) => state.user?.customer_tier ?? 'GUEST');
   const [results, setResults] = useState<Product[]>([]);
   const [history, setHistory] = useState<string[]>([]);
   const [isOpen, setIsOpen] = useState(false);
@@ -84,19 +86,36 @@ export default function SearchBar({ className = '', onClose, variant = 'input' }
 
   // Search logic — real API call
   useEffect(() => {
-    if (debouncedQuery.trim().length >= 1) {
-      setIsLoading(true);
-      productApi
-        .getProducts({ q: debouncedQuery.trim(), limit: 8 })
-        .then((res) => {
-          setResults(res.data ?? []);
-        })
-        .catch(() => setResults([]))
-        .finally(() => setIsLoading(false));
-    } else {
+    const normalizedQuery = debouncedQuery.trim();
+    if (normalizedQuery.length < 1) {
       setResults([]);
+      setIsLoading(false);
+      return;
     }
-  }, [debouncedQuery]);
+
+    const controller = new AbortController();
+    setIsLoading(true);
+
+    productApi
+      .getProducts({ q: normalizedQuery, limit: 8 }, { signal: controller.signal })
+      .then((res) => {
+        if (!controller.signal.aborted) {
+          setResults(res.data ?? []);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setResults([]);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [debouncedQuery, pricingTier]);
 
   // Click outside handler (Desktop only)
   useEffect(() => {

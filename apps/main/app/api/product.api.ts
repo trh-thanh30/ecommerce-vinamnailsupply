@@ -12,9 +12,10 @@ export const productApi = {
   /**
    * Fetch a paginated list of products with optional filters
    */
-  getProducts: async (params?: ProductQueryParams) => {
+  getProducts: async (params?: ProductQueryParams, options?: { signal?: AbortSignal }) => {
     const response = await http.get<PaginatedProductsResponse>('/products', {
       params,
+      signal: options?.signal,
     });
     return response.data;
   },

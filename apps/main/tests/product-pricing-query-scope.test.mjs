@@ -28,3 +28,14 @@ test('personalized product caches are scoped by the current customer tier', asyn
   assert.match(homepageHook, /pricingTier === ['"]GUEST['"] && !hasSession/);
   assert.match(homepageHook, /pricingTier !== ['"]GUEST['"]/);
 });
+
+test('search autocomplete reloads personalized prices when the customer tier changes', async () => {
+  const searchBar = await readAppFile('components', 'products', 'SearchBar.tsx');
+
+  assert.match(searchBar, /useAuthStore/);
+  assert.match(searchBar, /customer_tier\s*\?\?\s*['"]GUEST['"]/);
+  assert.match(searchBar, /\[debouncedQuery, pricingTier\]/);
+  assert.match(searchBar, /new AbortController\(\)/);
+  assert.match(searchBar, /signal:\s*controller\.signal/);
+  assert.match(searchBar, /return \(\) => controller\.abort\(\)/);
+});
