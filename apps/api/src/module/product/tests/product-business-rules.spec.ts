@@ -15,9 +15,7 @@ describe('product business rules', () => {
     });
 
     it('rejects public/customer users', () => {
-      expect(canAccessInactiveProducts({ role: user_role.CUSTOMER })).toBe(
-        false,
-      );
+      expect(canAccessInactiveProducts({ role: user_role.USER })).toBe(false);
       expect(canAccessInactiveProducts(null)).toBe(false);
     });
   });
@@ -150,11 +148,13 @@ describe('product business rules', () => {
         base_price: 100,
         sale_price: 80,
         wholesale_price: 70,
+        cost_price: 50,
         variants: [
           {
             id: 'variant-1',
             price: 90,
             wholesale_price: 65,
+            cost_price: 45,
           },
         ],
       };
@@ -164,15 +164,34 @@ describe('product business rules', () => {
       expect(publicProduct.display_compare_price).toBe(100);
       expect(publicProduct.price_tier).toBe('PUBLIC');
       expect(publicProduct.variants[0].display_price).toBe(90);
+      expect(publicProduct).not.toHaveProperty('wholesale_price');
+      expect(publicProduct).not.toHaveProperty('cost_price');
+      expect(publicProduct.variants[0]).not.toHaveProperty('wholesale_price');
+      expect(publicProduct.variants[0]).not.toHaveProperty('cost_price');
 
-      const wholesaleProduct = serializeProduct(
-        product,
-        customer_tier.WHOLESALE,
-      );
+      const wholesaleProduct = serializeProduct(product, {
+        role: user_role.USER,
+        customer_tier: customer_tier.WHOLESALE,
+      });
       expect(wholesaleProduct.display_price).toBe(70);
       expect(wholesaleProduct.display_compare_price).toBe(80);
       expect(wholesaleProduct.price_tier).toBe('WHOLESALE');
       expect(wholesaleProduct.variants[0].display_price).toBe(65);
+      expect(wholesaleProduct).not.toHaveProperty('wholesale_price');
+      expect(wholesaleProduct).not.toHaveProperty('cost_price');
+      expect(wholesaleProduct.variants[0]).not.toHaveProperty(
+        'wholesale_price',
+      );
+      expect(wholesaleProduct.variants[0]).not.toHaveProperty('cost_price');
+
+      const adminProduct = serializeProduct(product, {
+        role: user_role.ADMIN,
+        customer_tier: customer_tier.MEMBER,
+      });
+      expect(adminProduct.wholesale_price).toBe(70);
+      expect(adminProduct.cost_price).toBe(50);
+      expect(adminProduct.variants[0].wholesale_price).toBe(65);
+      expect(adminProduct.variants[0].cost_price).toBe(45);
     });
   });
 });

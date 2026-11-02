@@ -188,11 +188,16 @@ export function VariantModal({
                       prefix="$"
                       allowDecimals
                       useGrouping={false}
+                      emptyValue={0}
                       value={field.value}
                       onValueChange={field.onChange}
                     />
                   )}
                 />
+                <p className="text-xs text-muted-foreground">
+                  Leave blank to inherit the product Salon price. Customers always receive the lower
+                  valid price.
+                </p>
                 {form.formState.errors.wholesale_price && (
                   <p className="text-xs text-red-500">
                     {form.formState.errors.wholesale_price.message}

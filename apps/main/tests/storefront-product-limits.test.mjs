@@ -111,7 +111,10 @@ test('all three homepage product sections preserve their existing algorithms and
   assert.match(migration, /'DEFAULT_ALGORITHM'::"homepage_product_section_selection_mode"/);
   assert.match(migration, /"homepage_product_section_category_id_fkey"/);
 
-  assert.match(homePage, /homepageData\?\.product_sections \?\? \[\]/);
+  assert.match(
+    homePage,
+    /homepageData\?\.product_sections \?\? initialHomepageData\?\.product_sections \?\? \[\]/,
+  );
   assert.doesNotMatch(homePage, /resolveHomepageProductSection/);
   assert.match(homepageProducts, /take: remaining/);
   assert.match(homepageProducts, /created_at: 'desc'/);

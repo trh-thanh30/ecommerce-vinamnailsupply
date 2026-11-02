@@ -118,10 +118,7 @@ export class ResolveHomepageProductSectionUseCase {
     product: Parameters<typeof serializeProduct>[0],
     currentUser?: ProductPricingUser | null,
   ): Product {
-    return serializeProduct(
-      product,
-      currentUser?.customer_tier,
-    ) as unknown as Product;
+    return serializeProduct(product, currentUser) as unknown as Product;
   }
 
   private buildResolution(

@@ -587,7 +587,7 @@ export function ProductFormView({
                   <CardTitle>Pricing</CardTitle>
                   <CardDescription>Manage your product&apos;s pricing and costs.</CardDescription>
                 </CardHeader>
-                <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-2">
                   <div className="space-y-2">
                     <Label
                       htmlFor="base_price"
@@ -648,12 +648,17 @@ export function ProductFormView({
                           prefix="$"
                           allowDecimals
                           useGrouping={false}
+                          emptyValue={0}
                           value={field.value}
                           onValueChange={field.onChange}
                           disabled={isReadOnly}
                         />
                       )}
                     />
+                    <p className="text-xs text-muted-foreground">
+                      Leave blank if Salon pricing is unavailable. Customers always receive the
+                      lower valid price.
+                    </p>
                     {form.formState.errors.wholesale_price && (
                       <p className="text-xs text-red-500">
                         {form.formState.errors.wholesale_price.message}

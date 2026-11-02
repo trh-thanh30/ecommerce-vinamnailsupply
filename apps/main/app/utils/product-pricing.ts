@@ -4,6 +4,7 @@ type PriceVariant = {
   price?: number;
   display_price?: number;
   display_compare_price?: number | null;
+  price_tier?: 'PUBLIC' | 'WHOLESALE';
 };
 
 export function getVariantPrice(variant: PriceVariant): number {
@@ -58,6 +59,7 @@ export function getProductCardPricing(product: Product) {
     return {
       price: getVariantPrice(lowestVariant),
       comparePrice: lowestVariant.display_compare_price ?? null,
+      priceTier: lowestVariant.price_tier ?? product.price_tier,
       variantId: lowestVariant.id,
       isVariantPrice: true,
       availableQuantity: getAvailableQuantity(lowestVariant),
@@ -67,6 +69,7 @@ export function getProductCardPricing(product: Product) {
   return {
     price: Number(product.display_price ?? product.sale_price ?? product.base_price),
     comparePrice: product.display_compare_price ?? null,
+    priceTier: product.price_tier,
     variantId: undefined,
     isVariantPrice: false,
     availableQuantity: getAvailableQuantity(product),

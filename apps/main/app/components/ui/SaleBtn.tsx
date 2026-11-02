@@ -1,5 +1,3 @@
-import React from 'react';
-
 interface SaleBtnProps {
   text?: string;
   className?: string;
@@ -8,7 +6,7 @@ interface SaleBtnProps {
 export default function SaleBtn({ text = 'SALE', className = '' }: SaleBtnProps) {
   return (
     <div
-      className={`absolute top-3 left-3 z-20 flex items-center gap-2 bg-white/60 backdrop-blur-md border border-primary-400/30 rounded-full p-1 pr-3 shadow-[0_4px_15px_rgba(253,129,192,0.2)] group hover:bg-white transition-all duration-300 ${className}`}
+      className={`absolute top-3 left-3 z-20 flex items-center gap-2 bg-white backdrop-blur-md border border-primary-400/30 rounded-full p-1 pr-3 shadow-sm shadow-primary-100 group hover:bg-white transition-all duration-300 ${className}`}
     >
       <div className="relative flex h-5 w-5 items-center justify-center">
         <div className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-400 opacity-40"></div>

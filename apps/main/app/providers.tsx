@@ -14,6 +14,8 @@ const AuthDialog = dynamic(
   { ssr: false },
 );
 
+const PROFILE_REFETCH_INTERVAL_MS = 60 * 1000;
+
 function LazyAuthDialog() {
   const showAuthModal = useAuthStore((state) => state.showAuthModal);
 
@@ -48,7 +50,10 @@ function AuthInitializer() {
     enabled: hasSession,
     retry: false,
     staleTime: 30 * 1000,
-    refetchOnWindowFocus: true,
+    refetchInterval: hasSession ? PROFILE_REFETCH_INTERVAL_MS : false,
+    refetchIntervalInBackground: false,
+    refetchOnWindowFocus: 'always',
+    refetchOnReconnect: 'always',
   });
 
   useEffect(() => {

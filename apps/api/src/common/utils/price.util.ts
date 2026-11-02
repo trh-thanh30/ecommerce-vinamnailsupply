@@ -104,11 +104,29 @@ function resolveWholesalePrice(input: {
   variantWholesalePrice?: PriceValue;
 }) {
   const variantWholesalePrice = toNumber(input.variantWholesalePrice);
-  if (variantWholesalePrice !== null) {
+  if (variantWholesalePrice !== null && variantWholesalePrice > 0) {
     return variantWholesalePrice;
   }
 
-  return toNumber(input.wholesalePrice);
+  const productWholesalePrice = toNumber(input.wholesalePrice);
+  return productWholesalePrice !== null && productWholesalePrice > 0
+    ? productWholesalePrice
+    : null;
+}
+
+/**
+ * Zero means that wholesale pricing is not configured. Preserve `undefined`
+ * for omitted update fields and use `null` when an explicit zero clears a
+ * stored price.
+ */
+export function normalizeOptionalWholesalePrice(
+  value: PriceValue,
+): number | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+
+  const numericValue = Number(value);
+  return numericValue === 0 ? null : numericValue;
 }
 
 function toNumber(value: PriceValue) {

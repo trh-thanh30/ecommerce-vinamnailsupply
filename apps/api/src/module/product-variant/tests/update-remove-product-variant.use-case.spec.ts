@@ -70,6 +70,23 @@ describe('UpdateProductVariantUseCase', () => {
       quantity: 9,
     });
   });
+
+  it('clears wholesale pricing when zero is submitted', async () => {
+    const repository = {
+      findOne: jest.fn().mockResolvedValue(variant()),
+      findNameInProduct: jest.fn().mockResolvedValue(null),
+      update: jest.fn().mockResolvedValue({ id: 'variant-1' }),
+    } as any;
+
+    await new UpdateProductVariantUseCase(repository).execute('variant-1', {
+      wholesale_price: 0,
+    } as any);
+
+    expect(repository.update).toHaveBeenCalledWith(
+      'variant-1',
+      expect.objectContaining({ wholesale_price: null }),
+    );
+  });
 });
 
 describe('RemoveProductVariantUseCase', () => {

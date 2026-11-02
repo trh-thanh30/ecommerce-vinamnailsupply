@@ -71,8 +71,6 @@ export class ListRelatedProductsUseCase {
       );
     }
 
-    return products.map((product) =>
-      serializeProduct(product, currentUser?.customer_tier),
-    );
+    return products.map((product) => serializeProduct(product, currentUser));
   }
 }

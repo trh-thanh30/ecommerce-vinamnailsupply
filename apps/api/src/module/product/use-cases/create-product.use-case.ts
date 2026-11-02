@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Product, ProductVariant } from '@prisma/client';
 import { ConflictError, NotFoundError } from 'app/common/response';
+import { normalizeOptionalWholesalePrice } from 'app/common/utils/price.util';
 import { toSlug } from 'common/utils/string.util';
 import { AssetsService } from '../../assets/assets.service';
 import { InventoryService } from '../../inventory/inventory.service';
@@ -36,6 +37,7 @@ export class CreateProductUseCase {
     files?: { images?: Express.Multer.File[] },
   ): Promise<Product & { variants: ProductVariant[] }> {
     const { variants: variantDtos = [] } = dto;
+    const wholesalePrice = normalizeOptionalWholesalePrice(dto.wholesale_price);
 
     const nameExists = await this.productRepository.findExistingByName(
       dto.name,
@@ -47,7 +49,7 @@ export class CreateProductUseCase {
     validateProductPrices(
       dto.base_price,
       dto.sale_price,
-      dto.wholesale_price,
+      wholesalePrice ?? undefined,
       dto.cost_price,
     );
     validatePhysicalShippingFields(dto);
@@ -104,7 +106,7 @@ export class CreateProductUseCase {
           name: dto.name,
           base_price: dto.base_price,
           sale_price: dto.sale_price,
-          wholesale_price: dto.wholesale_price,
+          wholesale_price: wholesalePrice,
           cost_price: dto.cost_price,
           description: dto.description,
           short_desc: dto.short_desc,
@@ -161,7 +163,7 @@ export class CreateProductUseCase {
         tx,
       );
 
-      return serializeProduct(fullProduct!, user.customer_tier);
+      return serializeProduct(fullProduct!, user);
     });
   }
 }

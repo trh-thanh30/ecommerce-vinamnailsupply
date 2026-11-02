@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Product } from '@prisma/client';
 import { ConflictError, NotFoundError } from 'app/common/response';
+import { normalizeOptionalWholesalePrice } from 'app/common/utils/price.util';
 import { toSlug } from 'common/utils/string.util';
 import { AssetsService } from '../../assets/assets.service';
 import { InventoryService } from '../../inventory/inventory.service';
@@ -51,12 +52,20 @@ export class UpdateProductUseCase {
       delete effectiveDto.cost_price;
     }
 
+    const updatesWholesalePrice = effectiveDto.wholesale_price !== undefined;
+    const normalizedWholesalePrice = updatesWholesalePrice
+      ? normalizeOptionalWholesalePrice(effectiveDto.wholesale_price)
+      : undefined;
+    const existingWholesalePrice: number | undefined =
+      normalizeOptionalWholesalePrice(product.wholesale_price) ?? undefined;
+
     validateProductPrices(
       effectiveDto.base_price ?? Number(product.base_price),
       effectiveDto.sale_price ??
         (product.sale_price ? Number(product.sale_price) : undefined),
-      effectiveDto.wholesale_price ??
-        (product.wholesale_price ? Number(product.wholesale_price) : undefined),
+      updatesWholesalePrice
+        ? (normalizedWholesalePrice ?? undefined)
+        : existingWholesalePrice,
       effectiveDto.cost_price ??
         (product.cost_price ? Number(product.cost_price) : undefined),
     );
@@ -108,10 +117,7 @@ export class UpdateProductUseCase {
       category_name = category.name;
     }
 
-    const shouldUpdateBrand = Object.prototype.hasOwnProperty.call(
-      effectiveDto,
-      'brand_id',
-    );
+    const shouldUpdateBrand = Object.hasOwn(effectiveDto, 'brand_id');
     let brand_name = shouldUpdateBrand ? null : product.brand_name;
     if (effectiveDto.brand_id && effectiveDto.brand_id !== product.brand_id) {
       const brand = await this.productRepository.findBrandById(
@@ -155,7 +161,9 @@ export class UpdateProductUseCase {
           name,
           base_price: effectiveDto.base_price,
           sale_price: effectiveDto.sale_price,
-          wholesale_price: effectiveDto.wholesale_price,
+          wholesale_price: updatesWholesalePrice
+            ? normalizedWholesalePrice
+            : undefined,
           cost_price: effectiveDto.cost_price,
           description: effectiveDto.description,
           short_desc: effectiveDto.short_desc,
@@ -218,7 +226,7 @@ export class UpdateProductUseCase {
 
       const freshProduct = await this.productRepository.findFullById(id, tx);
 
-      return serializeProduct(freshProduct!, user.customer_tier);
+      return serializeProduct(freshProduct!, user);
     });
   }
 

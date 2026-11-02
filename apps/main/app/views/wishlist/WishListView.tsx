@@ -5,13 +5,14 @@ import ListPagination from '@/app/components/ui/ListPagination';
 import MoreFiltersSidebar, { AdvancedFilters } from '@/app/components/ui/MoreFiltersSidebar';
 import { useWishlist } from '@/app/hooks/useWishlist';
 import { cn, getGridClasses } from '@/lib/utils';
-import { useToast, type Product } from '@repo/shared';
+import { useToast } from '@repo/shared';
 import { useEffect, useMemo, useState } from 'react';
 
 import { EmptyWishlist } from '@/app/components/wishlist/EmptyWishlist';
 import { WishlistHeader } from '@/app/components/wishlist/WishlistHeader';
 import { WishlistSkeleton } from '@/app/components/wishlist/WishlistSkeleton';
 import { DEFAULT_PRICE_RANGE } from '@/lib/constants/filters';
+import { toWishlistProductCard } from '@/app/utils/wishlist-product-card';
 
 export default function WishListView({ isProfileView = false }: { isProfileView?: boolean } = {}) {
   const { items, removeAll, syncWishlist, isLoading } = useWishlist();
@@ -229,24 +230,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
                   key={`${item.product_id}-${item.variant_id}`}
                   variant={gridCols === 1 ? 'list' : 'default'}
                   className={gridCols === 1 ? 'max-w-full' : 'w-full'}
-                  product={
-                    {
-                      id: item.product_id,
-                      images: item.variant?.image_url
-                        ? [item.variant.image_url]
-                        : item.product?.images && item.product.images.length > 0
-                          ? item.product.images
-                          : [],
-                      slug: item.product?.slug || item.product_id,
-                      name: item.product_name || item.variant_name || 'Unnamed Product',
-                      category_name: item.product?.category_name || 'Wishlist Item',
-                      brand_name: item.product?.brand_name,
-                      base_price: item.price,
-                      sale_price: item.price,
-                      quantity: item.product?.quantity ?? 0,
-                      variants: [],
-                    } as unknown as Product
-                  }
+                  product={toWishlistProductCard(item)}
                 />
               ))
             )}

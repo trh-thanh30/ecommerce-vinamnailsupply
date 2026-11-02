@@ -75,11 +75,3 @@ export async function resolveProductListWhere(
     ...(andConditions.length > 0 ? { AND: andConditions } : {}),
   };
 }
-
-export function omitProductPriceRangeFilter(
-  where: Prisma.ProductWhereInput,
-): Prisma.ProductWhereInput {
-  const { base_price: _basePrice, ...rest } = where;
-  void _basePrice;
-  return rest;
-}

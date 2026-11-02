@@ -1,11 +1,12 @@
 'use client';
-import FormWholesale from '@/app/components/wholesale/FormWholesale';
 import { useAuthStore } from '@/app/(shop)/store/useAuthStore';
 import AddToBasketButton from '@/app/components/products/AddToBasketButton';
 import StarRating from '@/app/components/ui/StarRating';
+import FormWholesale from '@/app/components/wholesale/FormWholesale';
 import { CURRENCY_SYMBOL } from '@/app/constants/currency';
 import { getProductDescriptionHtml } from '@/app/utils/product-description';
 import { getAvailableQuantity, getVariantPrice } from '@/app/utils/product-pricing';
+import { resolveProductPricePresentation } from '@/app/utils/product-price-presentation';
 import { hasProductVat } from '@/app/utils/product-tax';
 import { rewriteLegacyStoreLinks } from '@/app/utils/rewrite-legacy-store-links';
 import { formatPrice } from '@/lib/utils';
@@ -13,6 +14,7 @@ import { type Product } from '@repo/shared';
 import { CreditCard, RefreshCw, ShieldCheck, Truck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import ProductBulkDiscount from './ProductBulkDiscount';
+import ProductMetadataChips from './ProductMetadataChips';
 import QuantitySelector from './QuantitySelector';
 
 const VARIANT_NAME_ATTRIBUTE = 'Variant';
@@ -21,6 +23,7 @@ type SelectedVariantSummary = {
   quantity: number;
   display_price?: number;
   display_compare_price?: number | null;
+  price_tier?: 'PUBLIC' | 'WHOLESALE';
   price?: number;
 };
 
@@ -129,7 +132,13 @@ export default function ProductInfo({
     ? (priceVariant.display_compare_price ?? null)
     : product.display_compare_price;
   const isVariantPrice = !!priceVariant;
-  const hasDiscount = originPrice !== null && originPrice !== undefined && originPrice > priceNow;
+  const priceTier = priceVariant?.price_tier ?? product.price_tier;
+  const { hasComparePrice, isWholesalePrice, isSalePrice, savingsPercent } =
+    resolveProductPricePresentation({
+      price: priceNow,
+      comparePrice: originPrice,
+      priceTier,
+    });
   const currency = CURRENCY_SYMBOL;
   const availableQuantity = Math.max(
     0,
@@ -158,6 +167,7 @@ export default function ProductInfo({
             quantity: priceVariant.quantity,
             display_price: priceVariant.display_price,
             display_compare_price: priceVariant.display_compare_price,
+            price_tier: priceVariant.price_tier,
             price: priceVariant.price,
           }
         : undefined,
@@ -170,7 +180,6 @@ export default function ProductInfo({
       [name]: term,
     }));
   };
-
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-col gap-4">
@@ -199,8 +208,8 @@ export default function ProductInfo({
 
         <div className="flex items-center gap-6">
           <div className="flex flex-col">
-            {hasDiscount && (
-              <span className="text-xs text-zinc-400 font-medium line-through">
+            {hasComparePrice && (
+              <span className="text-sm text-zinc-400 font-medium line-through">
                 {currency}
                 {formatPrice(originPrice)}
               </span>
@@ -228,9 +237,9 @@ export default function ProductInfo({
                   inc. VAT
                 </span>
               )}
-              {product.price_tier === 'WHOLESALE' && (
-                <span className="text-[10px] font-medium text-primary-500 uppercase tracking-widest">
-                  Wholesale
+              {isWholesalePrice && (
+                <span className="text-xs font-medium text-primary-500 uppercase tracking-widest">
+                  Salon price
                 </span>
               )}
               {isNormalUser && (
@@ -325,7 +334,7 @@ export default function ProductInfo({
       </header>
 
       {/* Promo Banner - Optional, using a placeholder logic for now since API doesn't have it explicitly */}
-      {hasDiscount && (
+      {hasComparePrice && (
         <div
           className={
             isHorizontal
@@ -334,9 +343,11 @@ export default function ProductInfo({
           }
         >
           <p className="text-[12px] font-medium  text-primary-600 uppercase tracking-tight">
-            Special Offer: SAVE {Math.round((1 - priceNow / originPrice) * 100)}%
+            {isWholesalePrice
+              ? `Your Salon Price: You save ${savingsPercent}% with your Salon account`
+              : `Special Offer: SAVE ${savingsPercent}%`}
           </p>
-          {isHorizontal && !isList && (
+          {isHorizontal && !isList && isSalePrice && (
             <span className="text-[10px] font-medium text-primary-400 uppercase group-hover:text-primary-600 transition-colors">
               Limited Time Only
             </span>
@@ -353,7 +364,7 @@ export default function ProductInfo({
                 <span className="text-[10px] font-medium text-zinc-500 uppercase tracking-[0.18em]">
                   {attr.name}
                 </span>
-                <span className="text-[10px] font-medium text-primary-500 uppercase tracking-wide">
+                <span className="text-xs font-medium text-primary-500 uppercase tracking-wide">
                   Selected: {selectedAttributes[attr.name]}
                 </span>
               </div>
@@ -362,7 +373,7 @@ export default function ProductInfo({
                   <button
                     key={tIdx}
                     onClick={() => handleAttributeSelect(attr.name, term.name)}
-                    className={`min-h-10 px-4 py-2 text-[11px] font-medium transition-all border uppercase tracking-[0.12em] shadow-sm
+                    className={`min-h-10 px-4 py-2 text-xs cursor-pointer font-medium transition-all border uppercase tracking-[0.12em] shadow-sm
                       ${
                         selectedAttributes[attr.name] === term.name
                           ? 'border-primary-400 bg-primary-50 text-primary-600 shadow-primary-100'
@@ -378,19 +389,7 @@ export default function ProductInfo({
         </div>
       )}
 
-      {/* Tags Display */}
-      {!isList && product.tags && product.tags.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {product.tags.map((tag, i) => (
-            <span
-              key={i}
-              className="text-xs font-medium text-zinc-500 uppercase tracking-widest border border-zinc-200 px-2 py-1 hover:border-primary-400 hover:text-primary-400 transition-colors cursor-default"
-            >
-              #{tag.name}
-            </span>
-          ))}
-        </div>
-      )}
+      {!isList && <ProductMetadataChips product={product} />}
 
       {/* Key Info Grid - Only Horizontal/List */}
       {isHorizontal && (

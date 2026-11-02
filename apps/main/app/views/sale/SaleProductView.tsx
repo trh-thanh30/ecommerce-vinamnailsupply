@@ -143,7 +143,6 @@ export default function SaleProductView() {
     resetFeedSession();
     void queryClient.resetQueries({
       queryKey: ['products', 'feed', feedParams],
-      exact: true,
     });
   }, [feedParams, isFetchNextPageError, productsError, queryClient, resetFeedSession]);
 

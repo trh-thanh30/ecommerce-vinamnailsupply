@@ -44,14 +44,78 @@ export class ReviewWholesaleApplicationUseCase {
           );
         }
 
-        if (
-          status === wholesale_application_status.APPROVED &&
-          application.customer_id
-        ) {
-          await tx.customer.update({
-            where: { id: application.customer_id },
-            data: { customer_tier: customer_tier.WHOLESALE },
+        let approvedCustomerId = application.customer_id;
+
+        if (status === wholesale_application_status.APPROVED) {
+          const customerSelect = {
+            id: true,
+            user_id: true,
+            is_guest: true,
+          } as const;
+          const linkedApplicationCustomer = application.customer_id
+            ? await tx.customer.findUnique({
+                where: { id: application.customer_id },
+                select: customerSelect,
+              })
+            : null;
+
+          // A guest application may point at an anonymous customer row. Prefer
+          // the registered account with the same email so pricing is enabled
+          // for the identity that will actually sign in.
+          let approvedCustomer = linkedApplicationCustomer?.user_id
+            ? linkedApplicationCustomer
+            : await tx.customer.findFirst({
+                where: {
+                  user: {
+                    email: {
+                      equals: application.email,
+                      mode: 'insensitive',
+                    },
+                  },
+                },
+                select: customerSelect,
+              });
+
+          approvedCustomer ??= linkedApplicationCustomer;
+          approvedCustomer ??= await tx.customer.findFirst({
+            where: {
+              email: {
+                equals: application.email,
+                mode: 'insensitive',
+              },
+            },
+            select: customerSelect,
           });
+
+          if (approvedCustomer) {
+            await tx.customer.update({
+              where: { id: approvedCustomer.id },
+              data: {
+                customer_tier: customer_tier.WHOLESALE,
+                ...(!approvedCustomer.user_id && approvedCustomer.is_guest
+                  ? {
+                      username: application.full_name,
+                      email: application.email,
+                      phone: application.phone,
+                      is_guest: false,
+                    }
+                  : {}),
+              },
+            });
+          } else {
+            approvedCustomer = await tx.customer.create({
+              data: {
+                username: application.full_name,
+                email: application.email,
+                phone: application.phone,
+                customer_tier: customer_tier.WHOLESALE,
+                is_guest: false,
+              },
+              select: customerSelect,
+            });
+          }
+
+          approvedCustomerId = approvedCustomer.id;
         }
 
         return this.wholesaleApplicationRepository.update(
@@ -61,6 +125,9 @@ export class ReviewWholesaleApplicationUseCase {
             reviewed_by_id: admin.id,
             reviewed_at: new Date(),
             admin_note: dto.admin_note,
+            ...(status === wholesale_application_status.APPROVED
+              ? { customer_id: approvedCustomerId }
+              : {}),
           },
           tx,
         );

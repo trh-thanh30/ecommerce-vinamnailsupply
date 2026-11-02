@@ -1,10 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { ProductRepository } from '../repositories/product.repository';
 import { ProductPricingUser, serializeProduct } from './product-business-rules';
+import { resolveProductListWhere } from './product-list-query';
 import {
-  omitProductPriceRangeFilter,
-  resolveProductListWhere,
-} from './product-list-query';
+  constrainWhereToProductIds,
+  filterProductPricingCandidates,
+  getEffectivePriceRange,
+  getEffectivePriceSortDirection,
+  orderProductsByIds,
+  resolveProductPricingCandidates,
+  sortProductPricingCandidates,
+  splitEffectivePriceFilter,
+} from '../utils/product-list-pricing.utils';
+
+type ProductListRow = Awaited<
+  ReturnType<ProductRepository['findProductsByIdsForList']>
+>[number];
 
 @Injectable()
 export class ListProductsUseCase {
@@ -27,22 +38,54 @@ export class ListProductsUseCase {
       where,
       currentUser,
     );
+    const { whereWithoutPrice, priceFilter } =
+      splitEffectivePriceFilter(finalWhere);
+    const pricingProducts =
+      await this.productRepository.findPricingCandidates(whereWithoutPrice);
+    const pricingCandidates = resolveProductPricingCandidates(
+      pricingProducts,
+      currentUser?.customer_tier,
+    );
+    const filteredCandidates = filterProductPricingCandidates(
+      pricingCandidates,
+      priceFilter,
+    );
+    const priceSortDirection = getEffectivePriceSortDirection(orderBy);
 
-    const [data, total] = await this.productRepository.list({
-      where: finalWhere,
-      skip,
-      take,
-      orderBy: this.withBestSellerTieBreakers(orderBy),
-    });
-    const priceRangeWhere = omitProductPriceRangeFilter(finalWhere);
-    const priceRangeAggregate =
-      await this.productRepository.aggregatePriceRange(priceRangeWhere);
-    const maxPrice = Number(priceRangeAggregate._max.base_price ?? 0);
+    let data: ProductListRow[];
+    let total: number;
+
+    if (priceSortDirection) {
+      const orderedCandidates = sortProductPricingCandidates(
+        filteredCandidates,
+        priceSortDirection,
+      );
+      const pageIds = orderedCandidates
+        .slice(skip, skip + take)
+        .map(({ product }) => product.id);
+      const pageProducts =
+        await this.productRepository.findProductsByIdsForList(pageIds);
+
+      data = orderProductsByIds(pageProducts, pageIds);
+      total = orderedCandidates.length;
+    } else {
+      const effectiveWhere = priceFilter
+        ? constrainWhereToProductIds(
+            whereWithoutPrice,
+            filteredCandidates.map(({ product }) => product.id),
+          )
+        : whereWithoutPrice;
+
+      [data, total] = await this.productRepository.list({
+        where: effectiveWhere,
+        skip,
+        take,
+        orderBy: this.withBestSellerTieBreakers(orderBy),
+      });
+    }
 
     return {
-      data: data.map((product) =>
-        serializeProduct(product, currentUser?.customer_tier),
-      ),
+      data: data.map((product) => serializeProduct(product, currentUser)),
       pagination: {
         total,
         page: Math.floor(skip / take) + 1,
@@ -50,10 +93,7 @@ export class ListProductsUseCase {
         totalPages: Math.ceil(total / take),
       },
       meta: {
-        priceRange: {
-          min: 0,
-          max: Math.ceil(maxPrice),
-        },
+        priceRange: getEffectivePriceRange(pricingCandidates),
       },
     };
   }

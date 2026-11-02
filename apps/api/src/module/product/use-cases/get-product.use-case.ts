@@ -25,10 +25,7 @@ export class GetProductUseCase {
       throw new NotFoundError('Product not found');
     }
 
-    const serializedProduct = serializeProduct(
-      product,
-      currentUser?.customer_tier,
-    );
+    const serializedProduct = serializeProduct(product, currentUser);
 
     if (!includeDiscount) {
       return serializedProduct;
@@ -54,10 +51,7 @@ export class GetProductUseCase {
       throw new NotFoundError(`Product with slug "${slug}" not found`);
     }
 
-    const serializedProduct = serializeProduct(
-      product,
-      currentUser?.customer_tier,
-    );
+    const serializedProduct = serializeProduct(product, currentUser);
 
     if (!includeDiscount) {
       return serializedProduct;
