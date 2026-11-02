@@ -6,7 +6,7 @@ import {
 } from './product-business-rules';
 
 export async function resolveProductListWhere(
-  repository: ProductRepository,
+  repository: Pick<ProductRepository, 'findAllDescendantCategoryIds'>,
   where: Record<string, unknown>,
   currentUser?: ProductPricingUser | null,
 ): Promise<Prisma.ProductWhereInput> {
@@ -16,6 +16,7 @@ export async function resolveProductListWhere(
     in_stock_only,
     on_sale,
     include_descendants,
+    tag_name,
     ...baseWhere
   } = where;
 
@@ -59,6 +60,17 @@ export async function resolveProductListWhere(
       : []),
     ...(has_brand ? [{ brand_id: { not: null } }] : []),
     ...(on_sale ? [{ sale_price: { not: null } }] : []),
+    ...(typeof tag_name === 'string' && tag_name.trim()
+      ? [
+          {
+            tags: {
+              some: {
+                name: { equals: tag_name.trim(), mode: 'insensitive' as const },
+              },
+            },
+          },
+        ]
+      : []),
   ];
 
   const statusFilter =

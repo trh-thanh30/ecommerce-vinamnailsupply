@@ -22,7 +22,7 @@ function RelatedProductCardSkeleton() {
 export default function RelatedProductsSkeleton() {
   return (
     <section aria-label="Loading related products" aria-live="polite">
-      <div className="mb-10 flex items-center justify-between gap-4">
+      <div className="md:mb-10 mb-6 flex items-center justify-between gap-4">
         <Skeleton className="h-5 w-48 bg-zinc-100 md:h-6 md:w-56" />
       </div>
 

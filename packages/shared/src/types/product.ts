@@ -124,6 +124,7 @@ export interface ProductQueryParams {
   status?: ProductStatus;
   category_name?: string;
   category_id?: string;
+  tag_name?: string;
   brand_name?: string;
   brand_id?: string | null;
   has_brand?: boolean;
