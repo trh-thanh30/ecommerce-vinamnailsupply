@@ -1,4 +1,4 @@
-import { product_status } from '@prisma/client';
+import { customer_tier, product_status, user_role } from '@prisma/client';
 import {
   createProductFeedQueryHash,
   decodeProductFeedCursor,
@@ -23,7 +23,8 @@ describe('ListProductFeedUseCase', () => {
     const repository = {
       findAllDescendantCategoryIds: jest.fn(),
       listFeed: jest.fn(),
-      aggregatePriceRange: jest.fn(),
+      findPricingCandidates: jest.fn().mockResolvedValue([]),
+      findProductsByIdsForList: jest.fn().mockResolvedValue([]),
     };
 
     return {
@@ -42,9 +43,6 @@ describe('ListProductFeedUseCase', () => {
       ],
       8,
     ]);
-    repository.aggregatePriceRange.mockResolvedValueOnce({
-      _max: { base_price: 200 },
-    });
 
     const result = await useCase.execute(
       { where: {}, take: 2 },
@@ -82,9 +80,6 @@ describe('ListProductFeedUseCase', () => {
       [product('p1', '2026-08-01')],
       1,
     ]);
-    repository.aggregatePriceRange.mockResolvedValueOnce({
-      _max: { base_price: 100 },
-    });
 
     const result = await useCase.execute(
       { where: {}, take: 15 },
@@ -110,9 +105,6 @@ describe('ListProductFeedUseCase', () => {
       ],
       2,
     ]);
-    repository.aggregatePriceRange.mockResolvedValueOnce({
-      _max: { base_price: 100 },
-    });
 
     const result = await useCase.execute(
       { where: {}, take: 1 },
@@ -178,9 +170,6 @@ describe('ListProductFeedUseCase', () => {
       queryHash,
     });
     repository.listFeed.mockResolvedValueOnce([[], 8]);
-    repository.aggregatePriceRange.mockResolvedValueOnce({
-      _max: { base_price: 200 },
-    });
 
     await useCase.execute(
       { where: {}, take: 15 },
@@ -202,5 +191,59 @@ describe('ListProductFeedUseCase', () => {
         },
       }),
     );
+  });
+
+  it('uses effective wholesale prices for feed sorting and cursors', async () => {
+    const { repository, useCase } = makeUseCase();
+    const products = [
+      {
+        ...product('public-70', '2026-08-01'),
+        base_price: 70,
+      },
+      {
+        ...product('wholesale-60', '2026-08-02'),
+        base_price: 90,
+        wholesale_price: 60,
+      },
+    ];
+    repository.findPricingCandidates.mockResolvedValue(products);
+    repository.findProductsByIdsForList.mockImplementation((ids: string[]) =>
+      Promise.resolve(products.filter(({ id }) => ids.includes(id))),
+    );
+    const currentUser = {
+      role: user_role.USER,
+      customer_tier: customer_tier.WHOLESALE,
+    };
+
+    const firstPage = await useCase.execute(
+      { where: {}, take: 1 },
+      { sortBy: 'base_price', direction: 'asc' },
+      currentUser,
+    );
+    const firstCursor = decodeProductFeedCursor(
+      firstPage.pagination.nextCursor!,
+    );
+
+    expect(firstPage.data.map(({ id }) => id)).toEqual(['wholesale-60']);
+    expect(firstCursor).toMatchObject({
+      sortBy: 'base_price',
+      direction: 'asc',
+      value: '60',
+      id: 'wholesale-60',
+    });
+
+    const secondPage = await useCase.execute(
+      { where: {}, take: 1 },
+      {
+        sortBy: 'base_price',
+        direction: 'asc',
+        cursor: firstPage.pagination.nextCursor!,
+      },
+      currentUser,
+    );
+
+    expect(secondPage.data.map(({ id }) => id)).toEqual(['public-70']);
+    expect(secondPage.pagination.hasNextPage).toBe(false);
+    expect(repository.listFeed).not.toHaveBeenCalled();
   });
 });

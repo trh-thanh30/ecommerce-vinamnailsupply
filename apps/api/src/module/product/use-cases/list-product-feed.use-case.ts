@@ -10,10 +10,16 @@ import {
   decodeProductFeedCursor,
   encodeProductFeedCursor,
 } from './product-feed-cursor';
+import { resolveProductListWhere } from './product-list-query';
 import {
-  omitProductPriceRangeFilter,
-  resolveProductListWhere,
-} from './product-list-query';
+  constrainWhereToProductIds,
+  filterProductPricingCandidates,
+  getEffectivePriceRange,
+  orderProductsByIds,
+  resolveProductPricingCandidates,
+  sortProductPricingCandidates,
+  splitEffectivePriceFilter,
+} from '../utils/product-list-pricing.utils';
 
 @Injectable()
 export class ListProductFeedUseCase {
@@ -33,11 +39,33 @@ export class ListProductFeedUseCase {
       query.where,
       currentUser,
     );
+    const { whereWithoutPrice, priceFilter } =
+      splitEffectivePriceFilter(finalWhere);
+    const pricingProducts =
+      await this.productRepository.findPricingCandidates(whereWithoutPrice);
+    const pricingCandidates = resolveProductPricingCandidates(
+      pricingProducts,
+      currentUser?.customer_tier,
+    );
+    const filteredCandidates = filterProductPricingCandidates(
+      pricingCandidates,
+      priceFilter,
+    );
+    const effectiveWhere = priceFilter
+      ? constrainWhereToProductIds(
+          whereWithoutPrice,
+          filteredCandidates.map(({ product }) => product.id),
+        )
+      : whereWithoutPrice;
+    const isEffectivePriceSort = options.sortBy === 'base_price';
     const limit = Math.min(Math.max(Math.trunc(query.take) || 1, 1), 50);
     const queryHash = createProductFeedQueryHash({
-      where: finalWhere,
+      where: effectiveWhere,
       sortBy: options.sortBy,
       direction: options.direction,
+      ...(isEffectivePriceSort
+        ? { customerTier: currentUser?.customer_tier ?? 'PUBLIC' }
+        : {}),
     });
 
     const decodedCursor = options.cursor
@@ -52,6 +80,18 @@ export class ListProductFeedUseCase {
       throw new UnprocessableEntityException('Invalid cursor');
     }
 
+    if (isEffectivePriceSort) {
+      return this.listByEffectivePrice({
+        candidates: filteredCandidates,
+        decodedCursor,
+        direction: options.direction,
+        limit,
+        queryHash,
+        currentUser,
+        priceRange: getEffectivePriceRange(pricingCandidates),
+      });
+    }
+
     const continuation = decodedCursor
       ? buildProductFeedContinuation(decodedCursor)
       : undefined;
@@ -64,7 +104,7 @@ export class ListProductFeedUseCase {
           ]
         : [{ [options.sortBy]: options.direction }, { id: options.direction }];
     const [rows, total] = await this.productRepository.listFeed({
-      where: finalWhere,
+      where: effectiveWhere,
       continuation,
       take: limit + 1,
       orderBy,
@@ -87,12 +127,6 @@ export class ListProductFeedUseCase {
           })
         : null;
 
-    const priceRangeAggregate =
-      await this.productRepository.aggregatePriceRange(
-        omitProductPriceRangeFilter(finalWhere),
-      );
-    const maxPrice = Number(priceRangeAggregate._max.base_price ?? 0);
-
     return {
       data: pageRows.map((product) =>
         serializeProduct(product, currentUser?.customer_tier),
@@ -104,11 +138,76 @@ export class ListProductFeedUseCase {
         hasNextPage,
       },
       meta: {
-        priceRange: {
-          min: 0,
-          max: Math.ceil(maxPrice),
-        },
+        priceRange: getEffectivePriceRange(pricingCandidates),
       },
+    };
+  }
+
+  private async listByEffectivePrice(params: {
+    candidates: ReturnType<typeof resolveProductPricingCandidates>;
+    decodedCursor?: ReturnType<typeof decodeProductFeedCursor>;
+    direction: ProductFeedSortDirection;
+    limit: number;
+    queryHash: string;
+    currentUser?: ProductPricingUser | null;
+    priceRange: { min: number; max: number };
+  }) {
+    const orderedCandidates = sortProductPricingCandidates(
+      params.candidates,
+      params.direction,
+    );
+    const cursorPrice = params.decodedCursor
+      ? Number(params.decodedCursor.value)
+      : undefined;
+    const candidatesAfterCursor =
+      cursorPrice === undefined
+        ? orderedCandidates
+        : orderedCandidates.filter(({ product, price }) => {
+            if (params.direction === 'asc') {
+              return (
+                price > cursorPrice ||
+                (price === cursorPrice && product.id > params.decodedCursor!.id)
+              );
+            }
+
+            return (
+              price < cursorPrice ||
+              (price === cursorPrice && product.id < params.decodedCursor!.id)
+            );
+          });
+    const candidatesWithLookahead = candidatesAfterCursor.slice(
+      0,
+      params.limit + 1,
+    );
+    const hasNextPage = candidatesWithLookahead.length > params.limit;
+    const pageCandidates = candidatesWithLookahead.slice(0, params.limit);
+    const pageIds = pageCandidates.map(({ product }) => product.id);
+    const rows = await this.productRepository.findProductsByIdsForList(pageIds);
+    const pageRows = orderProductsByIds(rows, pageIds);
+    const lastCandidate = pageCandidates.at(-1);
+    const nextCursor =
+      hasNextPage && lastCandidate
+        ? encodeProductFeedCursor({
+            v: 1,
+            sortBy: 'base_price',
+            direction: params.direction,
+            value: String(lastCandidate.price),
+            id: lastCandidate.product.id,
+            queryHash: params.queryHash,
+          })
+        : null;
+
+    return {
+      data: pageRows.map((product) =>
+        serializeProduct(product, params.currentUser?.customer_tier),
+      ),
+      pagination: {
+        limit: params.limit,
+        total: orderedCandidates.length,
+        nextCursor,
+        hasNextPage,
+      },
+      meta: { priceRange: params.priceRange },
     };
   }
 

@@ -290,6 +290,38 @@ export class ProductRepository {
     ]);
   }
 
+  findPricingCandidates(where: Prisma.ProductWhereInput) {
+    return this.prisma.product.findMany({
+      where,
+      select: {
+        id: true,
+        base_price: true,
+        sale_price: true,
+        wholesale_price: true,
+        variants: {
+          where: { is_deleted: false },
+          select: {
+            price: true,
+            wholesale_price: true,
+            quantity: true,
+            is_active: true,
+          },
+        },
+      },
+    });
+  }
+
+  findProductsByIdsForList(productIds: string[]) {
+    if (productIds.length === 0) return Promise.resolve([]);
+
+    return this.findListProducts({
+      where: { id: { in: productIds } },
+      skip: 0,
+      take: productIds.length,
+      orderBy: { id: 'asc' },
+    });
+  }
+
   private findListProducts(params: {
     where: Prisma.ProductWhereInput;
     skip: number;
@@ -306,15 +338,6 @@ export class ProductRepository {
         brand: { select: { name: true, slug: true, logo_url: true } },
         tags: { select: { name: true } },
         variants: { where: { is_deleted: false } },
-      },
-    });
-  }
-
-  aggregatePriceRange(where: Prisma.ProductWhereInput) {
-    return this.prisma.product.aggregate({
-      where,
-      _max: {
-        base_price: true,
       },
     });
   }
