@@ -1,5 +1,10 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
 import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
 
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
@@ -17,23 +22,12 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
-import {
-  ChevronLeft,
-  Image as ImageIcon,
-  Loader2,
-  MoreHorizontal,
-  Plus,
-  RotateCcw,
-  Save,
-  Upload,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, Image as ImageIcon, Loader2, Plus, Upload, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type ChangeEvent, useEffect, useState, useMemo, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -62,7 +56,7 @@ export function CategoryFormView({
     createCategory.isPending || updateCategory.isPending || uploadCategoryImage.isPending;
 
   const [open, setOpen] = useState<boolean>(false);
-  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const headerActionsRef = useRef<HTMLDivElement>(null);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(initialData?.image_url || null);
   const imageInputRef = useRef<HTMLInputElement | null>(null);
@@ -169,11 +163,6 @@ export function CategoryFormView({
     }
   };
 
-  const handleBack = () => {
-    setIsQuickActionOpen(false);
-    router.back();
-  };
-
   const handleDiscard = () => {
     form.reset(defaultFormValues);
     if (imagePreview?.startsWith('blob:')) {
@@ -184,7 +173,6 @@ export function CategoryFormView({
     if (imageInputRef.current) {
       imageInputRef.current.value = '';
     }
-    setIsQuickActionOpen(false);
   };
 
   const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
@@ -192,17 +180,25 @@ export function CategoryFormView({
     handleDiscard,
   );
 
-  const handleQuickSubmit = () => {
-    setIsQuickActionOpen(false);
-    void form.handleSubmit(onSubmit)();
-  };
+  const { requestBack: handleBack } = useUnsavedChangesGuard({
+    backHref: '/categories',
+    isDirty: canDiscard,
+    isSubmitting: isSubmitting,
+  });
+
+  const handleQuickSubmit = useFormSave(
+    canDiscard,
+    isSubmitting,
+    form.handleSubmit(onSubmit),
+    mode,
+  );
 
   return (
     <>
       {confirmationDialog}
       <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6"
+        onSubmit={handleQuickSubmit}
+        className="mx-auto max-w-4xl space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10 sm:space-y-6"
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
@@ -212,7 +208,13 @@ export function CategoryFormView({
               size="sm"
               className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
             >
-              <Link href="/categories">
+              <Link
+                href="/categories"
+                onNavigate={(event) => {
+                  event.preventDefault();
+                  handleBack();
+                }}
+              >
                 <ChevronLeft className="h-4 w-4" />
                 Back to categories
               </Link>
@@ -221,7 +223,7 @@ export function CategoryFormView({
               {mode === 'create' ? 'Add Category' : 'Edit Category'}
             </h2>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div ref={headerActionsRef} className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <Button
               variant="outline"
               type="button"
@@ -393,56 +395,16 @@ export function CategoryFormView({
         </div>
       </form>
       {mode === 'edit' && categoryId && <CategoryProductsList categoryId={categoryId} />}
-      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
-        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="icon-lg"
-              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
-              aria-label="Open quick actions"
-            >
-              <MoreHorizontal className="h-5 w-5" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" side="top" className="w-56 p-2">
-            <div className="space-y-1">
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleBack}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Back
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={requestDiscard}
-                disabled={!canDiscard || isSubmitting}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Discard
-              </Button>
-              <Button
-                type="button"
-                className="w-full justify-start"
-                disabled={isSubmitting}
-                onClick={handleQuickSubmit}
-              >
-                {isSubmitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {mode === 'create' ? 'Save Category' : 'Update Category'}
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+      <MobileFormActions
+        actionsRef={headerActionsRef}
+        isDirty={canDiscard}
+        isSubmitting={isSubmitting}
+        onBack={handleBack}
+        onDiscard={requestDiscard}
+        onSave={handleQuickSubmit}
+        saveLabel={mode === 'create' ? 'Save' : 'Update'}
+        backLabel="Back to categories"
+      />
       <CreateCategoryModal open={open} onOpenChange={() => setOpen(false)} />
     </>
   );

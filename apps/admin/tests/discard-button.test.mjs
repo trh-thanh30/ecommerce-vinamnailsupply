@@ -202,25 +202,26 @@ test('Product discard restores values, images and file input without navigation'
   assert.equal(fileInputRef.current.value, '');
 });
 
-for (const isCreateMode of [true, false]) {
-  test(`Customer ${isCreateMode ? 'create' : 'edit'} discard resets the relevant forms and avatar`, () => {
+for (const [handler, expected] of [
+  ['handleDiscard', ['create', ['createAvatar', null]]],
+  ['handleInfoDiscard', ['info', ['editAvatar', null]]],
+  ['handlePasswordDiscard', ['password']],
+]) {
+  test(`Customer ${handler} resets only its own form`, () => {
     const actions = [];
-    const discard = pageDiscardHandler('../app/views/customers/CustomerFormView.tsx', {
-      isCreateMode,
-      router: { push: () => assert.fail('Discard must not navigate') },
-      createForm: { reset: () => actions.push('create') },
-      infoForm: { reset: () => actions.push('info') },
-      passwordForm: { reset: () => actions.push('password') },
-      setCreateAvatarFile: (value) => actions.push(['createAvatar', value]),
-      setEditAvatarFile: (value) => actions.push(['editAvatar', value]),
-    });
-    discard();
-    assert.deepEqual(
-      actions,
-      isCreateMode
-        ? ['create', ['createAvatar', null]]
-        : ['info', 'password', ['editAvatar', null]],
+    const discard = pageDiscardHandler(
+      '../app/views/customers/CustomerFormView.tsx',
+      {
+        createForm: { reset: () => actions.push('create') },
+        infoForm: { reset: () => actions.push('info') },
+        passwordForm: { reset: () => actions.push('password') },
+        setCreateAvatarFile: (value) => actions.push(['createAvatar', value]),
+        setEditAvatarFile: (value) => actions.push(['editAvatar', value]),
+      },
+      handler,
     );
+    discard();
+    assert.deepEqual(actions, expected);
   });
 }
 

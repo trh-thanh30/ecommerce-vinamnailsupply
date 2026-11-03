@@ -1,5 +1,10 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
 import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
 
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
@@ -14,12 +19,11 @@ import { Checkbox } from '@repo/ui/checkbox';
 import { DateTimePicker } from '@repo/ui/date-time-picker';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { ChevronLeft, Loader2, MoreHorizontal, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { ChevronLeft, Loader2, Plus, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 
 interface CouponFormProps {
@@ -40,7 +44,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
   const toast = useToast();
   const createCoupon = useCreateCoupon();
   const updateCoupon = useUpdateCoupon(couponId ?? '');
-  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const headerActionsRef = useRef<HTMLDivElement>(null);
 
   const isSubmitting = createCoupon.isPending || updateCoupon.isPending;
 
@@ -125,14 +129,8 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
     }
   };
 
-  const handleBack = () => {
-    setIsQuickActionOpen(false);
-    router.back();
-  };
-
   const handleDiscard = () => {
     form.reset();
-    setIsQuickActionOpen(false);
   };
 
   const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
@@ -140,15 +138,23 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
     handleDiscard,
   );
 
-  const handleQuickSubmit = () => {
-    setIsQuickActionOpen(false);
-    void form.handleSubmit(onSubmit)();
-  };
+  const { requestBack: handleBack } = useUnsavedChangesGuard({
+    backHref: '/coupons',
+    isDirty: canDiscard,
+    isSubmitting: isSubmitting,
+  });
+
+  const handleQuickSubmit = useFormSave(
+    canDiscard,
+    isSubmitting,
+    form.handleSubmit(onSubmit),
+    mode,
+  );
 
   return (
     <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-10"
+      onSubmit={handleQuickSubmit}
+      className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10"
     >
       {confirmationDialog}
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -159,7 +165,13 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
             size="sm"
             className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
           >
-            <Link href="/coupons">
+            <Link
+              href="/coupons"
+              onNavigate={(event) => {
+                event.preventDefault();
+                handleBack();
+              }}
+            >
               <ChevronLeft className="h-4 w-4" />
               Back to coupons
             </Link>
@@ -168,7 +180,10 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
             {mode === 'create' ? 'Add Coupon' : 'Edit Coupon'}
           </h2>
         </div>
-        <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+        <div
+          ref={headerActionsRef}
+          className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center"
+        >
           <Button
             variant="outline"
             type="button"
@@ -634,56 +649,16 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
         </Card>
       </div>
 
-      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
-        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="icon-lg"
-              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
-              aria-label="Open quick actions"
-            >
-              <MoreHorizontal className="h-5 w-5" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" side="top" className="w-56 p-2">
-            <div className="space-y-1">
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleBack}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Back
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={requestDiscard}
-                disabled={!canDiscard || isSubmitting}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Discard
-              </Button>
-              <Button
-                type="button"
-                className="w-full justify-start"
-                disabled={isSubmitting}
-                onClick={handleQuickSubmit}
-              >
-                {isSubmitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {mode === 'create' ? 'Save Coupon' : 'Update Coupon'}
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+      <MobileFormActions
+        actionsRef={headerActionsRef}
+        isDirty={canDiscard}
+        isSubmitting={isSubmitting}
+        onBack={handleBack}
+        onDiscard={requestDiscard}
+        onSave={handleQuickSubmit}
+        saveLabel={mode === 'create' ? 'Save' : 'Update'}
+        backLabel="Back to coupons"
+      />
     </form>
   );
 }

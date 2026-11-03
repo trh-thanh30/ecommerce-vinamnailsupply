@@ -1,6 +1,10 @@
 'use client';
 
-import { DiscardButton } from '@/app/components/ui/discard-button';
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+import { DiscardButton, useDiscardConfirmation } from '@/app/components/ui/discard-button';
 
 import {
   useCreateShippingSetting,
@@ -26,7 +30,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, ReactNode, useCallback, useEffect, useState } from 'react';
+import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 
 const checkboxClass =
   'h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50';
@@ -90,9 +94,32 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
     liquidFee < 0 ||
     liquidUnits < 1;
 
+  const headerActionsRef = useRef<HTMLDivElement>(null);
+  const { requestBack } = useUnsavedChangesGuard({
+    backHref: '/shipping-fees',
+    isDirty: isDirty,
+    isSubmitting: isPending,
+  });
+  const { requestDiscard, confirmationDialog } = useDiscardConfirmation(isDirty, handleDiscard);
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isInvalid) return;
+    if (isInvalid) {
+      const firstInvalidId = !name.trim()
+        ? 'shipping-setting-name'
+        : threshold < 0
+          ? 'shipping-setting-threshold'
+          : regularFee < 0
+            ? 'regular-shipping-fee'
+            : regularThreshold < 0
+              ? 'regular-free-threshold'
+              : liquidFee < 0
+                ? 'liquid-shipping-fee'
+                : 'liquid-units-per-package';
+      document.getElementById(firstInvalidId)?.focus();
+      toast.error('Please check the shipping settings');
+      return;
+    }
 
     const payload = {
       name: name.trim(),
@@ -122,6 +149,8 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
     }
   };
 
+  const handleSave = useFormSave(isDirty, isPending, handleSubmit, isEditing ? 'edit' : 'create');
+
   if (isEditing && isLoading) {
     return (
       <div className="mx-auto max-w-6xl space-y-6">
@@ -150,7 +179,12 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="mx-auto max-w-6xl space-y-6 pb-12">
+    <form
+      id="shipping-setting-form"
+      onSubmit={handleSave}
+      className="mx-auto max-w-6xl space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-12"
+    >
+      {confirmationDialog}
       <div className="flex flex-col gap-4 border-b pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
@@ -159,7 +193,13 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
             size="sm"
             className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
           >
-            <Link href="/shipping-fees">
+            <Link
+              href="/shipping-fees"
+              onNavigate={(event) => {
+                event.preventDefault();
+                requestBack();
+              }}
+            >
               <ArrowLeft className="h-4 w-4" />
               Back to shipping settings
             </Link>
@@ -176,6 +216,17 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
               policy used by checkout.
             </p>
           </div>
+        </div>
+        <div ref={headerActionsRef} className="flex flex-col gap-2 sm:flex-row">
+          <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isPending} />
+          <Button type="submit" disabled={isPending}>
+            {isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Save className="mr-2 h-4 w-4" />
+            )}
+            {isEditing ? 'Save Changes' : 'Create Setting'}
+          </Button>
         </div>
       </div>
 
@@ -352,22 +403,21 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
               />
             </CardContent>
           </Card>
-
-          <div className="rounded-lg border bg-card p-3 shadow-sm">
-            <div className="grid gap-2">
-              <Button type="submit" disabled={isPending || isInvalid}>
-                {isPending ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="mr-2 h-4 w-4" />
-                )}
-                {isEditing ? 'Save Changes' : 'Create Setting'}
-              </Button>
-              <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isPending} />
-            </div>
-          </div>
         </aside>
       </div>
+      <MobileFormActions
+        actionsRef={headerActionsRef}
+        isDirty={isDirty}
+        isSubmitting={isPending}
+        onBack={requestBack}
+        onDiscard={requestDiscard}
+        onSave={() =>
+          document.getElementById('shipping-setting-form') instanceof HTMLFormElement &&
+          (document.getElementById('shipping-setting-form') as HTMLFormElement).requestSubmit()
+        }
+        saveLabel={isEditing ? 'Update' : 'Create'}
+        backLabel="Back to shipping settings"
+      />
     </form>
   );
 }

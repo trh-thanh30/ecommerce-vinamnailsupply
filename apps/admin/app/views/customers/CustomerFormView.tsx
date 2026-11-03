@@ -1,6 +1,10 @@
 'use client';
 
-import { DiscardButton } from '@/app/components/ui/discard-button';
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+import { DiscardButton, useDiscardConfirmation } from '@/app/components/ui/discard-button';
 
 import {
   useChangeCustomerPassword,
@@ -32,7 +36,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo
 import { ChevronLeft, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 
 interface CustomerFormViewProps {
@@ -216,19 +220,67 @@ export function CustomerFormView({
   const isCreateSubmitting = createCustomer.isPending || uploadAvatar.isPending;
   const isInfoSubmitting = updateCustomerInfo.isPending || uploadAvatar.isPending;
   const isPasswordSubmitting = changeCustomerPassword.isPending;
+  const headerActionsRef = useRef<HTMLDivElement>(null);
+  const createDirty = createForm.formState.isDirty || createAvatarFile !== null;
+  const infoDirty = infoForm.formState.isDirty || editAvatarFile !== null;
+  const passwordDirty = passwordForm.formState.isDirty;
+  const isPending = isCreateMode ? isCreateSubmitting : isInfoSubmitting || isPasswordSubmitting;
+  const isDirty = isCreateMode ? createDirty : infoDirty || passwordDirty;
+  const { requestBack } = useUnsavedChangesGuard({
+    backHref: '/customers',
+    isDirty: isDirty,
+    isSubmitting: isPending,
+  });
+  const saveCreate = useFormSave(
+    createDirty,
+    isCreateSubmitting,
+    createForm.handleSubmit(handleCreate),
+    'create',
+  );
+  const saveInfo = useFormSave(
+    infoDirty,
+    isInfoSubmitting,
+    infoForm.handleSubmit(handleInfoUpdate),
+  );
+  const savePassword = useFormSave(
+    passwordDirty,
+    isPasswordSubmitting,
+    passwordForm.handleSubmit(handlePasswordChange),
+  );
+
   const handleDiscard = () => {
-    if (isCreateMode) {
-      createForm.reset();
-      setCreateAvatarFile(null);
-    } else {
-      infoForm.reset();
-      passwordForm.reset();
-      setEditAvatarFile(null);
-    }
+    createForm.reset();
+    setCreateAvatarFile(null);
   };
+  const handleInfoDiscard = () => {
+    infoForm.reset();
+    setEditAvatarFile(null);
+  };
+  const handlePasswordDiscard = () => passwordForm.reset();
+  const { requestDiscard, confirmationDialog } = useDiscardConfirmation(createDirty, handleDiscard);
+  const createActions = (
+    <>
+      <DiscardButton
+        isDirty={createDirty}
+        onDiscard={handleDiscard}
+        disabled={isCreateSubmitting}
+      />
+      <Button type="submit" form="create-customer-form" disabled={isCreateSubmitting}>
+        {isCreateSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+        Save Customer
+      </Button>
+    </>
+  );
 
   return (
-    <div className="space-y-6 max-w-4xl mx-auto pb-10">
+    <div
+      className={
+        isCreateMode
+          ? 'space-y-6 max-w-4xl mx-auto pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10'
+          : 'space-y-6 max-w-4xl mx-auto pb-10'
+      }
+    >
+      {confirmationDialog}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
@@ -237,7 +289,13 @@ export function CustomerFormView({
             size="sm"
             className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
           >
-            <Link href="/customers">
+            <Link
+              href="/customers"
+              onNavigate={(event) => {
+                event.preventDefault();
+                requestBack();
+              }}
+            >
               <ChevronLeft className="h-4 w-4" />
               Back to customers
             </Link>
@@ -246,22 +304,15 @@ export function CustomerFormView({
             {isCreateMode ? 'Add Customer' : 'Edit Customer'}
           </h2>
         </div>
-        {!isCreateMode && (
-          <DiscardButton
-            isDirty={
-              infoForm.formState.isDirty ||
-              passwordForm.formState.isDirty ||
-              editAvatarFile !== null
-            }
-            onDiscard={handleDiscard}
-            disabled={isInfoSubmitting || isPasswordSubmitting}
-            className="w-full sm:w-auto"
-          />
+        {isCreateMode && (
+          <div ref={headerActionsRef} className="flex flex-col gap-2 sm:flex-row">
+            {createActions}
+          </div>
         )}
       </div>
 
       {isCreateMode ? (
-        <form onSubmit={createForm.handleSubmit(handleCreate)} className="space-y-6">
+        <form id="create-customer-form" onSubmit={saveCreate} className="space-y-6">
           <CreateCustomerInfoFields
             form={createForm}
             avatarFile={createAvatarFile}
@@ -277,26 +328,10 @@ export function CustomerFormView({
               <CreatePasswordFields form={createForm} />
             </CardContent>
           </Card>
-
-          <div className="flex flex-col sm:flex-row justify-end gap-2">
-            <DiscardButton
-              isDirty={createForm.formState.isDirty || createAvatarFile !== null}
-              variant="outline"
-              className="flex-1 sm:flex-none"
-              onDiscard={handleDiscard}
-              disabled={isCreateSubmitting}
-            >
-              Discard
-            </DiscardButton>
-            <Button type="submit" className="flex-1 sm:flex-none" disabled={isCreateSubmitting}>
-              {isCreateSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              Save Customer
-            </Button>
-          </div>
         </form>
       ) : (
         <div className="grid gap-6">
-          <form onSubmit={infoForm.handleSubmit(handleInfoUpdate)}>
+          <form onSubmit={saveInfo}>
             <EditCustomerInfoFields
               form={infoForm}
               avatarFile={editAvatarFile}
@@ -304,15 +339,27 @@ export function CustomerFormView({
               isPending={isInfoSubmitting}
               showLoyaltyToggle={!isGuestCustomer}
               footer={
-                <Button type="submit" disabled={isInfoSubmitting}>
-                  {isInfoSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Update Information
-                </Button>
+                <div className="flex w-full flex-nowrap items-center justify-end gap-2">
+                  <DiscardButton
+                    isDirty={infoDirty}
+                    onDiscard={handleInfoDiscard}
+                    disabled={isInfoSubmitting}
+                    className="shrink-0 px-2 sm:px-4"
+                  />
+                  <Button
+                    type="submit"
+                    disabled={isInfoSubmitting}
+                    className="min-w-0 px-2 sm:px-4"
+                  >
+                    {isInfoSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Update Information
+                  </Button>
+                </div>
               }
             />
           </form>
 
-          <form onSubmit={passwordForm.handleSubmit(handlePasswordChange)}>
+          <form onSubmit={savePassword}>
             <Card>
               <CardHeader>
                 <CardTitle>Change Password</CardTitle>
@@ -321,8 +368,18 @@ export function CustomerFormView({
               <CardContent className="space-y-4">
                 <ChangePasswordFields form={passwordForm} />
               </CardContent>
-              <CardContent className="pt-0 flex justify-end">
-                <Button type="submit" disabled={isPasswordSubmitting}>
+              <CardContent className="pt-0 flex flex-nowrap items-center justify-end gap-2">
+                <DiscardButton
+                  isDirty={passwordDirty}
+                  onDiscard={handlePasswordDiscard}
+                  disabled={isPasswordSubmitting}
+                  className="shrink-0 px-2 sm:px-4"
+                />
+                <Button
+                  type="submit"
+                  disabled={isPasswordSubmitting}
+                  className="min-w-0 px-2 sm:px-4"
+                >
                   {isPasswordSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                   Change Password
                 </Button>
@@ -332,6 +389,21 @@ export function CustomerFormView({
 
           {customerId ? <CustomerOrderHistoryCard customerId={customerId} /> : null}
         </div>
+      )}
+      {isCreateMode && (
+        <MobileFormActions
+          actionsRef={headerActionsRef}
+          isDirty={createDirty}
+          canSave={true}
+          isSubmitting={isCreateSubmitting}
+          onBack={requestBack}
+          onDiscard={requestDiscard}
+          onSave={() => {
+            void saveCreate();
+          }}
+          saveLabel="Save"
+          backLabel="Back to customers"
+        />
       )}
     </div>
   );

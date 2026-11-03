@@ -1,6 +1,10 @@
 'use client';
 
-import { DiscardButton } from '@/app/components/ui/discard-button';
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
 
 import { useCreateAdminNotification } from '@/app/features/notifications/hooks/use-notifications';
 import { useNotificationMetadataFields } from '@/app/features/notifications/hooks/use-notification-metadata-fields';
@@ -21,6 +25,7 @@ import { ChevronLeft, Loader2, Plus, X } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -58,6 +63,18 @@ export function NotificationFormView() {
   });
 
   const watchScope = form.watch('scope');
+  const headerActionsRef = useRef<HTMLDivElement>(null);
+  const isDirty = form.formState.isDirty || metadataFields.isDirty;
+  const handleDiscard = () => {
+    form.reset();
+    metadataFields.reset();
+  };
+  const { requestDiscard, confirmationDialog } = useDiscardConfirmation(isDirty, handleDiscard);
+  const { requestBack } = useUnsavedChangesGuard({
+    backHref: '/notifications',
+    isDirty: isDirty,
+    isSubmitting: createNotification.isPending,
+  });
 
   const onSubmit = (values: NotificationFormValues) => {
     const metadata = metadataFields.getMetadata();
@@ -90,8 +107,19 @@ export function NotificationFormView() {
     );
   };
 
+  const handleSave = useFormSave(
+    isDirty,
+    createNotification.isPending,
+    form.handleSubmit(onSubmit),
+    'create',
+  );
+
   return (
-    <form onSubmit={form.handleSubmit(onSubmit)} className="mx-auto max-w-4xl space-y-6 pb-10">
+    <form
+      onSubmit={handleSave}
+      className="mx-auto max-w-4xl space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10"
+    >
+      {confirmationDialog}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
@@ -100,7 +128,13 @@ export function NotificationFormView() {
             size="sm"
             className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
           >
-            <Link href="/notifications">
+            <Link
+              href="/notifications"
+              onNavigate={(event) => {
+                event.preventDefault();
+                requestBack();
+              }}
+            >
               <ChevronLeft className="h-4 w-4" />
               Back to notifications
             </Link>
@@ -113,15 +147,15 @@ export function NotificationFormView() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <DiscardButton
-            isDirty={form.formState.isDirty || metadataFields.isDirty}
-            onDiscard={() => {
-              form.reset();
-              metadataFields.reset();
-            }}
-            disabled={createNotification.isPending}
-          />
+        <div ref={headerActionsRef} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!isDirty || createNotification.isPending}
+            onClick={requestDiscard}
+          >
+            Discard
+          </Button>
           <Button type="submit" disabled={createNotification.isPending}>
             {createNotification.isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -363,6 +397,19 @@ export function NotificationFormView() {
           </CardContent>
         </Card>
       </div>
+      <MobileFormActions
+        actionsRef={headerActionsRef}
+        isDirty={isDirty}
+        canSave={true}
+        isSubmitting={createNotification.isPending}
+        onBack={requestBack}
+        onDiscard={requestDiscard}
+        onSave={() => {
+          void handleSave();
+        }}
+        saveLabel="Save"
+        backLabel="Back to notifications"
+      />
     </form>
   );
 }

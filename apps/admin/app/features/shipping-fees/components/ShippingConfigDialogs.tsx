@@ -1,6 +1,10 @@
 'use client';
 
-import { DiscardButton } from '@/app/components/ui/discard-button';
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+import { DiscardButton, useDiscardConfirmation } from '@/app/components/ui/discard-button';
 
 import { useUkAreas } from '@/app/features/common/hooks/use-uk-areas';
 import {
@@ -41,7 +45,19 @@ import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
 import { Edit, Loader2, Power, PowerOff, Trash2 } from 'lucide-react';
-import { Children, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  Children,
+  createContext,
+  useContext,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { Portal } from 'radix-ui';
 import { Controller, useForm } from 'react-hook-form';
 import {
   useCreateShippingCarrier,
@@ -56,6 +72,11 @@ import {
   useUpdateShippingService,
   useUpdateShippingZone,
 } from '../hooks/use-shipping-fees';
+
+export const ShippingPageActionsContext = createContext<{
+  container: HTMLDivElement | null;
+  backHandlerRef: RefObject<(() => void) | null>;
+} | null>(null);
 
 const checkboxClass =
   'h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary disabled:opacity-50';
@@ -473,9 +494,15 @@ function ZoneForm({
   };
 
   const isPending = createZone.isPending || updateZone.isPending;
+  const handleSave = useFormSave(
+    form.formState.isDirty,
+    isPending,
+    form.handleSubmit(onSubmit),
+    zone ? 'edit' : 'create',
+  );
 
   return (
-    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={handleSave} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Postcode prefix">
           <div className="relative">
@@ -547,6 +574,7 @@ function ZoneForm({
         Active
       </label>
       <FormFooter
+        formId={formId}
         onDiscard={() => {
           form.reset();
           setPostcodeQuery('');
@@ -605,9 +633,15 @@ function CarrierForm({
   };
 
   const isPending = createCarrier.isPending || updateCarrier.isPending;
+  const handleSave = useFormSave(
+    form.formState.isDirty,
+    isPending,
+    form.handleSubmit(onSubmit),
+    carrier ? 'edit' : 'create',
+  );
 
   return (
-    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={handleSave} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Carrier name">
           <Input
@@ -633,6 +667,7 @@ function CarrierForm({
         Active
       </label>
       <FormFooter
+        formId={formId}
         onDiscard={() => form.reset()}
         discardOnCancel={discardOnCancel}
         isDirty={form.formState.isDirty}
@@ -715,9 +750,15 @@ function ServiceForm({
   };
 
   const isPending = createService.isPending || updateService.isPending;
+  const handleSave = useFormSave(
+    form.formState.isDirty,
+    isPending,
+    form.handleSubmit(onSubmit),
+    service ? 'edit' : 'create',
+  );
 
   return (
-    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={handleSave} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Carrier">
           <Controller
@@ -736,7 +777,7 @@ function ServiceForm({
                   }
                 }}
               >
-                <SelectTrigger>
+                <SelectTrigger ref={field.ref}>
                   <SelectValue placeholder="Select carrier" />
                 </SelectTrigger>
                 <SelectContent>
@@ -791,6 +832,7 @@ function ServiceForm({
         </label>
       </div>
       <FormFooter
+        formId={formId}
         onDiscard={() => form.reset()}
         discardOnCancel={discardOnCancel}
         isDirty={form.formState.isDirty}
@@ -858,9 +900,15 @@ export function RateForm({
   };
 
   const isPending = createRate.isPending || updateRate.isPending;
+  const handleSave = useFormSave(
+    form.formState.isDirty,
+    isPending,
+    form.handleSubmit(onSubmit),
+    rate ? 'edit' : 'create',
+  );
 
   return (
-    <form id={formId} onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+    <form id={formId} onSubmit={handleSave} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Zone">
           <Controller
@@ -868,7 +916,7 @@ export function RateForm({
             control={form.control}
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger>
+                <SelectTrigger ref={field.ref}>
                   <SelectValue placeholder="Select zone" />
                 </SelectTrigger>
                 <SelectContent>
@@ -888,7 +936,7 @@ export function RateForm({
             control={form.control}
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger>
+                <SelectTrigger ref={field.ref}>
                   <SelectValue placeholder="Select service" />
                 </SelectTrigger>
                 <SelectContent>
@@ -908,7 +956,7 @@ export function RateForm({
             control={form.control}
             render={({ field }) => (
               <Select value={field.value} onValueChange={field.onChange}>
-                <SelectTrigger>
+                <SelectTrigger ref={field.ref}>
                   <SelectValue placeholder="Select parcel" />
                 </SelectTrigger>
                 <SelectContent>
@@ -955,6 +1003,7 @@ export function RateForm({
         Active
       </label>
       <FormFooter
+        formId={formId}
         onDiscard={() => form.reset()}
         discardOnCancel={discardOnCancel}
         isDirty={form.formState.isDirty}
@@ -1381,6 +1430,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
 }
 
 function FormFooter({
+  formId,
   onCancel,
   onDiscard,
   discardOnCancel,
@@ -1388,6 +1438,7 @@ function FormFooter({
   isPending,
   submitLabel,
 }: {
+  formId?: string;
   onCancel: () => void;
   onDiscard: () => void;
   discardOnCancel: boolean;
@@ -1395,6 +1446,64 @@ function FormFooter({
   isPending: boolean;
   submitLabel: string;
 }) {
+  const pageContext = useContext(ShippingPageActionsContext);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  const { requestDiscard, confirmationDialog } = useDiscardConfirmation(isDirty, onDiscard);
+  const { requestBack } = useUnsavedChangesGuard({
+    backHref: '/shipping-fees',
+    isDirty: isDirty,
+    isSubmitting: isPending,
+  });
+  useEffect(() => {
+    if (!pageContext) return;
+    pageContext.backHandlerRef.current = requestBack;
+    return () => {
+      if (pageContext.backHandlerRef.current === requestBack)
+        pageContext.backHandlerRef.current = null;
+    };
+  }, [pageContext, requestBack]);
+
+  if (discardOnCancel && pageContext && formId) {
+    return (
+      <>
+        {confirmationDialog}
+        {pageContext.container && (
+          <Portal.Root container={pageContext.container} asChild>
+            <div ref={actionsRef} className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={requestDiscard}
+                disabled={!isDirty || isPending}
+              >
+                Discard
+              </Button>
+              <Button type="submit" form={formId} disabled={isPending}>
+                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {submitLabel}
+              </Button>
+            </div>
+          </Portal.Root>
+        )}
+        {pageContext.container && (
+          <MobileFormActions
+            actionsRef={actionsRef}
+            isDirty={isDirty}
+            isSubmitting={isPending}
+            onBack={requestBack}
+            onDiscard={requestDiscard}
+            onSave={() => {
+              const form = document.getElementById(formId);
+              if (form instanceof HTMLFormElement) form.requestSubmit();
+            }}
+            saveLabel={submitLabel.startsWith('Update') ? 'Update' : 'Create'}
+            backLabel="Back to shipping rates"
+          />
+        )}
+      </>
+    );
+  }
+
   return (
     <DialogFooter className="gap-2 pt-2 sm:space-x-0">
       {discardOnCancel ? (

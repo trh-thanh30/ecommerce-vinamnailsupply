@@ -1,6 +1,8 @@
 'use client';
 
-import { DiscardButton } from '@/app/components/ui/discard-button';
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+import { DiscardButton, useDiscardConfirmation } from '@/app/components/ui/discard-button';
 
 import { OrderStatusBadge } from '@/app/features/orders/components/OrderStatusBadge';
 import {
@@ -37,7 +39,7 @@ import { AlertCircle, ArrowLeft, Loader2, ReceiptText, Search } from 'lucide-rea
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 type RefundMode = 'FULL' | 'PARTIAL';
 type SelectedRefundItem = {
@@ -125,6 +127,14 @@ export function OrderRefundFormView() {
     !notifyCustomer ||
     Object.keys(selectedRefundItems).length > 0 ||
     returnFullRefundToInventory;
+
+  const headerActionsRef = useRef<HTMLDivElement>(null);
+  const { requestBack } = useUnsavedChangesGuard({
+    backHref: '/order-refunds',
+    isDirty: isDirty,
+    isSubmitting: isSubmitting,
+  });
+  const { requestDiscard, confirmationDialog } = useDiscardConfirmation(isDirty, handleDiscard);
 
   const handleLoadOrder = () => {
     const nextOrderCode = orderCodeInput.trim().replace(/^#/, '');
@@ -252,10 +262,16 @@ export function OrderRefundFormView() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6 pb-10">
+    <div className="mx-auto max-w-5xl space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <Link href="/order-refunds">
+          <Link
+            href="/order-refunds"
+            onNavigate={(event) => {
+              event.preventDefault();
+              requestBack();
+            }}
+          >
             <Button variant="ghost" size="sm" className="mb-2 gap-2 pl-0">
               <ArrowLeft className="h-4 w-4" />
               Back to Refunds
@@ -268,6 +284,7 @@ export function OrderRefundFormView() {
         </div>
       </div>
 
+      {confirmationDialog}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
@@ -307,6 +324,13 @@ export function OrderRefundFormView() {
 
       {order ? (
         <>
+          <div ref={headerActionsRef} className="flex flex-col justify-end gap-2 sm:flex-row">
+            <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isSubmitting} />
+            <Button onClick={handleOpenConfirm} disabled={isSubmitting}>
+              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              Create Refund
+            </Button>
+          </div>
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -484,13 +508,18 @@ export function OrderRefundFormView() {
             </Card>
           ) : null}
 
-          <div className="flex justify-end gap-3">
-            <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isSubmitting} />
-            <Button onClick={handleOpenConfirm} disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-              Create Refund
-            </Button>
-          </div>
+          <MobileFormActions
+            actionsRef={headerActionsRef}
+            isDirty={isDirty}
+            canSave={Boolean(order)}
+            isSubmitting={isSubmitting}
+            isBlocked={isConfirmOpen}
+            onBack={requestBack}
+            onDiscard={requestDiscard}
+            onSave={handleOpenConfirm}
+            saveLabel="Refund"
+            backLabel="Back to refunds"
+          />
 
           <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
             <DialogContent className="max-w-2xl">
