@@ -44,6 +44,11 @@ function defaults(initialData) {
 test('create and edit optional text inputs have the same empty baseline as the rendered inputs', () => {
   for (const initialData of [undefined, { name: 'Existing product', base_price: 10 }]) {
     const values = defaults(initialData);
+    assert.deepEqual(
+      values.image_files,
+      [],
+      'Adding then removing an upload restores the baseline',
+    );
     for (const field of ['sku', 'barcode', 'description', 'short_desc']) {
       assert.equal(values[field], '', `${field} starts as an empty string`);
     }

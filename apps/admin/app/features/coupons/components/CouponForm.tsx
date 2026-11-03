@@ -287,7 +287,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   id="discount_value"
                   type="number"
                   disabled={isQuantityTierCoupon}
-                  {...form.register('discount_value')}
+                  {...form.register('discount_value', { valueAsNumber: true })}
                 />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   {isQuantityTierCoupon
@@ -330,7 +330,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   id="min_order_value"
                   type="number"
                   placeholder="0"
-                  {...form.register('min_order_value')}
+                  {...form.register('min_order_value', {
+                    setValueAs: (value) => (value === '' || value == null ? null : Number(value)),
+                  })}
                 />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   Minimum order amount required to use this coupon.
@@ -417,7 +419,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                           id={`quantity_tiers.${index}.min_quantity`}
                           type="number"
                           min={1}
-                          {...form.register(`quantity_tiers.${index}.min_quantity`)}
+                          {...form.register(`quantity_tiers.${index}.min_quantity`, {
+                            valueAsNumber: true,
+                          })}
                         />
                         {form.formState.errors.quantity_tiers?.[index]?.min_quantity && (
                           <p className="text-xs text-red-500">
@@ -433,7 +437,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                           min={0}
                           max={100}
                           step="0.01"
-                          {...form.register(`quantity_tiers.${index}.discount_value`)}
+                          {...form.register(`quantity_tiers.${index}.discount_value`, {
+                            valueAsNumber: true,
+                          })}
                         />
                         {form.formState.errors.quantity_tiers?.[index]?.discount_value && (
                           <p className="text-xs text-red-500">
@@ -448,7 +454,10 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                           type="number"
                           min={0}
                           placeholder="Unlimited"
-                          {...form.register(`quantity_tiers.${index}.max_discount`)}
+                          {...form.register(`quantity_tiers.${index}.max_discount`, {
+                            setValueAs: (value) =>
+                              value === '' || value == null ? null : Number(value),
+                          })}
                         />
                       </div>
                       <div className="hidden items-end md:flex">
@@ -542,7 +551,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   id="max_discount"
                   type="number"
                   placeholder="Unlimited"
-                  {...form.register('max_discount')}
+                  {...form.register('max_discount', {
+                    setValueAs: (value) => (value === '' || value == null ? null : Number(value)),
+                  })}
                 />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   Maximum discount amount (for percentage-based coupons).
@@ -554,7 +565,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   id="usage_limit"
                   type="number"
                   placeholder="Unlimited"
-                  {...form.register('usage_limit')}
+                  {...form.register('usage_limit', {
+                    setValueAs: (value) => (value === '' || value == null ? null : Number(value)),
+                  })}
                 />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   Maximum number of times this coupon can be used globally.
@@ -562,7 +575,11 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
               </div>
               <div className="min-w-0 space-y-2">
                 <Label htmlFor="per_user_limit">Per User Limit</Label>
-                <Input id="per_user_limit" type="number" {...form.register('per_user_limit')} />
+                <Input
+                  id="per_user_limit"
+                  type="number"
+                  {...form.register('per_user_limit', { valueAsNumber: true })}
+                />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   Maximum number of times each customer can use this coupon.
                 </p>

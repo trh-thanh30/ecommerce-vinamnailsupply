@@ -227,7 +227,7 @@ export function VatCategoryFormView({
                     max={100}
                     step="0.01"
                     placeholder="20"
-                    {...form.register('rate')}
+                    {...form.register('rate', { valueAsNumber: true })}
                   />
                   {form.formState.errors.rate && (
                     <p className="text-xs text-destructive">{form.formState.errors.rate.message}</p>

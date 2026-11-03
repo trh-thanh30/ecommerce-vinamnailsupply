@@ -923,7 +923,13 @@ export function RateForm({
           />
         </Field>
         <Field label="Price">
-          <Input type="number" min={0} step="0.01" placeholder="3.99" {...form.register('price')} />
+          <Input
+            type="number"
+            min={0}
+            step="0.01"
+            placeholder="3.99"
+            {...form.register('price', { valueAsNumber: true })}
+          />
         </Field>
         <Field label="Weight from">
           <Input
@@ -931,7 +937,7 @@ export function RateForm({
             min={0}
             step="0.01"
             placeholder="0.00"
-            {...form.register('weight_from')}
+            {...form.register('weight_from', { valueAsNumber: true })}
           />
         </Field>
         <Field label="Weight to">
@@ -940,7 +946,7 @@ export function RateForm({
             min={0}
             step="0.01"
             placeholder="1.00"
-            {...form.register('weight_to')}
+            {...form.register('weight_to', { valueAsNumber: true })}
           />
         </Field>
       </div>

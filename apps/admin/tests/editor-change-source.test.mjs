@@ -52,7 +52,7 @@ test('editor initialization and external resets do not mark the parent form dirt
 
 test('typing and clearing editor content still update the parent form', () => {
   const { quill, changes } = renderEditor();
-  quill.onChange('<p>Updated description</p>', {}, 'user', {});
-  quill.onChange('<p></p>', {}, 'user', {});
-  assert.deepEqual(changes, ['<p>Updated description</p>', '<p></p>']);
+  quill.onChange('<p>Updated description</p>', {}, 'user', { getLength: () => 20 });
+  quill.onChange('<p></p>', {}, 'user', { getLength: () => 1 });
+  assert.deepEqual(changes, ['<p>Updated description</p>', '']);
 });

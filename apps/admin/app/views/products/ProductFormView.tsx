@@ -154,6 +154,7 @@ export function ProductFormView({
       description: initialData?.description ?? '',
       short_desc: initialData?.short_desc ?? '',
       images: initialData?.images || [],
+      image_files: initialData?.image_files || [],
       category_id: initialData?.category_id || '',
       tax_category_id: initialData?.tax_category_id || '',
       brand_id: initialData?.brand_id || '',
