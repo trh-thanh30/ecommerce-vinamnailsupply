@@ -85,7 +85,7 @@ export const AVAILABLE_COLUMNS: Record<
     key: 'category_path',
     width: 36,
     alignment: { vertical: 'middle', wrapText: true },
-    valueFormatter: (row) => row.category_path ?? row.category_name ?? 'â€”',
+    valueFormatter: (row) => row.category_path ?? row.category_name ?? '—',
   },
   brand_name: {
     header: 'brand_name',
