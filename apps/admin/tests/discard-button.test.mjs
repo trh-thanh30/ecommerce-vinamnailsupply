@@ -131,7 +131,7 @@ test('keeping edits closes the dialog without discarding and allows retry', () =
 });
 
 // Exercise the actual page callbacks independently of API hooks and the large form trees.
-function pageDiscardHandler(relativePath, environment) {
+function pageDiscardHandler(relativePath, environment, variableName = 'handleDiscard') {
   const file = ts.createSourceFile(
     relativePath,
     readFileSync(new URL(relativePath, import.meta.url), 'utf8'),
@@ -141,13 +141,13 @@ function pageDiscardHandler(relativePath, environment) {
   );
   let handler;
   const visit = (node) => {
-    if (ts.isVariableDeclaration(node) && node.name.getText(file) === 'handleDiscard') {
+    if (ts.isVariableDeclaration(node) && node.name.getText(file) === variableName) {
       handler = node.initializer.getText(file);
     }
     ts.forEachChild(node, visit);
   };
   visit(file);
-  assert.ok(handler, `discard handler exists in ${relativePath}`);
+  assert.ok(handler, `${variableName} exists in ${relativePath}`);
   return new Function(...Object.keys(environment), `return (${handler});`)(
     ...Object.values(environment),
   );
@@ -224,37 +224,74 @@ for (const isCreateMode of [true, false]) {
   });
 }
 
-test('Refund discard restores query context and clears refund selections without navigation', () => {
-  const values = {};
-  const environment = {
-    orderCodeParam: '#ORDER-12',
-    router: { push: () => assert.fail('Discard must not navigate') },
-  };
-  for (const name of [
-    'OrderCodeInput',
-    'OrderCode',
-    'Mode',
-    'Reason',
-    'NotifyCustomer',
-    'SelectedRefundItems',
-    'ReturnFullRefundToInventory',
-    'IsConfirmOpen',
-  ]) {
-    environment[`set${name}`] = (value) => {
-      values[name] = value;
+for (const orderCodeParam of ['', '#ORDER-12']) {
+  test(`Refund discard keeps the loaded order when URL code is ${JSON.stringify(orderCodeParam)}`, () => {
+    const values = {};
+    const environment = {
+      orderCodeParam,
+      setOrderCode: () => assert.fail('Discard must keep the loaded order'),
+      setOrderCodeInput: () => assert.fail('Discard must not reset the order search'),
+      router: { push: () => assert.fail('Discard must not navigate') },
     };
-  }
-  pageDiscardHandler('../app/views/orders/OrderRefundFormView.tsx', environment)();
-  assert.deepEqual(values, {
-    OrderCodeInput: 'ORDER-12',
-    OrderCode: 'ORDER-12',
-    Mode: 'PARTIAL',
-    Reason: 'Out of stock',
-    NotifyCustomer: true,
-    SelectedRefundItems: {},
-    ReturnFullRefundToInventory: false,
-    IsConfirmOpen: false,
+    for (const name of [
+      'Mode',
+      'Reason',
+      'NotifyCustomer',
+      'SelectedRefundItems',
+      'ReturnFullRefundToInventory',
+      'IsConfirmOpen',
+    ]) {
+      environment[`set${name}`] = (value) => {
+        values[name] = value;
+      };
+    }
+    pageDiscardHandler('../app/views/orders/OrderRefundFormView.tsx', environment)();
+    assert.deepEqual(values, {
+      Mode: 'PARTIAL',
+      Reason: 'Out of stock',
+      NotifyCustomer: true,
+      SelectedRefundItems: {},
+      ReturnFullRefundToInventory: false,
+      IsConfirmOpen: false,
+    });
   });
+}
+
+test('Refund dirty state tracks refund setup instead of the order search', () => {
+  const initial = {
+    orderCodeParam: '',
+    orderCodeInput: 'ORD000039',
+    orderCode: 'ORD000039',
+    mode: 'PARTIAL',
+    reason: 'Out of stock',
+    notifyCustomer: true,
+    selectedRefundItems: {},
+    returnFullRefundToInventory: false,
+  };
+  const dirty = (overrides = {}) =>
+    pageDiscardHandler(
+      '../app/views/orders/OrderRefundFormView.tsx',
+      { ...initial, ...overrides },
+      'isDirty',
+    );
+  assert.equal(dirty(), false, 'Loading an order alone is clean');
+  assert.equal(
+    dirty({ orderCodeInput: 'ORD000040' }),
+    false,
+    'Searching is separate from refund edits',
+  );
+  for (const change of [
+    { mode: 'FULL' },
+    { reason: 'Changed reason' },
+    { notifyCustomer: false },
+    {
+      selectedRefundItems: {
+        item1: { quantity: 1, return_to_inventory: false, restock_quantity: 0 },
+      },
+    },
+    { returnFullRefundToInventory: true },
+  ])
+    assert.equal(dirty(change), true);
 });
 
 for (const setting of [

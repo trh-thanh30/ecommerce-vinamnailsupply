@@ -112,9 +112,6 @@ export function OrderRefundFormView() {
     : 0;
   const isSubmitting = fullRefund.isPending || partialRefund.isPending;
   const handleDiscard = () => {
-    const initialOrderCode = orderCodeParam.trim().replace(/^#/, '');
-    setOrderCodeInput(initialOrderCode);
-    setOrderCode(initialOrderCode);
     setMode('PARTIAL');
     setReason('Out of stock');
     setNotifyCustomer(true);
@@ -123,7 +120,6 @@ export function OrderRefundFormView() {
     setIsConfirmOpen(false);
   };
   const isDirty =
-    orderCodeInput !== orderCodeParam.trim().replace(/^#/, '') ||
     mode !== 'PARTIAL' ||
     reason !== 'Out of stock' ||
     !notifyCustomer ||
