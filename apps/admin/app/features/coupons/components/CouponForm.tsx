@@ -56,11 +56,13 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
       type: initialData?.type,
       rule_type: initialData?.rule_type ?? 'FLAT',
       target: initialData?.target,
-      discount_value: initialData?.discount_value ?? 0,
-      max_discount: initialData?.max_discount ?? null,
-      min_order_value: initialData?.min_order_value ?? null,
-      usage_limit: initialData?.usage_limit ?? null,
-      per_user_limit: initialData?.per_user_limit ?? 1,
+      // Decimal values can arrive as JSON strings; input conversion must match the baseline.
+      discount_value: Number(initialData?.discount_value ?? 0),
+      max_discount: initialData?.max_discount == null ? null : Number(initialData.max_discount),
+      min_order_value:
+        initialData?.min_order_value == null ? null : Number(initialData.min_order_value),
+      usage_limit: initialData?.usage_limit == null ? null : Number(initialData.usage_limit),
+      per_user_limit: Number(initialData?.per_user_limit ?? 1),
       is_active: initialData?.is_active ?? true,
       start_at: initialData?.start_at ?? null,
       end_at: initialData?.end_at ?? null,
@@ -68,7 +70,11 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
       allow_loyalty_stacking: initialData?.allow_loyalty_stacking ?? false,
       product_ids: initialData?.product_ids ?? [],
       category_ids: initialData?.category_ids ?? [],
-      quantity_tiers: initialData?.quantity_tiers ?? [],
+      quantity_tiers: (initialData?.quantity_tiers ?? []).map((tier) => ({
+        min_quantity: Number(tier.min_quantity),
+        discount_value: Number(tier.discount_value),
+        max_discount: tier.max_discount == null ? null : Number(tier.max_discount),
+      })),
     },
   });
 
