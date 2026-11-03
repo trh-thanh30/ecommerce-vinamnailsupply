@@ -1,5 +1,9 @@
 'use client';
 
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import { useUploadStorefrontHeroBannerImage } from '@/app/features/settings/hooks/use-settings';
 import { DEFAULT_STOREFRONT_HERO_BANNERS, type StorefrontHeroBanner } from '@repo/shared';
 import { type FormEvent, useEffect, useState } from 'react';
@@ -95,10 +99,24 @@ export function useStorefrontBannerForm({
     );
   };
 
+  useUnsavedChangesGuard({
+    isDirty:
+      JSON.stringify(items) !==
+      JSON.stringify(banners?.length ? banners : DEFAULT_STOREFRONT_HERO_BANNERS),
+    isSubmitting: isPending || uploadBanner.isPending,
+  });
+
+  const handleSave = useFormSave(
+    JSON.stringify(items) !==
+      JSON.stringify(banners?.length ? banners : DEFAULT_STOREFRONT_HERO_BANNERS),
+    disabled,
+    handleSubmit,
+  );
+
   return {
     addBanner,
     disabled,
-    handleSubmit,
+    handleSubmit: handleSave,
     handleUpload,
     isUploading: uploadBanner.isPending,
     items,

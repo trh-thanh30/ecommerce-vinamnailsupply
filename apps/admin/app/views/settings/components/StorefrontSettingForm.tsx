@@ -1,5 +1,7 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import {
   storefrontGeneralSettingSchema,
   type StorefrontGeneralSettingFormValues,
@@ -8,7 +10,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { type StorefrontSetting } from '@repo/shared';
 import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
-import { useUnsavedChangesWarning } from '@/app/hooks/use-unsaved-changes-warning';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
 import { SettingsSaveBar } from './SettingsSaveBar';
 import { StorefrontFooterSection } from './StorefrontFooterSection';
 import { StorefrontHeaderSection } from './StorefrontHeaderSection';
@@ -37,16 +39,18 @@ export function StorefrontSettingForm({
   const disabled = isLoading || isPending;
   const isDirty = form.formState.isDirty;
 
-  useUnsavedChangesWarning(isDirty);
+  useUnsavedChangesGuard({ isDirty, isSubmitting: isPending });
 
   useEffect(() => {
     form.reset(getStorefrontGeneralDefaultValues(setting));
   }, [form, setting]);
 
+  const handleSave = useFormSave(isDirty, isLoading || isPending, form.handleSubmit(onSubmit));
+
   return (
     <form
       id="storefront-form"
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={handleSave}
       className={isDirty || isPending ? 'space-y-6 pb-28' : 'space-y-6'}
     >
       <SettingsSaveBar

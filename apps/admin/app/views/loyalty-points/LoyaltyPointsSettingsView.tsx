@@ -1,5 +1,9 @@
 'use client';
 
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import { DataTable, type Column } from '@/app/components/data-table/data-table';
 import { TableSearch } from '@/app/components/data-table/table-filters';
 import type { Customer } from '@/app/features/customers/api/customer.api';
@@ -21,7 +25,7 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Clock, Coins, ReceiptText, RotateCcw, Save, ShieldCheck, Users } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 type ExpirationMode = 'NEVER' | 'AFTER_DAYS' | 'END_OF_YEAR';
 type RedemptionMode = 'ORDER_DISCOUNT' | 'PRODUCT_SUBTOTAL';
@@ -71,6 +75,7 @@ export function LoyaltyPointsSettingsView() {
   const updateLoyaltySetting = useUpdateLoyaltySetting();
   const updateCustomerLoyalty = useUpdateCustomerLoyaltyEnabled();
   const [settings, setSettings] = useState<LoyaltySettings>(defaultSettings);
+  const savedSettingsRef = useRef<LoyaltySettings>(defaultSettings);
   const [customerPage, setCustomerPage] = useState(1);
   const [customerPageSize, setCustomerPageSize] = useState(10);
   const [searchQuery, setSearchQuery] = useState('');
@@ -132,7 +137,7 @@ export function LoyaltyPointsSettingsView() {
 
   useEffect(() => {
     if (!loyaltySetting) return;
-    setSettings({
+    const baseline: LoyaltySettings = {
       isEnabled: loyaltySetting.is_enabled,
       moneyPerPoint: String(loyaltySetting.money_per_point),
       pointValue: String(loyaltySetting.point_value),
@@ -143,7 +148,9 @@ export function LoyaltyPointsSettingsView() {
       minPointsToRedeem: String(loyaltySetting.min_points_to_redeem),
       maxRedeemPercent: String(loyaltySetting.max_redeem_percent),
       allowCouponStacking: loyaltySetting.allow_coupon_stacking,
-    });
+    };
+    savedSettingsRef.current = baseline;
+    setSettings(baseline);
   }, [loyaltySetting]);
 
   useEffect(() => {
@@ -152,7 +159,7 @@ export function LoyaltyPointsSettingsView() {
     }
   }, [customerPage, customerTotalPages]);
 
-  const handleSave = async () => {
+  const submitSettings = async () => {
     try {
       await updateLoyaltySetting.mutateAsync({
         is_enabled: settings.isEnabled,
@@ -172,6 +179,17 @@ export function LoyaltyPointsSettingsView() {
       toast.error(message);
     }
   };
+
+  useUnsavedChangesGuard({
+    isDirty: JSON.stringify(settings) !== JSON.stringify(savedSettingsRef.current),
+    isSubmitting: updateLoyaltySetting.isPending,
+  });
+
+  const handleSave = useFormSave(
+    JSON.stringify(settings) !== JSON.stringify(savedSettingsRef.current),
+    disabled,
+    submitSettings,
+  );
 
   const handleReset = () => {
     setSettings(defaultSettings);

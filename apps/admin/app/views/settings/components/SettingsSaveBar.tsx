@@ -1,5 +1,6 @@
 'use client';
 
+import { useFormActionsBlocked } from '@/app/hooks/use-form-actions-blocked';
 import { DiscardButton } from '@/app/components/ui/discard-button';
 
 import { Button } from '@repo/ui/button';
@@ -36,8 +37,9 @@ export function SettingsSaveBar({
     return () => window.clearTimeout(timer);
   }, [savedAt, showSaved]);
 
+  const blocked = useFormActionsBlocked();
   const disabled = isLoading || isPending;
-  const visible = isDirty || isPending || showSaved;
+  const visible = !blocked && (isDirty || isPending || showSaved);
 
   return (
     <Portal.Root asChild>
@@ -70,7 +72,7 @@ export function SettingsSaveBar({
           type="submit"
           form={formId}
           className="flex-1 gap-2 transition-[color,background-color,border-color,box-shadow,scale] duration-150 enabled:hover:bg-primary/90 enabled:active:scale-[0.98] disabled:opacity-100 motion-reduce:transition-none motion-reduce:active:scale-100 sm:flex-none"
-          disabled={disabled || !isDirty}
+          disabled={disabled}
           aria-busy={isPending}
         >
           {isPending ? (

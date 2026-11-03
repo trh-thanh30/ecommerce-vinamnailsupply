@@ -1,5 +1,9 @@
 'use client';
 
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import { useUploadStorefrontHeroBannerImage } from '@/app/features/settings/hooks/use-settings';
 import { DEFAULT_STOREFRONT_CAMPAIGN_BANNERS, type StorefrontCampaignBanner } from '@repo/shared';
 import { Button } from '@repo/ui/button';
@@ -88,6 +92,17 @@ export function StorefrontCampaignBannerForm({
     await onSubmit(normalizedItems);
   };
 
+  useUnsavedChangesGuard({
+    isDirty: JSON.stringify(items) !== JSON.stringify(normalizeCampaignSlots(banners)),
+    isSubmitting: isPending || uploadBanner.isPending,
+  });
+
+  const handleSave = useFormSave(
+    JSON.stringify(items) !== JSON.stringify(normalizeCampaignSlots(banners)),
+    disabled,
+    handleSubmit,
+  );
+
   return (
     <Card>
       <CardHeader>
@@ -98,7 +113,7 @@ export function StorefrontCampaignBannerForm({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-5">
+        <form onSubmit={handleSave} className="space-y-5">
           <div className="space-y-4">
             {items.map((banner, index) => (
               <div key={banner.id || index} className="rounded-lg border bg-background p-4">

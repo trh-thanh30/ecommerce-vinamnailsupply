@@ -1,6 +1,8 @@
 'use client';
 
-import { useUnsavedChangesWarning } from '@/app/hooks/use-unsaved-changes-warning';
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
 import {
   homepageSectionsSettingSchema,
   type HomepageSectionsSettingFormValues,
@@ -34,16 +36,18 @@ export function HomepageSectionsSettingForm({
   });
   const isDirty = form.formState.isDirty;
 
-  useUnsavedChangesWarning(isDirty);
+  useUnsavedChangesGuard({ isDirty, isSubmitting: isPending });
 
   useEffect(() => {
     form.reset(getHomepageSectionsDefaultValues(setting));
   }, [form, setting]);
 
+  const handleSave = useFormSave(isDirty, isLoading || isPending, form.handleSubmit(onSubmit));
+
   return (
     <form
       id="homepage-sections-form"
-      onSubmit={form.handleSubmit(onSubmit)}
+      onSubmit={handleSave}
       className={isDirty || isPending ? 'space-y-6 pb-28' : 'space-y-6'}
     >
       <SettingsSaveBar

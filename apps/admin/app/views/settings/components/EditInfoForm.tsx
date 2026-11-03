@@ -1,5 +1,9 @@
 'use client';
 
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import type { AdminUser } from '@/app/features/auth/api/auth.api';
 import { adminProfileSchema, type AdminProfileFormValues } from '@/app/schema/settings.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -57,12 +61,20 @@ export function EditInfoForm({ user, isPending, onSubmit }: EditInfoFormProps) {
     setAvatarPreview(null);
   };
 
+  useUnsavedChangesGuard({
+    isDirty: form.formState.isDirty || avatarFile !== null,
+    isSubmitting: isPending,
+  });
+
+  const handleSave = useFormSave(
+    form.formState.isDirty || avatarFile !== null,
+    isPending,
+    form.handleSubmit((data) => onSubmit(data, avatarFile)),
+  );
+
   return (
     <section className="p-4 sm:p-6" aria-label="Personal information">
-      <form
-        onSubmit={form.handleSubmit((data) => onSubmit(data, avatarFile))}
-        className="space-y-4"
-      >
+      <form onSubmit={handleSave} className="space-y-4">
         <div className="border-b pb-6">
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-center sm:justify-start">
             <div className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-background">
