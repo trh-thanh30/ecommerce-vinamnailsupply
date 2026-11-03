@@ -45,6 +45,7 @@ import {
   Trash2,
   Upload,
   XCircle,
+  List,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -515,6 +516,7 @@ export function CategoryListView() {
                   variant="outline"
                   className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
                 >
+                  <List className="h-4 w-4" aria-hidden="true" />
                   Actions
                   <ChevronDown
                     className={cn(

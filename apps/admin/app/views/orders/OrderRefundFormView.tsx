@@ -35,7 +35,15 @@ import {
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { AlertCircle, ArrowLeft, Loader2, ReceiptText, Search } from 'lucide-react';
+import {
+  AlertCircle,
+  ArrowLeft,
+  Loader2,
+  ReceiptText,
+  Search,
+  RotateCcw,
+  Save,
+} from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -325,9 +333,16 @@ export function OrderRefundFormView() {
       {order ? (
         <>
           <div ref={headerActionsRef} className="flex flex-col justify-end gap-2 sm:flex-row">
-            <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isSubmitting} />
+            <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isSubmitting}>
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Discard
+            </DiscardButton>
             <Button onClick={handleOpenConfirm} disabled={isSubmitting}>
-              {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+              {isSubmitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="h-4 w-4" aria-hidden="true" />
+              )}
               Create Refund
             </Button>
           </div>
@@ -617,7 +632,11 @@ export function OrderRefundFormView() {
                   Cancel
                 </Button>
                 <Button onClick={handleSubmit} disabled={isSubmitting}>
-                  {isSubmitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                  {isSubmitting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                  )}
                   Confirm Refund
                 </Button>
               </DialogFooter>

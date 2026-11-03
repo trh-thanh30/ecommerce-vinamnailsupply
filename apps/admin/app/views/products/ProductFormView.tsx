@@ -30,7 +30,7 @@ import { Label } from '@repo/ui/label';
 import { cn } from '@repo/ui/lib/utils';
 import { NumericInput } from '@repo/ui/numeric-input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { ChevronLeft, Loader2, Plus, Upload, X } from 'lucide-react';
+import { ChevronLeft, Loader2, Plus, Upload, X, RotateCcw, Save } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -463,6 +463,7 @@ export function ProductFormView({
         onClick={requestDiscard}
         disabled={!canDiscard || isSubmitting}
       >
+        <RotateCcw className="h-4 w-4" aria-hidden="true" />
         Discard
       </Button>
 
@@ -479,7 +480,11 @@ export function ProductFormView({
               }
         }
       >
-        {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+        {isSubmitting ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <Save className="h-4 w-4" aria-hidden="true" />
+        )}
         {mode === 'create' ? 'Save Product' : 'Update Product'}
       </Button>
     </>

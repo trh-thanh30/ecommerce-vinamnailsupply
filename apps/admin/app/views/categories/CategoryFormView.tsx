@@ -22,7 +22,16 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { ChevronLeft, Image as ImageIcon, Loader2, Plus, Upload, X } from 'lucide-react';
+import {
+  ChevronLeft,
+  Image as ImageIcon,
+  Loader2,
+  Plus,
+  Upload,
+  X,
+  RotateCcw,
+  Save,
+} from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -230,6 +239,7 @@ export function CategoryFormView({
               onClick={requestDiscard}
               disabled={!canDiscard || isSubmitting}
             >
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Discard
             </Button>
             <Button
@@ -237,7 +247,11 @@ export function CategoryFormView({
               type="submit"
               disabled={isSubmitting}
             >
-              {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              {isSubmitting ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Save className="h-4 w-4" aria-hidden="true" />
+              )}
               {mode === 'create' ? 'Save Category' : 'Update Category'}
             </Button>
           </div>

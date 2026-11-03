@@ -35,6 +35,7 @@ import {
   ChevronRight,
   Download,
   Edit,
+  List,
   Package,
   Plus,
   Settings,
@@ -643,6 +644,7 @@ export function ProductListView() {
                   variant="outline"
                   className="flex w-full items-center justify-center gap-2 cursor-pointer sm:w-auto"
                 >
+                  <List className="h-4 w-4" aria-hidden="true" />
                   Actions
                   <ChevronDown
                     className={cn(

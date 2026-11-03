@@ -20,7 +20,7 @@ import { DateTimePicker } from '@repo/ui/date-time-picker';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { ChevronLeft, Loader2, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, Loader2, Plus, Trash2, RotateCcw, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef } from 'react';
@@ -196,10 +196,15 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
             onClick={requestDiscard}
             disabled={!canDiscard || isSubmitting}
           >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Discard
           </Button>
           <Button className="cursor-pointer sm:w-auto" type="submit" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            {isSubmitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden="true" />
+            )}
             {mode === 'create' ? 'Save Coupon' : 'Update Coupon'}
           </Button>
         </div>

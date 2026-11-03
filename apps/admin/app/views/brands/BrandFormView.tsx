@@ -18,7 +18,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { ChevronLeft, Loader2, Save, Upload, X } from 'lucide-react';
+import { ChevronLeft, Loader2, Save, Upload, X, RotateCcw } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -202,11 +202,15 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
             onClick={requestDiscard}
             disabled={!canDiscard || isPending}
           >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Discard
           </Button>
           <Button type="submit" disabled={isPending} className="w-full cursor-pointer sm:w-auto">
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            <Save className="mr-2 h-4 w-4" />
+            {isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden="true" />
+            )}
             {isEdit ? 'Update Brand' : 'Save Brand'}
           </Button>
         </div>

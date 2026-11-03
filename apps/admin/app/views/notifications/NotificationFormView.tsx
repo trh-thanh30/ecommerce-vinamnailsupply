@@ -21,7 +21,7 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Checkbox } from '@repo/ui/checkbox';
-import { ChevronLeft, Loader2, Plus, X } from 'lucide-react';
+import { ChevronLeft, Loader2, Plus, X, RotateCcw, Save } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -154,12 +154,15 @@ export function NotificationFormView() {
             disabled={!isDirty || createNotification.isPending}
             onClick={requestDiscard}
           >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Discard
           </Button>
           <Button type="submit" disabled={createNotification.isPending}>
             {createNotification.isPending ? (
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-            ) : null}
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden="true" />
+            )}
             Save Notification
           </Button>
         </div>

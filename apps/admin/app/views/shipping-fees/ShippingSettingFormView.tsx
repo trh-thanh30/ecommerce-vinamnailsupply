@@ -27,6 +27,7 @@ import {
   PackageCheck,
   Save,
   Truck,
+  RotateCcw,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -218,7 +219,10 @@ export function ShippingSettingFormView({ settingId }: { settingId?: string }) {
           </div>
         </div>
         <div ref={headerActionsRef} className="flex flex-col gap-2 sm:flex-row">
-          <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isPending} />
+          <DiscardButton isDirty={isDirty} onDiscard={handleDiscard} disabled={isPending}>
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Discard
+          </DiscardButton>
           <Button type="submit" disabled={isPending}>
             {isPending ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />

@@ -1,6 +1,6 @@
 import type { AdminOrderEditorController } from '@/app/features/orders/admin-editor/model/controller';
 import { Button } from '@repo/ui/button';
-import { ArrowLeft, FileSearch, Loader2 } from 'lucide-react';
+import { ArrowLeft, FileSearch, Loader2, RotateCcw, Save } from 'lucide-react';
 import Link from 'next/link';
 import type { RefObject } from 'react';
 
@@ -69,6 +69,7 @@ export function AdminOrderEditorHeader({
             !controller.isDirty || controller.isSubmitting || controller.isPreviewingProForma
           }
         >
+          <RotateCcw className="h-4 w-4" aria-hidden="true" />
           Discard
         </Button>
         <Button
@@ -79,7 +80,11 @@ export function AdminOrderEditorHeader({
           aria-busy={controller.isSubmitting}
           title={controller.submitDisabledReason}
         >
-          {controller.isSubmitting ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {controller.isSubmitting ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Save className="h-4 w-4" aria-hidden="true" />
+          )}
           {controller.submitLabel}
         </Button>
       </div>

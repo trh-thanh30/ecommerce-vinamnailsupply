@@ -44,7 +44,7 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@repo/ui/tabs';
-import { Edit, Loader2, Power, PowerOff, Trash2 } from 'lucide-react';
+import { Edit, Loader2, Power, PowerOff, Trash2, RotateCcw, Save } from 'lucide-react';
 import {
   Children,
   createContext,
@@ -1476,10 +1476,15 @@ function FormFooter({
                 onClick={requestDiscard}
                 disabled={!isDirty || isPending}
               >
+                <RotateCcw className="h-4 w-4" aria-hidden="true" />
                 Discard
               </Button>
               <Button type="submit" form={formId} disabled={isPending}>
-                {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                {isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                )}
                 {submitLabel}
               </Button>
             </div>
@@ -1519,7 +1524,11 @@ function FormFooter({
         </Button>
       )}
       <Button type="submit" className="w-full sm:w-auto" disabled={isPending}>
-        {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+        {isPending ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <Save className="h-4 w-4" aria-hidden="true" />
+        )}
         {submitLabel}
       </Button>
     </DialogFooter>
