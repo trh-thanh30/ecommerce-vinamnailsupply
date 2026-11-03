@@ -31,7 +31,11 @@ export function OverviewView() {
             {period === 'day' ? 'today' : 'this month'}.
           </p>
         </div>
-        <div role="group" aria-label="Dashboard period" className="flex shrink-0 gap-1">
+        <div
+          role="group"
+          aria-label="Dashboard period"
+          className="flex shrink-0 self-end gap-1 sm:self-auto"
+        >
           {(['day', 'month'] as const).map((value) => (
             <Button
               key={value}
