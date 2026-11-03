@@ -73,9 +73,9 @@ export function MobileFormActions({
       >
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="icon"
-          className="h-11 w-11 shrink-0"
+          className="h-11 w-11 shrink-0 rounded-full shadow-none"
           aria-label={backLabel}
           title={backLabel}
           disabled={!visible || isSubmitting}
