@@ -2,8 +2,19 @@ import type { AdminOrderEditorController } from '@/app/features/orders/admin-edi
 import { Button } from '@repo/ui/button';
 import { ArrowLeft, FileSearch, Loader2 } from 'lucide-react';
 import Link from 'next/link';
+import type { RefObject } from 'react';
 
-export function AdminOrderEditorHeader({ controller }: { controller: AdminOrderEditorController }) {
+export function AdminOrderEditorHeader({
+  controller,
+  actionsRef,
+  onBack,
+  onDiscard,
+}: {
+  controller: AdminOrderEditorController;
+  actionsRef: RefObject<HTMLDivElement | null>;
+  onBack: () => void;
+  onDiscard: () => void;
+}) {
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
@@ -13,7 +24,13 @@ export function AdminOrderEditorHeader({ controller }: { controller: AdminOrderE
           size="sm"
           className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
         >
-          <Link href={controller.backHref}>
+          <Link
+            href={controller.backHref}
+            onNavigate={(event) => {
+              event.preventDefault();
+              onBack();
+            }}
+          >
             <ArrowLeft className="h-4 w-4" />
             Back
           </Link>
@@ -23,7 +40,7 @@ export function AdminOrderEditorHeader({ controller }: { controller: AdminOrderE
           <p className="text-sm text-muted-foreground">{controller.description}</p>
         </div>
       </div>
-      <div className="flex w-full flex-col-reverse gap-2 sm:w-auto sm:flex-row">
+      <div ref={actionsRef} className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
         {controller.canShowField('pro_forma_preview') ? (
           <Button
             type="button"
@@ -43,6 +60,17 @@ export function AdminOrderEditorHeader({ controller }: { controller: AdminOrderE
             {controller.isPreviewingProForma ? 'Preparing preview…' : 'Preview Pro forma'}
           </Button>
         ) : null}
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          onClick={onDiscard}
+          disabled={
+            !controller.isDirty || controller.isSubmitting || controller.isPreviewingProForma
+          }
+        >
+          Discard
+        </Button>
         <Button
           className="cursor-pointer gap-2 px-6"
           size="lg"
