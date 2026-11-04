@@ -170,16 +170,20 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-screen max-w-6xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Bulk Product Image Upload</DialogTitle>
-          <DialogDescription>
+      <DialogContent className="flex h-dvh max-h-dvh w-screen min-w-0 max-w-none flex-col overflow-x-hidden overflow-y-auto rounded-none p-4 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:w-[calc(100vw-1.5rem)] sm:max-w-6xl sm:rounded-lg sm:p-6">
+        <DialogHeader className="min-w-0 shrink-0 pr-6 text-left">
+          <DialogTitle className="break-words leading-snug">Bulk Product Image Upload</DialogTitle>
+          <DialogDescription className="break-words">
             Upload product images to VPS asset storage, then copy these URLs into product import
             Excel columns.
           </DialogDescription>
         </DialogHeader>
 
-        <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as typeof activeTab)}>
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as typeof activeTab)}
+          className="min-w-0 shrink-0"
+        >
           <TabsList>
             <TabsTrigger value="upload">Upload</TabsTrigger>
             <TabsTrigger value="links" disabled={!uploadedRows.length}>
@@ -187,7 +191,7 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="upload" className="mt-4">
+          <TabsContent value="upload" className="mt-4 min-w-0">
             <UploadPanel
               title="Upload Images"
               icon={ImageIcon}
@@ -207,108 +211,124 @@ export function BulkImageUploadDialog({ open, onOpenChange }: BulkImageUploadDia
             />
           </TabsContent>
 
-          <TabsContent value="links" className="mt-4">
+          <TabsContent value="links" className="mt-4 min-w-0">
             {uploadedRows.length > 0 ? (
-              <section className="space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
+              <section className="min-w-0 space-y-3">
+                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                  <div className="min-w-0 flex-1">
                     <h3 className="text-sm font-semibold">Uploaded links</h3>
                     <p className="text-xs text-muted-foreground">
                       Paste these links into Main image, Gallery images, or variant Image URL
                       columns.
                     </p>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className="grid min-w-0 grid-cols-3 gap-2 sm:flex sm:flex-wrap">
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-w-0 gap-1 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm"
+                      aria-label="Back to Upload"
                       onClick={() => setActiveTab('upload')}
                       disabled={isBulkUploading}
                     >
                       <ArrowLeft className="h-4 w-4" />
-                      Back to Upload
+                      <span className="sm:hidden">Back</span>
+                      <span className="hidden sm:inline">Back to Upload</span>
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-w-0 gap-1 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm"
+                      aria-label="Copy All Links"
                       onClick={handleCopyAll}
                       disabled={isBulkUploading}
                     >
                       <Copy className="h-4 w-4" />
-                      Copy All Links
+                      <span className="sm:hidden">Copy All</span>
+                      <span className="hidden sm:inline">Copy All Links</span>
                     </Button>
                     <Button
                       type="button"
                       variant="outline"
                       size="sm"
+                      className="min-w-0 gap-1 px-2 text-xs sm:gap-2 sm:px-3 sm:text-sm"
+                      aria-label="Export Excel"
                       onClick={handleExportExcel}
                       disabled={isBulkUploading}
                     >
                       <Download className="h-4 w-4" />
-                      Export Excel
+                      <span className="sm:hidden">Excel</span>
+                      <span className="hidden sm:inline">Export Excel</span>
                     </Button>
                   </div>
                 </div>
 
-                <div className="overflow-hidden rounded-lg border">
-                  <div className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] gap-3 border-b bg-background px-3 py-2 text-xs font-medium uppercase text-muted-foreground">
-                    <span>Preview</span>
-                    <span>File</span>
-                    <span>Asset link</span>
-                    <span className="text-right">Copy</span>
-                  </div>
-                  <div className="max-h-72 overflow-auto">
-                    {uploadedRows.map((row) => (
-                      <div
-                        key={row.id}
-                        className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_auto] items-center gap-3 border-b px-3 py-2 font-normal text-foreground/70 last:border-b-0"
-                      >
-                        <a
-                          href={row.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="relative block h-12 w-12 overflow-hidden rounded-md border bg-surface-subtle"
-                          title={`Open ${row.fileName}`}
+                <div
+                  role="region"
+                  aria-label="Uploaded image links"
+                  tabIndex={0}
+                  className="max-h-72 min-w-0 overflow-auto rounded-lg border"
+                >
+                  <div className="min-w-[640px]">
+                    <div className="sticky top-0 z-10 grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_40px] gap-3 border-b bg-background px-3 py-2 text-xs font-medium uppercase text-muted-foreground">
+                      <span>Preview</span>
+                      <span>File</span>
+                      <span>Asset link</span>
+                      <span className="text-right">Copy</span>
+                    </div>
+                    <div>
+                      {uploadedRows.map((row) => (
+                        <div
+                          key={row.id}
+                          className="grid grid-cols-[64px_minmax(140px,1fr)_minmax(180px,2fr)_40px] items-center gap-3 border-b px-3 py-2 font-normal text-foreground/70 last:border-b-0"
                         >
-                          <Image
-                            src={row.url}
-                            alt={row.fileName}
-                            fill
-                            unoptimized
-                            sizes="48px"
-                            className="object-cover"
-                          />
-                        </a>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-foreground">
-                            {row.fileName}
-                          </p>
-                          <p className="text-xs text-foreground/70">
-                            {(row.size / 1024).toFixed(1)} KB
-                          </p>
+                          <a
+                            href={row.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="relative block h-12 w-12 overflow-hidden rounded-md border bg-surface-subtle"
+                            title={`Open ${row.fileName}`}
+                          >
+                            <Image
+                              src={row.url}
+                              alt={row.fileName}
+                              fill
+                              unoptimized
+                              sizes="48px"
+                              className="object-cover"
+                            />
+                          </a>
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {row.fileName}
+                            </p>
+                            <p className="text-xs text-foreground/70">
+                              {(row.size / 1024).toFixed(1)} KB
+                            </p>
+                          </div>
+                          <a
+                            href={row.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="min-w-0 truncate text-sm underline-offset-2 hover:underline"
+                          >
+                            {row.url}
+                          </a>
+                          <Button
+                            type="button"
+                            size="icon-sm"
+                            variant="ghost"
+                            aria-label={`Copy link for ${row.fileName}`}
+                            title={`Copy link for ${row.fileName}`}
+                            onClick={() => copyText(row.url, 'Copied image link.')}
+                          >
+                            <Copy className="h-4 w-4" />
+                          </Button>
                         </div>
-                        <a
-                          href={row.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="min-w-0 truncate text-sm underline-offset-2 hover:underline"
-                        >
-                          {row.url}
-                        </a>
-                        <Button
-                          type="button"
-                          size="icon-sm"
-                          variant="ghost"
-                          aria-label={`Copy link for ${row.fileName}`}
-                          title={`Copy link for ${row.fileName}`}
-                          onClick={() => copyText(row.url, 'Copied image link.')}
-                        >
-                          <Copy className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 </div>
               </section>
