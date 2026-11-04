@@ -29,3 +29,15 @@ test('payment options retain an accessible radio interaction', async () => {
   assert.match(source, /aria-checked=\{isSelected\}/);
   assert.match(source, /rounded-full border/);
 });
+
+test('switching from Stripe to COD preserves the COD option viewport position', async () => {
+  const source = await readAppFile('app', 'components', 'checkout', 'PaymentSection.tsx');
+
+  assert.match(source, /useLayoutEffect/);
+  assert.match(source, /codOptionRef/);
+  assert.match(source, /codViewportTopRef/);
+  assert.match(source, /getBoundingClientRect\(\)\.top/);
+  assert.match(source, /window\.scrollBy\(\{/);
+  assert.match(source, /behavior:\s*'auto'/);
+  assert.doesNotMatch(source, /scrollIntoView/);
+});

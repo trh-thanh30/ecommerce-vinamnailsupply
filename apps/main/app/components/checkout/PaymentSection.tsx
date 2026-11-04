@@ -3,7 +3,7 @@ import { PAYMENT_DISABLED } from '@/lib/payment-config';
 import { toast } from '@repo/shared';
 import { ExpressCheckoutElement, PaymentElement, useStripe } from '@stripe/react-stripe-js';
 import { MapPin } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import ToggleCard from './ToggleCard';
 
 interface PaymentOption {
@@ -169,6 +169,35 @@ export default function PaymentSection({
   onExpressConfirm: () => Promise<void>;
 }) {
   const availablePaymentOptions = PAYMENT_DISABLED ? [] : paymentOptions;
+  const codOptionRef = useRef<HTMLDivElement>(null);
+  const codViewportTopRef = useRef<number | null>(null);
+
+  const handlePaymentMethodSelect = (id: string) => {
+    if (selectedMethod === 'STRIPE' && id === 'CASH_ON_DELIVERY') {
+      codViewportTopRef.current = codOptionRef.current?.getBoundingClientRect().top ?? null;
+    }
+
+    onSelect(id);
+  };
+
+  useLayoutEffect(() => {
+    if (selectedMethod !== 'CASH_ON_DELIVERY' || codViewportTopRef.current === null) return;
+
+    const previousTop = codViewportTopRef.current;
+    const currentTop = codOptionRef.current?.getBoundingClientRect().top;
+    codViewportTopRef.current = null;
+
+    if (currentTop === undefined) return;
+
+    const scrollDelta = currentTop - previousTop;
+    if (Math.abs(scrollDelta) < 1) return;
+
+    window.scrollBy({
+      top: scrollDelta,
+      left: 0,
+      behavior: 'auto',
+    });
+  }, [selectedMethod]);
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-1000">
@@ -190,58 +219,60 @@ export default function PaymentSection({
         ) : (
           availablePaymentOptions.map((option) => (
             <React.Fragment key={option.id}>
-              <ToggleCard
-                id={option.id}
-                title={option.title}
-                description={option.description}
-                notice={
-                  option.id === 'CASH_ON_DELIVERY' ? (
-                    <div className="flex items-start gap-3">
-                      <MapPin
-                        aria-hidden="true"
-                        className="mt-0.5 h-4 w-4 shrink-0 text-primary-500"
-                      />
-                      <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                          <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
-                            Delivery area
-                          </p>
-                          <p className="mt-0.5 text-xs font-medium text-zinc-700">
-                            Merseyside (Liverpool area) only
-                          </p>
-                        </div>
-
-                        {(codPostcodesLoading || codPostcodePatterns.length > 0) && (
-                          <div className="sm:text-right">
-                            <p className="text-[10px] text-zinc-400">Available postcodes</p>
-                            <div className="mt-1 flex flex-wrap gap-1 sm:justify-end">
-                              {codPostcodesLoading ? (
-                                <span className="inline-flex rounded border border-primary-200 bg-white px-2 py-0.5 text-[10px] font-medium text-primary-500">
-                                  Loading...
-                                </span>
-                              ) : (
-                                codPostcodePatterns.map((postcode) => (
-                                  <span
-                                    key={postcode}
-                                    className="inline-flex rounded border border-primary-200 bg-white px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-primary-500"
-                                  >
-                                    {postcode}
-                                  </span>
-                                ))
-                              )}
-                            </div>
+              <div ref={option.id === 'CASH_ON_DELIVERY' ? codOptionRef : undefined}>
+                <ToggleCard
+                  id={option.id}
+                  title={option.title}
+                  description={option.description}
+                  notice={
+                    option.id === 'CASH_ON_DELIVERY' ? (
+                      <div className="flex items-start gap-3">
+                        <MapPin
+                          aria-hidden="true"
+                          className="mt-0.5 h-4 w-4 shrink-0 text-primary-500"
+                        />
+                        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                          <div>
+                            <p className="text-[10px] font-medium uppercase tracking-[0.12em] text-zinc-500">
+                              Delivery area
+                            </p>
+                            <p className="mt-0.5 text-xs font-medium text-zinc-700">
+                              Merseyside (Liverpool area) only
+                            </p>
                           </div>
-                        )}
+
+                          {(codPostcodesLoading || codPostcodePatterns.length > 0) && (
+                            <div className="sm:text-right">
+                              <p className="text-[10px] text-zinc-400">Available postcodes</p>
+                              <div className="mt-1 flex flex-wrap gap-1 sm:justify-end">
+                                {codPostcodesLoading ? (
+                                  <span className="inline-flex rounded border border-primary-200 bg-white px-2 py-0.5 text-[10px] font-medium text-primary-500">
+                                    Loading...
+                                  </span>
+                                ) : (
+                                  codPostcodePatterns.map((postcode) => (
+                                    <span
+                                      key={postcode}
+                                      className="inline-flex rounded border border-primary-200 bg-white px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-primary-500"
+                                    >
+                                      {postcode}
+                                    </span>
+                                  ))
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ) : undefined
-                }
-                icons={option.icons}
-                isSelected={selectedMethod === option.id}
-                disabled={option.id === 'CASH_ON_DELIVERY' && codDisabled}
-                disabledReason={option.id === 'CASH_ON_DELIVERY' ? codDisabledReason : undefined}
-                onSelect={onSelect}
-              />
+                    ) : undefined
+                  }
+                  icons={option.icons}
+                  isSelected={selectedMethod === option.id}
+                  disabled={option.id === 'CASH_ON_DELIVERY' && codDisabled}
+                  disabledReason={option.id === 'CASH_ON_DELIVERY' ? codDisabledReason : undefined}
+                  onSelect={handlePaymentMethodSelect}
+                />
+              </div>
               {selectedMethod === 'STRIPE' && option.id === 'STRIPE' && (
                 <StripePaymentField
                   expressCheckoutEnabled={expressCheckoutEnabled}
