@@ -1,5 +1,9 @@
 'use client';
 
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
 import { useInvoicePreview } from '@/app/features/settings/hooks/use-settings';
 import { invoiceSettingSchema, type InvoiceSettingFormValues } from '@/app/schema/settings.schema';
@@ -67,6 +71,17 @@ export function InvoiceSettingForm({
     form.reset(getDefaultValues(setting));
   }, [form, setting]);
 
+  useUnsavedChangesGuard({
+    isDirty: form.formState.isDirty,
+    isSubmitting: isPending || uploadLogo.isPending,
+  });
+
+  const handleSave = useFormSave(
+    form.formState.isDirty,
+    isLoading || isPending || uploadLogo.isPending,
+    form.handleSubmit(onSubmit),
+  );
+
   return (
     <div className="grid gap-6 pb-24 2xl:pb-0 2xl:grid-cols-[minmax(0,0.95fr)_minmax(640px,1.05fr)]">
       <Card>
@@ -92,7 +107,7 @@ export function InvoiceSettingForm({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          <form onSubmit={handleSave} className="space-y-6">
             <Section title="Business Content" icon={<FileText className="h-4 w-4" />}>
               <LogoUploadField
                 disabled={isLoading || isPending || uploadLogo.isPending}
@@ -441,7 +456,7 @@ function Field({
   );
 }
 
-// ── Per-template color section ──────────────────────────────────────────────
+// â”€â”€ Per-template color section â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 type ColorDimension = 'primary' | 'secondary' | 'accent';
 

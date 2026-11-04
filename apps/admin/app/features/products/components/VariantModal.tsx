@@ -1,5 +1,7 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import { variantSchema, type VariantFormValues } from '@/app/schema/variant.schema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Button } from '@repo/ui/button';
@@ -111,6 +113,12 @@ export function VariantModal({
     };
     onSubmit(cleanedData);
   };
+  const handleSave = useFormSave(
+    form.formState.isDirty,
+    isSubmitting,
+    form.handleSubmit(handleSubmit),
+    initialData ? 'edit' : 'create',
+  );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -118,7 +126,7 @@ export function VariantModal({
         <form
           onSubmit={(e) => {
             e.stopPropagation();
-            void form.handleSubmit(handleSubmit)(e);
+            void handleSave(e);
           }}
         >
           <DialogHeader>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import {
   useCreateAdminOrder,
   usePreviewAdminOrderProForma,
@@ -65,7 +67,7 @@ export function useCreateAdminOrderEditor() {
     return payload;
   };
 
-  const submit = async () => {
+  const submitOrder = async () => {
     const payload = validatePayload();
     if (!payload) return;
 
@@ -90,6 +92,16 @@ export function useCreateAdminOrderEditor() {
     } catch (error) {
       toast.error(errorMessage(error, 'Failed to create order'));
     }
+  };
+
+  const saveOrder = useFormSave(
+    editor.isDirty,
+    createOrder.isPending || previewProForma.isPending,
+    submitOrder,
+    'create',
+  );
+  const submit = async () => {
+    await saveOrder();
   };
 
   const previewProFormaInvoice = async () => {

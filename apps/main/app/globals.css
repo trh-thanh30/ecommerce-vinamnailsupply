@@ -241,6 +241,40 @@
     scrollbar-width: thin;
     scrollbar-color: #fff #fff;
   }
+
+  .custom-scrollbar.navbar-scrollbar {
+    scrollbar-color: #e4e4e7 transparent;
+  }
+
+  .custom-scrollbar.navbar-scrollbar:hover {
+    scrollbar-color: #fbcfe8 transparent;
+  }
+
+  .custom-scrollbar.navbar-scrollbar::-webkit-scrollbar {
+    height: 7px;
+  }
+
+  .custom-scrollbar.navbar-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .custom-scrollbar.navbar-scrollbar::-webkit-scrollbar-thumb {
+    background: #e4e4e7;
+  }
+
+  .custom-scrollbar.navbar-scrollbar::-webkit-scrollbar-thumb:hover,
+  .custom-scrollbar.navbar-scrollbar::-webkit-scrollbar-thumb:active {
+    background: #fbcfe8;
+  }
+
+  @supports selector(::-webkit-scrollbar) {
+
+    .custom-scrollbar.navbar-scrollbar,
+    .custom-scrollbar.navbar-scrollbar:hover {
+      scrollbar-width: auto;
+      scrollbar-color: auto;
+    }
+  }
 }
 
 @layer base {

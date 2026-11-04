@@ -1,5 +1,11 @@
 'use client';
 
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+import { ProductMobileSaveBar } from './components/ProductMobileSaveBar';
+
 import { BrandSelect } from '@/app/features/brands/components/BrandSelect';
 import { CreateBrandModal } from '@/app/features/brands/components/CreateBrandModal';
 import { CategorySelect } from '@/app/features/categories/components/CategorySelect';
@@ -23,18 +29,8 @@ import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
 import { cn } from '@repo/ui/lib/utils';
 import { NumericInput } from '@repo/ui/numeric-input';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import {
-  ChevronLeft,
-  Loader2,
-  MoreHorizontal,
-  Plus,
-  RotateCcw,
-  Save,
-  Upload,
-  X,
-} from 'lucide-react';
+import { ChevronLeft, Loader2, Plus, Upload, X, RotateCcw, Save } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -124,7 +120,7 @@ export function ProductFormView({
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
   const [isBrandModalOpen, setIsBrandModalOpen] = useState(false);
   const [isTaxCategoryModalOpen, setIsTaxCategoryModalOpen] = useState(false);
-  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const headerActionsRef = useRef<HTMLDivElement>(null);
 
   const isSubmitting = createProduct.isPending || updateProduct.isPending;
 
@@ -138,16 +134,33 @@ export function ProductFormView({
     return tags.filter(Boolean);
   }, [initialData?.tags]);
 
+  const initialVariantPricing = useMemo(
+    () => getRepresentativeVariantPricing(initialData?.variants ?? []),
+    [initialData?.variants],
+  );
+
   const defaultFormValues = useMemo<ProductFormValues>(
     () => ({
       ...initialData,
       name: initialData?.name || '',
+      sku: initialData?.sku ?? '',
+      barcode: initialData?.barcode ?? '',
+      description: initialData?.description ?? '',
+      short_desc: initialData?.short_desc ?? '',
       images: initialData?.images || [],
+      image_files: initialData?.image_files || [],
       category_id: initialData?.category_id || '',
       tax_category_id: initialData?.tax_category_id || '',
       brand_id: initialData?.brand_id || '',
-      base_price: initialData?.base_price ?? (undefined as unknown as number),
-      wholesale_price: initialData?.wholesale_price,
+      base_price:
+        initialVariantPricing?.price ?? initialData?.base_price ?? (undefined as unknown as number),
+      sale_price: initialVariantPricing ? undefined : initialData?.sale_price,
+      wholesale_price: initialVariantPricing
+        ? initialVariantPricing.wholesale_price
+        : initialData?.wholesale_price,
+      cost_price: initialVariantPricing
+        ? initialVariantPricing.cost_price
+        : initialData?.cost_price,
       weight: initialData?.weight,
       is_physical: initialData?.is_physical ?? true,
       length: initialData?.length,
@@ -166,7 +179,7 @@ export function ProductFormView({
       tag_items: initialTags.length > 0 ? initialTags.map((v) => ({ value: v })) : [{ value: '' }],
       variants: initialData?.variants || [],
     }),
-    [initialData, initialTags],
+    [initialData, initialTags, initialVariantPricing],
   );
 
   const form = useForm<ProductFormValues>({
@@ -391,24 +404,24 @@ export function ProductFormView({
     }
   };
 
-  const handleBack = () => {
-    setIsQuickActionOpen(false);
-    router.back();
-  };
-
   const handleDiscard = () => {
     form.reset(defaultFormValues);
     setPreviewImages(initImages);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
-    setIsQuickActionOpen(false);
   };
 
-  const handleQuickSubmit = () => {
-    setIsQuickActionOpen(false);
-    void form.handleSubmit(onSubmit, handleInvalidSubmit)();
-  };
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty || JSON.stringify(previewImages) !== JSON.stringify(initImages),
+    handleDiscard,
+  );
+
+  const { requestBack: handleBack } = useUnsavedChangesGuard({
+    backHref: '/products',
+    isDirty: canDiscard,
+    isSubmitting,
+  });
 
   const handleInvalidSubmit = (errors: FieldErrors<ProductFormValues>) => {
     const firstErrorPath = getFirstErrorPath(errors as Record<string, unknown>);
@@ -423,6 +436,13 @@ export function ProductFormView({
     }, 250);
   };
 
+  const handleSaveProduct = useFormSave(
+    canDiscard,
+    isSubmitting,
+    form.handleSubmit(onSubmit, handleInvalidSubmit),
+    mode === 'create' ? 'create' : 'edit',
+  );
+
   const isTracking = form.watch('is_tracking');
   const isPhysical = form.watch('is_physical') !== false;
   const requiresMeasuredShipping =
@@ -436,7 +456,14 @@ export function ProductFormView({
     form.watch('cost_price') !== undefined;
   const actionButtons = (
     <>
-      <Button variant="outline" type="button" className="w-full sm:w-auto" onClick={handleDiscard}>
+      <Button
+        variant="outline"
+        type="button"
+        className="w-full sm:w-auto"
+        onClick={requestDiscard}
+        disabled={!canDiscard || isSubmitting}
+      >
+        <RotateCcw className="h-4 w-4" aria-hidden="true" />
         Discard
       </Button>
 
@@ -449,11 +476,15 @@ export function ProductFormView({
           formId && actionsPlacement === 'footer'
             ? undefined
             : () => {
-                void form.handleSubmit(onSubmit, handleInvalidSubmit)();
+                void handleSaveProduct();
               }
         }
       >
-        {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+        {isSubmitting ? (
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+        ) : (
+          <Save className="h-4 w-4" aria-hidden="true" />
+        )}
         {mode === 'create' ? 'Save Product' : 'Update Product'}
       </Button>
     </>
@@ -461,10 +492,17 @@ export function ProductFormView({
 
   return (
     <>
+      {confirmationDialog}
       <form
         id={formId}
-        onSubmit={form.handleSubmit(onSubmit, handleInvalidSubmit)}
-        className={cn('mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6', className)}
+        onSubmit={handleSaveProduct}
+        className={cn(
+          'mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6',
+          showMobileQuickActions &&
+            actionsPlacement === 'header' &&
+            'pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10',
+          className,
+        )}
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {(showBackButton || showHeaderTitle) && (
@@ -476,7 +514,13 @@ export function ProductFormView({
                   size="sm"
                   className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
                 >
-                  <Link href="/products">
+                  <Link
+                    href="/products"
+                    onNavigate={(event) => {
+                      event.preventDefault();
+                      handleBack();
+                    }}
+                  >
                     <ChevronLeft className="h-4 w-4" />
                     Back to products
                   </Link>
@@ -490,7 +534,9 @@ export function ProductFormView({
             </div>
           )}
           {actionsPlacement === 'header' && (
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">{actionButtons}</div>
+            <div ref={headerActionsRef} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              {actionButtons}
+            </div>
           )}
         </div>
 
@@ -1345,56 +1391,18 @@ export function ProductFormView({
           {actionButtons}
         </div>
       )}
-      {showMobileQuickActions && (
-        <div className="fixed bottom-4 right-4 z-20 sm:hidden">
-          <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
-            <PopoverTrigger asChild>
-              <Button
-                type="button"
-                size="icon-lg"
-                className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
-                aria-label="Open quick actions"
-              >
-                <MoreHorizontal className="h-5 w-5" />
-              </Button>
-            </PopoverTrigger>
-            <PopoverContent align="end" side="top" className="w-56 p-2">
-              <div className="space-y-1">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full justify-start"
-                  onClick={handleBack}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  Back
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  className="w-full justify-start"
-                  onClick={handleDiscard}
-                >
-                  <RotateCcw className="h-4 w-4" />
-                  Discard
-                </Button>
-                <Button
-                  type="button"
-                  className="w-full justify-start"
-                  disabled={isSubmitting}
-                  onClick={handleQuickSubmit}
-                >
-                  {isSubmitting ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <Save className="h-4 w-4" />
-                  )}
-                  {mode === 'create' ? 'Save Product' : 'Update Product'}
-                </Button>
-              </div>
-            </PopoverContent>
-          </Popover>
-        </div>
+      {showMobileQuickActions && actionsPlacement === 'header' && (
+        <ProductMobileSaveBar
+          actionsRef={headerActionsRef}
+          isDirty={canDiscard}
+          backLabel="Back to products"
+          isSubmitting={isSubmitting}
+          isBlocked={isCategoryModalOpen || isBrandModalOpen || isTaxCategoryModalOpen}
+          saveLabel={mode === 'create' ? 'Save' : 'Update'}
+          onSave={handleSaveProduct}
+          onDiscard={requestDiscard}
+          onBack={handleBack}
+        />
       )}
       <CreateCategoryModal
         open={isCategoryModalOpen}

@@ -28,7 +28,7 @@ test('VAT mobile cards use labelled details, short dates and plain footer status
 test('VAT audit uses compact metrics without changing checks or refresh actions', () => {
   assert.ok(!source.includes('function AuditPill'), 'remove boxed audit pills');
   assert.match(source, /function AuditMetric/);
-  assert.match(source, /grid grid-cols-2/);
+  assert.match(source, /grid grid-cols-1/);
   for (const label of ['Default', 'Active', 'Missing VAT', 'Zero VAT orders', 'Zero tax lines']) {
     assert.ok(source.includes(`label="${label}"`), `retain ${label} metric`);
   }

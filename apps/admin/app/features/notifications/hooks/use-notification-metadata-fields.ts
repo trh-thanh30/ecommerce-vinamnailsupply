@@ -102,6 +102,10 @@ export function useNotificationMetadataFields() {
     );
   };
 
+  const reset = () => {
+    setFields([getNextField()]);
+  };
+
   const getMetadata = () => {
     if (Object.keys(errors).length > 0) {
       return null;
@@ -118,6 +122,8 @@ export function useNotificationMetadataFields() {
     addField,
     removeField,
     updateField,
+    reset,
+    isDirty: fields.length !== 1 || fields.some((field) => field.key !== '' || field.value !== ''),
     getMetadata,
     hasErrors: Object.keys(errors).length > 0,
   };

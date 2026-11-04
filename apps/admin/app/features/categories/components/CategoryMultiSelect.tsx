@@ -256,7 +256,7 @@ function CategoryItem({ node, level, selectedIds, onToggle, disabledIds }: Categ
       <div
         className={cn(
           'flex items-center gap-2 py-1.5 px-2 hover:bg-muted/50 rounded-sm transition-colors group outline-none focus-visible:ring-1 focus-visible:ring-ring focus-visible:bg-muted/50',
-          isSelected && 'bg-primary/5',
+          isSelected && 'bg-surface-subtle',
           isDisabled ? 'opacity-40 cursor-not-allowed grayscale' : 'cursor-pointer',
         )}
         style={{ paddingLeft: `${level * 16 + 8}px` }}

@@ -252,7 +252,7 @@ export function ProductMultiSelect({
                   onClick={() => add(product.id)}
                   className={cn(
                     'flex w-full items-center gap-3 p-2 text-left transition-colors hover:bg-muted/60 disabled:cursor-not-allowed',
-                    selected && 'bg-primary/5',
+                    selected && 'bg-surface-subtle',
                     selectionLimitReached && !selected && 'opacity-50',
                   )}
                 >

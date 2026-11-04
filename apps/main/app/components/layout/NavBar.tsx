@@ -78,7 +78,7 @@ export default function NavBar({ isScrolled = false, initialStorefrontSetting }:
   const handleMouseEnter = (link: { label: string; category?: Category; hasMega?: boolean }) => {
     if (timeoutRef.current) clearTimeout(timeoutRef.current);
     setActiveMenuLabel(link.label);
-    if (link.category) {
+    if (link.category && link.hasMega) {
       setActiveMegaCategory(link.category);
     } else {
       setActiveMegaCategory(null);
@@ -165,7 +165,7 @@ export default function NavBar({ isScrolled = false, initialStorefrontSetting }:
           isScrolled ? 'py-1' : 'py-2.5',
         )}
       >
-        <ul className="scrollbar-hide mx-auto flex w-fit max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
+        <ul className="custom-scrollbar navbar-scrollbar mx-auto flex w-fit max-w-full list-none items-center gap-6 overflow-x-auto overflow-y-hidden p-0 lg:gap-10">
           {allLinks.map((link) => (
             <li
               key={link.label}

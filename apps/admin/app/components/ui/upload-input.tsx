@@ -76,7 +76,7 @@ export function UploadPanel({
           {...getRootProps()}
           className={cn(
             'flex min-h-100 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed bg-surface-subtle p-6 text-center transition-colors',
-            isDragActive && 'border-primary bg-primary/5',
+            isDragActive && 'border-primary bg-surface-subtle',
             (isPending || isProcessing) && 'cursor-not-allowed opacity-70',
           )}
         >

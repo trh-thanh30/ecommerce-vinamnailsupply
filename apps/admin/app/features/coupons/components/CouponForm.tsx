@@ -1,5 +1,12 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+
 import { CategoryMultiSelect } from '@/app/features/categories/components/CategoryMultiSelect';
 import { ProductMultiSelect } from '@/app/features/products/components/ProductMultiSelect';
 import { useCreateCoupon, useUpdateCoupon } from '@/app/features/coupons/hooks/use-coupons';
@@ -12,12 +19,11 @@ import { Checkbox } from '@repo/ui/checkbox';
 import { DateTimePicker } from '@repo/ui/date-time-picker';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { ChevronLeft, Loader2, MoreHorizontal, Plus, RotateCcw, Save, Trash2 } from 'lucide-react';
+import { ChevronLeft, Loader2, Plus, Trash2, RotateCcw, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 
 interface CouponFormProps {
@@ -38,7 +44,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
   const toast = useToast();
   const createCoupon = useCreateCoupon();
   const updateCoupon = useUpdateCoupon(couponId ?? '');
-  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const headerActionsRef = useRef<HTMLDivElement>(null);
 
   const isSubmitting = createCoupon.isPending || updateCoupon.isPending;
 
@@ -50,11 +56,13 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
       type: initialData?.type,
       rule_type: initialData?.rule_type ?? 'FLAT',
       target: initialData?.target,
-      discount_value: initialData?.discount_value ?? 0,
-      max_discount: initialData?.max_discount ?? null,
-      min_order_value: initialData?.min_order_value ?? null,
-      usage_limit: initialData?.usage_limit ?? null,
-      per_user_limit: initialData?.per_user_limit ?? 1,
+      // Decimal values can arrive as JSON strings; input conversion must match the baseline.
+      discount_value: Number(initialData?.discount_value ?? 0),
+      max_discount: initialData?.max_discount == null ? null : Number(initialData.max_discount),
+      min_order_value:
+        initialData?.min_order_value == null ? null : Number(initialData.min_order_value),
+      usage_limit: initialData?.usage_limit == null ? null : Number(initialData.usage_limit),
+      per_user_limit: Number(initialData?.per_user_limit ?? 1),
       is_active: initialData?.is_active ?? true,
       start_at: initialData?.start_at ?? null,
       end_at: initialData?.end_at ?? null,
@@ -62,7 +70,11 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
       allow_loyalty_stacking: initialData?.allow_loyalty_stacking ?? false,
       product_ids: initialData?.product_ids ?? [],
       category_ids: initialData?.category_ids ?? [],
-      quantity_tiers: initialData?.quantity_tiers ?? [],
+      quantity_tiers: (initialData?.quantity_tiers ?? []).map((tier) => ({
+        min_quantity: Number(tier.min_quantity),
+        discount_value: Number(tier.discount_value),
+        max_discount: tier.max_discount == null ? null : Number(tier.max_discount),
+      })),
     },
   });
 
@@ -123,26 +135,34 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
     }
   };
 
-  const handleBack = () => {
-    setIsQuickActionOpen(false);
-    router.back();
-  };
-
   const handleDiscard = () => {
-    setIsQuickActionOpen(false);
-    router.push('/coupons');
+    form.reset();
   };
 
-  const handleQuickSubmit = () => {
-    setIsQuickActionOpen(false);
-    void form.handleSubmit(onSubmit)();
-  };
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty,
+    handleDiscard,
+  );
+
+  const { requestBack: handleBack } = useUnsavedChangesGuard({
+    backHref: '/coupons',
+    isDirty: canDiscard,
+    isSubmitting: isSubmitting,
+  });
+
+  const handleQuickSubmit = useFormSave(
+    canDiscard,
+    isSubmitting,
+    form.handleSubmit(onSubmit),
+    mode,
+  );
 
   return (
     <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-10"
+      onSubmit={handleQuickSubmit}
+      className="mx-auto w-full min-w-0 max-w-4xl space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10"
     >
+      {confirmationDialog}
       <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
@@ -151,7 +171,13 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
             size="sm"
             className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
           >
-            <Link href="/coupons">
+            <Link
+              href="/coupons"
+              onNavigate={(event) => {
+                event.preventDefault();
+                handleBack();
+              }}
+            >
               <ChevronLeft className="h-4 w-4" />
               Back to coupons
             </Link>
@@ -160,17 +186,25 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
             {mode === 'create' ? 'Add Coupon' : 'Edit Coupon'}
           </h2>
         </div>
-        <div className="grid w-full min-w-0 grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center">
+        <div
+          ref={headerActionsRef}
+          className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:items-center"
+        >
           <Button
             variant="outline"
-            className="cursor-pointer sm:w-auto"
             type="button"
-            onClick={() => router.push('/coupons')}
+            onClick={requestDiscard}
+            disabled={!canDiscard || isSubmitting}
           >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Discard
           </Button>
           <Button className="cursor-pointer sm:w-auto" type="submit" disabled={isSubmitting}>
-            {isSubmitting && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+            {isSubmitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden="true" />
+            )}
             {mode === 'create' ? 'Save Coupon' : 'Update Coupon'}
           </Button>
         </div>
@@ -279,7 +313,7 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   id="discount_value"
                   type="number"
                   disabled={isQuantityTierCoupon}
-                  {...form.register('discount_value')}
+                  {...form.register('discount_value', { valueAsNumber: true })}
                 />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   {isQuantityTierCoupon
@@ -322,7 +356,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   id="min_order_value"
                   type="number"
                   placeholder="0"
-                  {...form.register('min_order_value')}
+                  {...form.register('min_order_value', {
+                    setValueAs: (value) => (value === '' || value == null ? null : Number(value)),
+                  })}
                 />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   Minimum order amount required to use this coupon.
@@ -409,7 +445,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                           id={`quantity_tiers.${index}.min_quantity`}
                           type="number"
                           min={1}
-                          {...form.register(`quantity_tiers.${index}.min_quantity`)}
+                          {...form.register(`quantity_tiers.${index}.min_quantity`, {
+                            valueAsNumber: true,
+                          })}
                         />
                         {form.formState.errors.quantity_tiers?.[index]?.min_quantity && (
                           <p className="text-xs text-red-500">
@@ -425,7 +463,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                           min={0}
                           max={100}
                           step="0.01"
-                          {...form.register(`quantity_tiers.${index}.discount_value`)}
+                          {...form.register(`quantity_tiers.${index}.discount_value`, {
+                            valueAsNumber: true,
+                          })}
                         />
                         {form.formState.errors.quantity_tiers?.[index]?.discount_value && (
                           <p className="text-xs text-red-500">
@@ -440,7 +480,10 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                           type="number"
                           min={0}
                           placeholder="Unlimited"
-                          {...form.register(`quantity_tiers.${index}.max_discount`)}
+                          {...form.register(`quantity_tiers.${index}.max_discount`, {
+                            setValueAs: (value) =>
+                              value === '' || value == null ? null : Number(value),
+                          })}
                         />
                       </div>
                       <div className="hidden items-end md:flex">
@@ -534,7 +577,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   id="max_discount"
                   type="number"
                   placeholder="Unlimited"
-                  {...form.register('max_discount')}
+                  {...form.register('max_discount', {
+                    setValueAs: (value) => (value === '' || value == null ? null : Number(value)),
+                  })}
                 />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   Maximum discount amount (for percentage-based coupons).
@@ -546,7 +591,9 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
                   id="usage_limit"
                   type="number"
                   placeholder="Unlimited"
-                  {...form.register('usage_limit')}
+                  {...form.register('usage_limit', {
+                    setValueAs: (value) => (value === '' || value == null ? null : Number(value)),
+                  })}
                 />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   Maximum number of times this coupon can be used globally.
@@ -554,7 +601,11 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
               </div>
               <div className="min-w-0 space-y-2">
                 <Label htmlFor="per_user_limit">Per User Limit</Label>
-                <Input id="per_user_limit" type="number" {...form.register('per_user_limit')} />
+                <Input
+                  id="per_user_limit"
+                  type="number"
+                  {...form.register('per_user_limit', { valueAsNumber: true })}
+                />
                 <p className="text-[10px] text-muted-foreground mr-1">
                   Maximum number of times each customer can use this coupon.
                 </p>
@@ -609,55 +660,16 @@ export function CouponForm({ couponId, initialData, mode = 'create' }: CouponFor
         </Card>
       </div>
 
-      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
-        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="icon-lg"
-              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
-              aria-label="Open quick actions"
-            >
-              <MoreHorizontal className="h-5 w-5" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" side="top" className="w-56 p-2">
-            <div className="space-y-1">
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleBack}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Back
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleDiscard}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Discard
-              </Button>
-              <Button
-                type="button"
-                className="w-full justify-start"
-                disabled={isSubmitting}
-                onClick={handleQuickSubmit}
-              >
-                {isSubmitting ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {mode === 'create' ? 'Save Coupon' : 'Update Coupon'}
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+      <MobileFormActions
+        actionsRef={headerActionsRef}
+        isDirty={canDiscard}
+        isSubmitting={isSubmitting}
+        onBack={handleBack}
+        onDiscard={requestDiscard}
+        onSave={handleQuickSubmit}
+        saveLabel={mode === 'create' ? 'Save' : 'Update'}
+        backLabel="Back to coupons"
+      />
     </form>
   );
 }

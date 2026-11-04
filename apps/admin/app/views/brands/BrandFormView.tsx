@@ -1,5 +1,12 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+
 import { useUploadAsset } from '@/app/features/assets/hooks/use-assets';
 import AdminFormPageSkeleton from '@/app/components/loading/AdminFormPageSkeleton';
 import { useBrand, useCreateBrand, useUpdateBrand } from '@/app/features/brands/hooks/use-brands';
@@ -10,14 +17,13 @@ import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@repo/ui/select';
-import { ChevronLeft, Loader2, MoreHorizontal, RotateCcw, Save, Upload, X } from 'lucide-react';
+import { ChevronLeft, Loader2, Save, Upload, X, RotateCcw } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { type ChangeEvent, useEffect, useMemo, useState } from 'react';
+import { type ChangeEvent, useEffect, useState, useMemo, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 const RichTextEditor = dynamic(() => import('@repo/ui/editor').then((mod) => mod.RichTextEditor), {
@@ -38,7 +44,7 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
   const createBrand = useCreateBrand();
   const updateBrand = useUpdateBrand(id as string);
   const uploadBrandLogo = useUploadAsset({ showSuccessToast: false });
-  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const headerActionsRef = useRef<HTMLDivElement>(null);
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(brand?.logo_url || null);
 
@@ -132,22 +138,29 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
 
   const isPending = createBrand.isPending || updateBrand.isPending || uploadBrandLogo.isPending;
 
-  const handleBack = () => {
-    setIsQuickActionOpen(false);
-    router.back();
-  };
-
   const handleDiscard = () => {
     form.reset(defaultFormValues);
     setLogoFile(null);
     setLogoPreview(defaultFormValues.logo_url || null);
-    setIsQuickActionOpen(false);
   };
 
-  const handleQuickSubmit = () => {
-    setIsQuickActionOpen(false);
-    void form.handleSubmit(onSubmit)();
-  };
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty || logoFile !== null,
+    handleDiscard,
+  );
+
+  const { requestBack: handleBack } = useUnsavedChangesGuard({
+    backHref: '/brands',
+    isDirty: canDiscard,
+    isSubmitting: isPending,
+  });
+
+  const handleQuickSubmit = useFormSave(
+    canDiscard,
+    isPending,
+    form.handleSubmit(onSubmit),
+    isEdit ? 'edit' : 'create',
+  );
 
   if (isEdit && isFetching) {
     return <AdminFormPageSkeleton />;
@@ -155,9 +168,10 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
 
   return (
     <form
-      onSubmit={form.handleSubmit(onSubmit)}
-      className="mx-auto max-w-6xl space-y-4 pb-10 sm:space-y-6"
+      onSubmit={handleQuickSubmit}
+      className="mx-auto max-w-6xl space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10 sm:space-y-6"
     >
+      {confirmationDialog}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
           <Button
@@ -166,29 +180,37 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
             size="sm"
             className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
           >
-            <Link href="/brands">
+            <Link
+              href="/brands"
+              onNavigate={(event) => {
+                event.preventDefault();
+                handleBack();
+              }}
+            >
               <ChevronLeft className="h-4 w-4" />
               Back to brands
             </Link>
           </Button>
-          <h2 className="w-full min-w-0 truncate text-2xl font-bold tracking-tight sm:text-3xl">
+          <h2 className="w-full min-w-0 truncate text-2xl font-semibold tracking-tight sm:text-3xl">
             {isEdit ? 'Edit Brand' : 'Create Brand'}
           </h2>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Link href="/brands">
-            <Button
-              variant="outline"
-              type="button"
-              disabled={isPending}
-              className="w-full sm:w-auto"
-            >
-              Cancel
-            </Button>
-          </Link>
+        <div ref={headerActionsRef} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Button
+            variant="outline"
+            type="button"
+            onClick={requestDiscard}
+            disabled={!canDiscard || isPending}
+          >
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
+            Discard
+          </Button>
           <Button type="submit" disabled={isPending} className="w-full cursor-pointer sm:w-auto">
-            {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            <Save className="mr-2 h-4 w-4" />
+            {isPending ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="h-4 w-4" aria-hidden="true" />
+            )}
             {isEdit ? 'Update Brand' : 'Save Brand'}
           </Button>
         </div>
@@ -316,55 +338,16 @@ export function BrandFormView({ id, isEdit }: BrandFormViewProps) {
           </Card>
         </div>
       </div>
-      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
-        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="icon-lg"
-              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
-              aria-label="Open quick actions"
-            >
-              <MoreHorizontal className="h-5 w-5" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" side="top" className="w-56 p-2">
-            <div className="space-y-1">
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleBack}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Back
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleDiscard}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Discard
-              </Button>
-              <Button
-                type="button"
-                className="w-full justify-start"
-                disabled={isPending}
-                onClick={handleQuickSubmit}
-              >
-                {isPending ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
-                {isEdit ? 'Update Brand' : 'Save Brand'}
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+      <MobileFormActions
+        actionsRef={headerActionsRef}
+        isDirty={canDiscard}
+        isSubmitting={isPending}
+        onBack={handleBack}
+        onDiscard={requestDiscard}
+        onSave={handleQuickSubmit}
+        saveLabel={isEdit ? 'Update' : 'Save'}
+        backLabel="Back to brands"
+      />
     </form>
   );
 }

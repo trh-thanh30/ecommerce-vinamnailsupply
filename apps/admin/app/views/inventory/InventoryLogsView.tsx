@@ -251,8 +251,8 @@ export function InventoryLogsView() {
         {/* Header */}
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
-            <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Inventory Logs</h2>
-            <p className="text-muted-foreground">
+            <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Inventory Logs</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
               Track stock imports, exports, adjustments, returns, and write-offs.
             </p>
           </div>

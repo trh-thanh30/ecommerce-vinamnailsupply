@@ -397,7 +397,7 @@ export function ReviewListView() {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary"
+          className="h-8 w-8 rounded-full p-0 text-muted-foreground hover:bg-surface-subtle hover:text-primary"
           title="Open review detail"
         >
           <Maximize2 className="h-4 w-4" />
@@ -557,7 +557,7 @@ export function ReviewListView() {
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Reviews</h1>
-            <p className="mt-1 text-sm font-medium text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               Moderate customer reviews and inspect product feedback.
             </p>
           </div>

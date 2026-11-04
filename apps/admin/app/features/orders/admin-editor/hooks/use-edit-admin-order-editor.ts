@@ -1,5 +1,7 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import {
   usePreviewAdminOrderEdit,
   useUpdateAdminOrder,
@@ -83,7 +85,7 @@ export function useEditAdminOrderEditor(detail: AdminOrderEditDetail) {
     return false;
   };
 
-  const submit = async () => {
+  const submitChanges = async () => {
     if (!capability.can_edit) {
       toast.error(capability.blocked_reason || 'This order cannot be edited');
       return;
@@ -93,7 +95,7 @@ export function useEditAdminOrderEditor(detail: AdminOrderEditDetail) {
     try {
       const result = await previewMutation.mutateAsync(buildPayload());
       if (!result.changed_fields.length) {
-        toast.error('No order changes to save');
+        toast.info('No changes to save');
         return;
       }
       setPreview(result);
@@ -101,6 +103,23 @@ export function useEditAdminOrderEditor(detail: AdminOrderEditDetail) {
     } catch (error) {
       toast.error(errorMessage(error, 'Failed to review order changes'));
     }
+  };
+
+  const saveChanges = useFormSave(
+    editor.isDirty,
+    !capability.can_edit || previewMutation.isPending || updateMutation.isPending,
+    submitChanges,
+  );
+  const submit = async () => {
+    await saveChanges();
+  };
+
+  const discardChanges = () => {
+    editor.discardChanges();
+    setEditReason('');
+    setEditReasonError(undefined);
+    setPreview(undefined);
+    setIsConfirmationOpen(false);
   };
 
   const confirmUpdate = async () => {
@@ -116,6 +135,8 @@ export function useEditAdminOrderEditor(detail: AdminOrderEditDetail) {
 
   const controller: AdminOrderEditorController = {
     ...editor,
+    isDirty: editor.isDirty || editReason !== '',
+    discardChanges,
     mode: 'edit',
     title: `Edit ${order.order_code}`,
     description: 'Update the order safely with inventory, payment, and invoice reconciliation.',

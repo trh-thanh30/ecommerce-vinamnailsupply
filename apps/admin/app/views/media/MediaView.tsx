@@ -3,7 +3,6 @@
 import { useDeleteAsset, useInfiniteAssetsQuery } from '@/app/features/assets/hooks/use-assets';
 import { BulkImageUploadDialog } from '@/app/views/media/components/BulkImageUploadDialog';
 import { type Asset } from '@repo/shared';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
 import { Button } from '@repo/ui/button';
 import {
   CheckCircle2,
@@ -58,8 +57,8 @@ export default function MediaView() {
     <div className="space-y-4 sm:space-y-6">
       <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Media Library</h1>
-          <p className="text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Media Library</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Upload product images first, copy their asset links, then paste those links into the
             product import Excel file.
           </p>
@@ -72,15 +71,13 @@ export default function MediaView() {
 
       <BulkImageUploadDialog open={isUploadDialogOpen} onOpenChange={setIsUploadDialogOpen} />
 
-      <Card className="border-none shadow-none bg-transparent">
-        <CardHeader className="px-0">
-          <CardTitle className="text-xl">Asset Gallery</CardTitle>
-          <CardDescription>
-            Showing {assetList.length} assets. Product import accepts these URLs in the image
-            columns.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="px-0">
+      <section aria-label="Media assets" className="space-y-3">
+        <p className="text-sm text-muted-foreground" role="status">
+          {isLoading && assetList.length === 0
+            ? 'Loading assets...'
+            : `${assetList.length} ${assetList.length === 1 ? 'asset' : 'assets'}`}
+        </p>
+        <div>
           {isLoading && assetList.length === 0 ? (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 md:gap-4 lg:grid-cols-5 xl:grid-cols-6">
               {Array.from({ length: 10 }).map((_, i) => (
@@ -136,8 +133,8 @@ export default function MediaView() {
               </p>
             </div>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* Delete Confirmation Dialog */}
       <ConfirmDialog

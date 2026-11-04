@@ -2,6 +2,7 @@
 
 import {
   RateForm,
+  ShippingPageActionsContext,
   type ShippingConfigActionContext,
   ShippingConfigTabs,
 } from '@/app/features/shipping-fees/components/ShippingConfigDialogs';
@@ -13,12 +14,11 @@ import {
 } from '@/app/features/shipping-fees/hooks/use-shipping-fees';
 import { Button } from '@repo/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo/ui/card';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Skeleton } from '@repo/ui/skeleton';
-import { ChevronLeft, MoreHorizontal, Save } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 
 export function ShippingFeeFormView({
   feeId,
@@ -28,7 +28,12 @@ export function ShippingFeeFormView({
   mode?: 'create' | 'edit';
 }) {
   const router = useRouter();
-  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const [actionsContainer, setActionsContainer] = useState<HTMLDivElement | null>(null);
+  const backHandlerRef = useRef<(() => void) | null>(null);
+  const pageActions = useMemo(
+    () => ({ container: actionsContainer, backHandlerRef }),
+    [actionsContainer],
+  );
   const [actionContext, setActionContext] = useState<ShippingConfigActionContext>({
     tab: 'rate',
     mode: 'create',
@@ -44,7 +49,6 @@ export function ShippingFeeFormView({
   const rate = isEditMode && feeId ? rates.find((item) => item.id === feeId) : undefined;
 
   const goBack = () => {
-    setIsQuickActionOpen(false);
     router.push('/shipping-fees');
   };
 
@@ -52,26 +56,13 @@ export function ShippingFeeFormView({
     ? 'shipping-edit-rate-form'
     : `shipping-create-${actionContext.tab}-form`;
 
-  const quickSubmitLabel = isEditMode
-    ? 'Update rate'
-    : `${actionContext.mode === 'edit' ? 'Update' : 'Create'} ${actionContext.tab}`;
-
-  const submitCurrentForm = () => {
-    setIsQuickActionOpen(false);
-    const form = document.getElementById(currentFormId);
-
-    if (form instanceof HTMLFormElement) {
-      form.requestSubmit();
-    }
-  };
-
   return (
-    <>
+    <ShippingPageActionsContext.Provider value={pageActions}>
       <div
         className={
           isEditMode
-            ? 'w-full space-y-4 pb-10 sm:space-y-6'
-            : 'mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6'
+            ? 'w-full space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10 sm:space-y-6'
+            : 'mx-auto max-w-4xl space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10 sm:space-y-6'
         }
       >
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -82,7 +73,13 @@ export function ShippingFeeFormView({
               size="sm"
               className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
             >
-              <Link href="/shipping-fees">
+              <Link
+                href="/shipping-fees"
+                onNavigate={(event) => {
+                  event.preventDefault();
+                  (backHandlerRef.current ?? goBack)();
+                }}
+              >
                 <ChevronLeft className="h-4 w-4" />
                 Back to shipping rates
               </Link>
@@ -91,16 +88,7 @@ export function ShippingFeeFormView({
               {isEditMode ? 'Edit Shipping Rate' : 'Add Shipping'}
             </h2>
           </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              variant="outline"
-              className="w-full cursor-pointer sm:w-auto"
-              type="button"
-              onClick={goBack}
-            >
-              Discard
-            </Button>
-          </div>
+          <div ref={setActionsContainer} />
         </div>
 
         <div className="grid min-w-0 gap-6">
@@ -130,6 +118,7 @@ export function ShippingFeeFormView({
                 </div>
               ) : isEditMode && rate ? (
                 <RateForm
+                  discardOnCancel
                   key={rate.id}
                   formId={currentFormId}
                   rate={rate}
@@ -140,6 +129,7 @@ export function ShippingFeeFormView({
                 />
               ) : (
                 <ShippingConfigTabs
+                  discardOnCancel
                   formIdPrefix="shipping-create"
                   zones={zones}
                   carriers={carriers}
@@ -153,47 +143,6 @@ export function ShippingFeeFormView({
           </Card>
         </div>
       </div>
-
-      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
-        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="icon-lg"
-              className="h-12 w-12 rounded-full border border-border/60 shadow-lg transition-all duration-200 ease-out active:scale-95 data-[state=open]:rotate-90 data-[state=open]:shadow-xl"
-              aria-label="Open quick actions"
-            >
-              <MoreHorizontal className="h-5 w-5 transition-transform duration-200 ease-out" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent
-            align="end"
-            side="top"
-            sideOffset={10}
-            className="w-56 origin-bottom-right p-2 duration-200 ease-out data-[state=closed]:slide-out-to-bottom-1 data-[state=open]:slide-in-from-bottom-1"
-          >
-            <div className="space-y-1">
-              <Button
-                type="button"
-                className="w-full justify-start transition-colors duration-150"
-                onClick={submitCurrentForm}
-              >
-                <Save className="h-4 w-4" />
-                {quickSubmitLabel}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start transition-colors duration-150"
-                onClick={goBack}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                Back
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
-    </>
+    </ShippingPageActionsContext.Provider>
   );
 }

@@ -20,6 +20,9 @@ export interface DataTableCardProps<T> extends DataTableProps<T> {
   // Sort Select
   sortSelect?: React.ReactNode;
 
+  // Additional controls to the right of search
+  toolbarActions?: React.ReactNode;
+
   // Optional full-width filter row below search and sort
   filterBar?: React.ReactNode;
 }
@@ -33,6 +36,7 @@ export function DataTableCard<T>({
   onSearchChange,
   isFetching,
   sortSelect,
+  toolbarActions,
   filterBar,
   ...tableProps
 }: DataTableCardProps<T>) {
@@ -47,6 +51,7 @@ export function DataTableCard<T>({
             onChange={(e) => onSearchChange?.(e.target.value)}
           />
           <div className="flex min-w-0 flex-col gap-2 sm:flex-row md:shrink-0">
+            {toolbarActions}
             {sortSelect}
             {showDatePicker && onDateRangeChange && (
               <div className="flex min-w-0 items-center gap-2">

@@ -1,5 +1,9 @@
 'use client';
 
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useFormSave } from '@/app/hooks/use-form-save';
+
 import {
   adminChangePasswordSchema,
   type AdminChangePasswordFormValues,
@@ -28,6 +32,14 @@ export function ChangePasswordForm({ isPending, onSubmit }: ChangePasswordFormPr
       confirmPassword: '',
     },
   });
+
+  useUnsavedChangesGuard({ isDirty: form.formState.isDirty, isSubmitting: isPending });
+
+  const handleSave = useFormSave(
+    form.formState.isDirty,
+    isPending,
+    form.handleSubmit((data) => onSubmit(data, () => form.reset())),
+  );
 
   return (
     <section className="p-4 sm:p-6">
@@ -59,10 +71,7 @@ export function ChangePasswordForm({ isPending, onSubmit }: ChangePasswordFormPr
       >
         <div className="min-h-0 overflow-hidden">
           <div className="pt-6">
-            <form
-              onSubmit={form.handleSubmit((data) => onSubmit(data, () => form.reset()))}
-              className="space-y-4"
-            >
+            <form onSubmit={handleSave} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="currentPassword">Current Password *</Label>
                 <Input

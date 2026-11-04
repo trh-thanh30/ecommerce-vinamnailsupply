@@ -59,7 +59,7 @@ test('admin edits system homepage sections in a dedicated single-section workspa
       'HomepageProductSectionEditor.tsx',
     ),
     readRepoFile('apps', 'admin', 'app', 'views', 'settings', 'HomepageSectionsSettingsView.tsx'),
-    readRepoFile('apps', 'admin', 'app', 'hooks', 'use-unsaved-changes-warning.ts'),
+    readRepoFile('apps', 'admin', 'app', 'hooks', 'use-unsaved-changes-guard.ts'),
     readRepoFile(
       'apps',
       'admin',
@@ -89,7 +89,7 @@ test('admin edits system homepage sections in a dedicated single-section workspa
   assert.doesNotMatch(storefrontForm, /href="\/settings\/storefront\/homepage-sections"/);
   assert.match(sectionsForm, /HomepageProductSectionsSection/);
   assert.match(sectionsForm, /SettingsSaveBar/);
-  assert.match(sectionsForm, /useUnsavedChangesWarning/);
+  assert.match(sectionsForm, /useUnsavedChangesGuard/);
   assert.match(workspace, /selectedSectionId/);
   assert.match(workspace, /HomepageProductSectionEditor/);
   assert.match(workspace, /Section order/);
@@ -115,8 +115,8 @@ test('admin edits system homepage sections in a dedicated single-section workspa
   assert.match(sectionEditor, /<AlertDialogCancel>Cancel<\/AlertDialogCancel>/);
   assert.match(sectionEditor, /<AlertDialogAction[\s\S]*?onClick=\{\(\) => onRemove\(index\)\}/);
   assert.match(settingsView, /homepage_product_sections: data\.homepage_product_sections/);
-  assert.match(unsavedWarning, /beforeunload/);
-  assert.match(unsavedWarning, /You have unsaved changes/);
+  assert.match(unsavedWarning, /UnsavedChangesContext/);
+  assert.match(unsavedWarning, /register\(id, \{ isDirty, isSubmitting \}\)/);
   assert.match(page, /HomepageSectionsSettingsView/);
   assert.match(api, /settings\/storefront\/homepage/);
   assert.match(controller, /@Roles\(\[user_role\.ADMIN\]\)/);

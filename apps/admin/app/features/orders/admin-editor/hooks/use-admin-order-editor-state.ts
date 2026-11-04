@@ -88,6 +88,21 @@ function buildAutoShippingQuoteSignature(form: AdminOrderFormState, items: Draft
   });
 }
 
+function editorSignature({ form, items, priceBook }: Required<AdminOrderEditorInitialState>) {
+  return JSON.stringify({
+    form,
+    priceBook,
+    items: items.map((item) => ({
+      order_item_id: item.order_item_id,
+      product_id: item.product_id,
+      variant_id: item.variant_id ?? null,
+      quantity: item.quantity,
+      unit_price: item.unit_price,
+      line_note: item.line_note ?? '',
+    })),
+  });
+}
+
 export type AdminOrderEditorInitialState = {
   form?: AdminOrderFormState;
   items?: DraftItem[];
@@ -110,6 +125,10 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
   const [priceBook, setPriceBook] = useState<AdminOrderPriceBook>(
     initialState.priceBook ?? 'WHOLESALE',
   );
+  const baseline = useRef(structuredClone({ form, items, priceBook }));
+  const resetVersion = useRef(0);
+  const customerRequestVersion = useRef(0);
+  const isDirty = editorSignature({ form, items, priceBook }) !== editorSignature(baseline.current);
   const [shippingQuote, setShippingQuote] = useState<ShippingQuoteState>(null);
   const [shippingFeeSource, setShippingFeeSource] = useState<ShippingFeeSource>(null);
   const [customerQuery, setCustomerQuery] = useState('');
@@ -137,7 +156,9 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
   const autoAppliedAddressCustomerRef = useRef<string | null>(
     initialState.form?.customer_id || null,
   );
-  const autoShippingQuoteSignatureRef = useRef<string | null>(null);
+  const autoShippingQuoteSignatureRef = useRef<string | null>(
+    buildAutoShippingQuoteSignature(form, items),
+  );
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0),
     [items],
@@ -191,8 +212,10 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
   };
 
   const replaceEditorState = (nextState: Required<AdminOrderEditorInitialState>) => {
-    setForm({ ...nextState.form });
-    setItems([...nextState.items]);
+    resetVersion.current++;
+    customerRequestVersion.current++;
+    setForm(structuredClone(nextState.form));
+    setItems(structuredClone(nextState.items));
     setPriceBook(nextState.priceBook);
     setShippingQuote(null);
     setShippingFeeSource(null);
@@ -200,10 +223,19 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
     setProductQuery('');
     setIsCustomerMenuOpen(false);
     setIsProductMenuOpen(false);
+    setIsQuickCreateOpen(false);
+    setIsApplyingCustomer(false);
+    setOfflineCustomer(BLANK_OFFLINE_CUSTOMER);
+    setOfflineCustomerErrors({});
     setErrors({});
     autoAppliedAddressCustomerRef.current = nextState.form.customer_id || null;
-    autoShippingQuoteSignatureRef.current = null;
+    autoShippingQuoteSignatureRef.current = buildAutoShippingQuoteSignature(
+      nextState.form,
+      nextState.items,
+    );
   };
+
+  const discardChanges = () => replaceEditorState(baseline.current);
 
   const applyCustomerAddress = (address: CustomerAddress, shouldSaveAddress = false) => {
     const snapshot = address.note || formatCustomerAddress(address);
@@ -239,6 +271,7 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
   };
 
   const applyCustomer = async (customer: AdminOrderCustomerSuggestion) => {
+    const requestVersion = ++customerRequestVersion.current;
     setCustomerQuery(customer.name);
     setIsCustomerMenuOpen(false);
     setIsApplyingCustomer(true);
@@ -250,6 +283,7 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
         queryFn: () => customerApi.getById(customer.id),
         staleTime: 0,
       });
+      if (customerRequestVersion.current !== requestVersion) return;
       const defaultAddress = selectPreferredCustomerAddress(customerDetailData.addresses);
       const addressSnapshot = defaultAddress
         ? {
@@ -293,6 +327,7 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
       autoAppliedAddressCustomerRef.current = customer.id;
       setErrors({});
     } catch (error) {
+      if (customerRequestVersion.current !== requestVersion) return;
       setForm((current) => ({
         ...current,
         customer_id: customer.id,
@@ -315,11 +350,13 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
       setErrors({});
       toast.error(errorMessage(error, 'Failed to load customer details'));
     } finally {
-      setIsApplyingCustomer(false);
+      if (customerRequestVersion.current === requestVersion) setIsApplyingCustomer(false);
     }
   };
 
   const clearCustomer = () => {
+    customerRequestVersion.current++;
+    setIsApplyingCustomer(false);
     setForm((current) => ({
       ...current,
       customer_id: '',
@@ -335,7 +372,7 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
       state: '',
       country: 'United Kingdom',
       postal_code: '',
-      save_address: false,
+      save_address: baseline.current.form.customer_id ? false : baseline.current.form.save_address,
     }));
     setCustomerQuery('');
     setShippingQuote(null);
@@ -390,11 +427,15 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
     }
 
     autoShippingQuoteSignatureRef.current = signature;
+    const version = resetVersion.current;
 
     void calculateShippingQuote
       .mutateAsync(buildAdminOrderShippingQuotePayload(form, items))
       .then((quote) => {
-        if (autoShippingQuoteSignatureRef.current !== signature) {
+        if (
+          resetVersion.current !== version ||
+          autoShippingQuoteSignatureRef.current !== signature
+        ) {
           return;
         }
 
@@ -407,7 +448,10 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
         );
       })
       .catch((error) => {
-        if (autoShippingQuoteSignatureRef.current === signature) {
+        if (
+          resetVersion.current === version &&
+          autoShippingQuoteSignatureRef.current === signature
+        ) {
           toast.error(errorMessage(error, 'Failed to calculate shipping'));
         }
       });
@@ -507,6 +551,7 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
   };
 
   const calculateShipping = async () => {
+    const version = resetVersion.current;
     if (!items.length) {
       toast.error('Please add at least one product before calculating shipping');
       return;
@@ -525,13 +570,15 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
       const quote = await calculateShippingQuote.mutateAsync(
         buildAdminOrderShippingQuotePayload(form, items),
       );
+      if (resetVersion.current !== version) return;
 
       setShippingQuote(quote);
       setShippingFeeSource('calculated');
       setForm((current) => ({ ...current, shipping_fee: quote.shipping_fee }));
       toast.success('Shipping fee calculated');
     } catch (error) {
-      toast.error(errorMessage(error, 'Failed to calculate shipping'));
+      if (resetVersion.current === version)
+        toast.error(errorMessage(error, 'Failed to calculate shipping'));
     }
   };
 
@@ -616,6 +663,8 @@ export function useAdminOrderEditorState(initialState: AdminOrderEditorInitialSt
   };
 
   return {
+    isDirty,
+    discardChanges,
     form,
     items,
     priceBook,

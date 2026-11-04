@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/reac
 import { useSetAtom } from 'jotai';
 import { useEffect, useState } from 'react';
 import { accessTokenAtom } from './store/auth';
+import { UnsavedChangesProvider } from './components/layout/unsaved-changes-provider';
 
 function AuthInitializer() {
   const setAccessToken = useSetAtom(accessTokenAtom);
@@ -47,7 +48,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthInitializer />
-      {children}
+      <UnsavedChangesProvider>{children}</UnsavedChangesProvider>
       <Toaster richColors position="top-right" />
     </QueryClientProvider>
   );

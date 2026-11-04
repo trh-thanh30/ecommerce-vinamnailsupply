@@ -46,7 +46,9 @@ export function RichTextEditor({
       <ReactQuill
         theme={readOnly ? 'bubble' : 'snow'}
         value={value}
-        onChange={onChange}
+        onChange={(content, _delta, source, editor) => {
+          if (source === 'user') onChange(editor.getLength() === 1 ? '' : content);
+        }}
         modules={modules}
         formats={formats}
         placeholder={placeholder}

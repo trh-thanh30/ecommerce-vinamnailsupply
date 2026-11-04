@@ -284,7 +284,7 @@ export function NotificationListView() {
     <ListLayOut>
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Notifications</h1>
+          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">Notifications</h1>
           <p className="text-sm text-muted-foreground">
             Review all admin and system notifications across the admin panel.
           </p>

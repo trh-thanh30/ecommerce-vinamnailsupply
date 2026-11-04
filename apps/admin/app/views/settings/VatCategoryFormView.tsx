@@ -1,5 +1,12 @@
 'use client';
 
+import { useFormSave } from '@/app/hooks/use-form-save';
+
+import { MobileFormActions } from '@/app/components/ui/mobile-form-actions';
+import { useUnsavedChangesGuard } from '@/app/hooks/use-unsaved-changes-guard';
+
+import { useDiscardConfirmation } from '@/app/components/ui/discard-button';
+
 import {
   useCreateTaxCategory,
   useTaxCategory,
@@ -13,12 +20,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@repo
 import { Checkbox } from '@repo/ui/checkbox';
 import { Input } from '@repo/ui/input';
 import { Label } from '@repo/ui/label';
-import { Popover, PopoverContent, PopoverTrigger } from '@repo/ui/popover';
 import { Skeleton } from '@repo/ui/skeleton';
-import { ChevronLeft, Loader2, MoreHorizontal, RotateCcw, Save } from 'lucide-react';
+import { ChevronLeft, Loader2, RotateCcw, Save } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 
 interface VatCategoryFormViewProps {
@@ -43,7 +49,7 @@ export function VatCategoryFormView({
 }: VatCategoryFormViewProps) {
   const router = useRouter();
   const toast = useToast();
-  const [isQuickActionOpen, setIsQuickActionOpen] = useState(false);
+  const headerActionsRef = useRef<HTMLDivElement>(null);
   const isEditMode = mode === 'edit';
   const { data, isLoading } = useTaxCategory(taxCategoryId);
   const createTaxCategory = useCreateTaxCategory();
@@ -109,17 +115,29 @@ export function VatCategoryFormView({
 
   const handleDiscard = () => {
     form.reset(defaultValues);
-    setIsQuickActionOpen(false);
   };
 
-  const handleQuickSubmit = () => {
-    setIsQuickActionOpen(false);
-    void form.handleSubmit(onSubmit)();
-  };
+  const { canDiscard, requestDiscard, confirmationDialog } = useDiscardConfirmation(
+    form.formState.isDirty,
+    handleDiscard,
+  );
+
+  const { requestBack: handleBack } = useUnsavedChangesGuard({
+    backHref: '/vat',
+    isDirty: canDiscard,
+    isSubmitting: isSubmitting,
+  });
+
+  const handleQuickSubmit = useFormSave(
+    canDiscard,
+    isSubmitting,
+    form.handleSubmit(onSubmit),
+    isEditMode ? 'edit' : 'create',
+  );
 
   if (isEditMode && isLoading) {
     return (
-      <div className="mx-auto max-w-4xl space-y-6 pb-10">
+      <div className="mx-auto max-w-4xl space-y-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10">
         <div className="flex items-center gap-4">
           <Skeleton className="h-8 w-8 rounded-md" />
           <Skeleton className="h-8 w-64" />
@@ -134,7 +152,15 @@ export function VatCategoryFormView({
       <div className="flex min-h-80 flex-col items-center justify-center gap-4 text-center">
         <p className="text-lg font-medium">VAT category not found.</p>
         <Button asChild variant="outline">
-          <Link href="/vat">Back to VAT</Link>
+          <Link
+            href="/vat"
+            onNavigate={(event) => {
+              event.preventDefault();
+              handleBack();
+            }}
+          >
+            Back to VAT
+          </Link>
         </Button>
       </div>
     );
@@ -142,7 +168,8 @@ export function VatCategoryFormView({
 
   return (
     <>
-      <div className="mx-auto max-w-4xl space-y-4 pb-10 sm:space-y-6">
+      {confirmationDialog}
+      <div className="mx-auto max-w-4xl space-y-4 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-10 sm:space-y-6">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex w-full min-w-0 flex-col items-stretch gap-3 lg:flex-1">
             <Button
@@ -151,7 +178,13 @@ export function VatCategoryFormView({
               size="sm"
               className="self-start justify-start gap-2 pl-0 has-[>svg]:pl-0"
             >
-              <Link href="/vat">
+              <Link
+                href="/vat"
+                onNavigate={(event) => {
+                  event.preventDefault();
+                  handleBack();
+                }}
+              >
                 <ChevronLeft className="h-4 w-4" />
                 Back to VAT
               </Link>
@@ -160,15 +193,20 @@ export function VatCategoryFormView({
               <h2 className="truncate text-xl font-semibold tracking-tight sm:text-2xl">
                 {isEditMode ? 'Edit VAT Category' : 'Create VAT Category'}
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="mt-1 text-sm text-muted-foreground">
                 {isEditMode
                   ? 'Update this VAT rate and product assignment state.'
                   : 'Create a VAT rate products can use.'}
               </p>
             </div>
           </div>
-          <div className="hidden gap-2 sm:flex sm:items-center">
-            <Button variant="outline" type="button" onClick={handleDiscard} disabled={isSubmitting}>
+          <div ref={headerActionsRef} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <Button
+              variant="outline"
+              type="button"
+              onClick={requestDiscard}
+              disabled={!canDiscard || isSubmitting}
+            >
               <RotateCcw className="h-4 w-4" />
               Discard
             </Button>
@@ -192,11 +230,7 @@ export function VatCategoryFormView({
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form
-              id="vat-category-form"
-              className="space-y-6"
-              onSubmit={form.handleSubmit(onSubmit)}
-            >
+            <form id="vat-category-form" className="space-y-6" onSubmit={handleQuickSubmit}>
               <div className="grid gap-4 md:grid-cols-2">
                 <div className="space-y-2">
                   <Label htmlFor="vat-code">Code</Label>
@@ -214,7 +248,7 @@ export function VatCategoryFormView({
                     max={100}
                     step="0.01"
                     placeholder="20"
-                    {...form.register('rate')}
+                    {...form.register('rate', { valueAsNumber: true })}
                   />
                   {form.formState.errors.rate && (
                     <p className="text-xs text-destructive">{form.formState.errors.rate.message}</p>
@@ -289,37 +323,16 @@ export function VatCategoryFormView({
         </Card>
       </div>
 
-      <div className="fixed bottom-4 right-4 z-20 sm:hidden">
-        <Popover open={isQuickActionOpen} onOpenChange={setIsQuickActionOpen}>
-          <PopoverTrigger asChild>
-            <Button
-              type="button"
-              size="icon-lg"
-              className="h-12 w-12 rounded-full border border-border/60 shadow-lg"
-              aria-label="Open quick actions"
-            >
-              <MoreHorizontal className="h-5 w-5" />
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent align="end" side="top" sideOffset={10} className="w-56 p-2">
-            <div className="space-y-1">
-              <Button type="button" className="w-full justify-start" onClick={handleQuickSubmit}>
-                <Save className="h-4 w-4" />
-                {isEditMode ? 'Update VAT' : 'Create VAT'}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                className="w-full justify-start"
-                onClick={handleDiscard}
-              >
-                <RotateCcw className="h-4 w-4" />
-                Discard
-              </Button>
-            </div>
-          </PopoverContent>
-        </Popover>
-      </div>
+      <MobileFormActions
+        actionsRef={headerActionsRef}
+        isDirty={canDiscard}
+        isSubmitting={isSubmitting}
+        onBack={handleBack}
+        onDiscard={requestDiscard}
+        onSave={handleQuickSubmit}
+        saveLabel={isEditMode ? 'Update' : 'Create'}
+        backLabel="Back to vat"
+      />
     </>
   );
 }

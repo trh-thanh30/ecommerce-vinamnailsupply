@@ -3,6 +3,7 @@
 import { cn } from '@repo/ui/lib/utils';
 import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { DropdownMenu } from 'radix-ui';
 import { useEffect, useId, useState } from 'react';
 import {
@@ -35,13 +36,17 @@ function SidebarNavLink({
   collapsed,
   onNavigate,
 }: Omit<SidebarNavItemProps, 'item'> & { item: SidebarLink }) {
+  const pathname = usePathname();
   const Icon = item.icon;
   const active = item.href === activeHref;
 
   return (
     <Link
       href={item.href}
-      onClick={onNavigate}
+      onNavigate={(event) => {
+        if (item.href === pathname) event.preventDefault();
+        onNavigate();
+      }}
       aria-current={active ? 'page' : undefined}
       aria-label={collapsed ? item.label : undefined}
       title={collapsed ? item.label : undefined}
@@ -59,6 +64,7 @@ function SidebarNavGroup({
   collapsed,
   onNavigate,
 }: Omit<SidebarNavItemProps, 'item'> & { item: SidebarMenu }) {
+  const pathname = usePathname();
   const childActive = item.children.some((child) => child.href === activeHref);
   const [expanded, setExpanded] = useState(childActive);
   const submenuId = useId();
@@ -103,7 +109,10 @@ function SidebarNavGroup({
                 <DropdownMenu.Item key={child.href} asChild>
                   <Link
                     href={child.href}
-                    onClick={onNavigate}
+                    onNavigate={(event) => {
+                      if (child.href === pathname) event.preventDefault();
+                      onNavigate();
+                    }}
                     aria-current={active ? 'page' : undefined}
                     className={cn(
                       'flex h-9 items-center gap-3 rounded-md px-3 text-sm font-medium outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground',

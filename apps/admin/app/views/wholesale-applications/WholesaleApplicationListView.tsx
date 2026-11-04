@@ -211,7 +211,7 @@ export function WholesaleApplicationListView() {
           type="button"
           variant="ghost"
           size="sm"
-          className="h-10 w-10 shrink-0 p-0 text-muted-foreground hover:bg-primary/10 hover:text-primary md:h-8 md:w-8 md:rounded-full"
+          className="h-10 w-10 shrink-0 p-0 text-muted-foreground hover:bg-surface-subtle hover:text-primary md:h-8 md:w-8 md:rounded-full"
           title="Open application detail"
         >
           <Maximize2 className="h-4 w-4" />
@@ -538,7 +538,7 @@ export function WholesaleApplicationListView() {
             <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
               Wholesale Applications
             </h1>
-            <p className="mt-1 text-sm font-medium text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               Review business requests for salon wholesale pricing.
             </p>
           </div>

@@ -250,7 +250,7 @@ export function OrderRefundListView() {
         <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">Order Refunds</h2>
-            <p className="mt-1 text-sm font-medium text-muted-foreground">
+            <p className="mt-1 text-sm text-muted-foreground">
               List all order refunds and open refund details.
             </p>
           </div>
