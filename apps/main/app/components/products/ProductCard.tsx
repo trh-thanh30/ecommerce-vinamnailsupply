@@ -2,6 +2,7 @@
 
 import FallbackImage, { getImageSrc } from '@/app/components/ui/FallbackImage';
 import SaleBtn from '@/app/components/ui/SaleBtn';
+import { useMediaQuery } from '@/app/hooks/useMediaQuery';
 import { useProductMetricsSettings } from '@/app/providers/StorefrontSettingsProvider';
 import { cn } from '@/lib/utils';
 import { Eye } from 'lucide-react';
@@ -9,7 +10,7 @@ import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import AddToBasketButton from './AddToBasketButton';
-import AddToWishlistButton from './AddToWishlistButton';
+import { ControlledAddToWishlistButton } from './AddToWishlistButton';
 import ProductCardMeta from './ProductCardMeta';
 import ProductLink from './ProductLink';
 
@@ -26,21 +27,32 @@ export interface ProductCardItemProps {
   product: Product;
   variant?: ProductCardVariant;
   className?: string;
+  enableHoverImage?: boolean;
 }
+
+const PRODUCT_CARD_IMAGE_SIZES =
+  '(max-width: 767px) calc(50vw - 1.5rem), (max-width: 1023px) 33vw, (max-width: 1279px) 25vw, 20vw';
+const PRODUCT_LIST_IMAGE_SIZES = '(max-width: 767px) 100vw, 24rem';
 
 const PreviewProduct = dynamic(() => import('@/app/components/ui/PreviewProduct'), { ssr: false });
 const ProductInfo = dynamic(() => import('@/app/(shop)/product-category/components/ProductInfo'), {
   ssr: false,
 });
 
-export function ProductCardItem({
+type ProductCardItemContentProps = ProductCardItemProps & {
+  wishlistController: ReturnType<typeof useWishlist>;
+};
+
+function ProductCardItemContent({
   product,
   variant = 'default',
   className = '',
-}: ProductCardItemProps) {
+  enableHoverImage = true,
+  wishlistController,
+}: ProductCardItemContentProps) {
   const { show_product_views, show_products_sold } = useProductMetricsSettings();
   const { id, images, slug, name, category_name, is_featured } = product;
-  const { items: wishlistItems, isInWishlist } = useWishlist();
+  const { items: wishlistItems, isInWishlist } = wishlistController;
 
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
@@ -99,22 +111,25 @@ export function ProductCardItem({
               src={img}
               alt={name}
               fill
+              sizes={PRODUCT_LIST_IMAGE_SIZES}
               className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
             />
-            {imgSrcHover && (
+            {enableHoverImage && imgSrcHover && (
               <Image
                 src={imgSrcHover}
                 alt={`${name} - view 2`}
                 fill
+                sizes={PRODUCT_LIST_IMAGE_SIZES}
                 className="absolute inset-0 scale-110 object-cover opacity-0 transition-all duration-700 ease-in-out group-hover:scale-100 group-hover:opacity-100"
                 onError={handleHoverImageError}
               />
             )}
           </ProductLink>
           <div className={wishlistButtonClass}>
-            <AddToWishlistButton
+            <ControlledAddToWishlistButton
               product={{ id, variant_id: variantId, name, price: priceNow, image: img }}
               variant="minimal"
+              controller={wishlistController}
               className="rounded-full bg-white/90 text-primary-500 shadow-md backdrop-blur-sm transition-all duration-300 hover:bg-primary-400 hover:text-white"
             />
           </div>
@@ -157,9 +172,10 @@ export function ProductCardItem({
 
         {/* Wishlist Button - always visible when already wishlisted */}
         <div className={wishlistButtonClass}>
-          <AddToWishlistButton
+          <ControlledAddToWishlistButton
             product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
             variant="minimal"
+            controller={wishlistController}
             className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-500 hover:bg-primary-500 hover:text-white transition-all duration-300"
           />
         </div>
@@ -170,13 +186,15 @@ export function ProductCardItem({
               src={img}
               alt={name}
               fill
+              sizes={PRODUCT_CARD_IMAGE_SIZES}
               className="object-cover transition-all duration-500 group-hover:scale-105"
             />
-            {imgSrcHover && (
+            {enableHoverImage && imgSrcHover && (
               <Image
                 src={imgSrcHover}
                 alt={`${name} hover`}
                 fill
+                sizes={PRODUCT_CARD_IMAGE_SIZES}
                 className="absolute inset-0 object-cover opacity-0 transition-all duration-500 group-hover:opacity-100 scale-110 group-hover:scale-100"
                 onError={handleHoverImageError}
               />
@@ -246,13 +264,15 @@ export function ProductCardItem({
               src={img}
               alt={name}
               fill
+              sizes={PRODUCT_CARD_IMAGE_SIZES}
               className="object-cover transition-all duration-700 ease-in-out group-hover:scale-105"
             />
-            {imgSrcHover && (
+            {enableHoverImage && imgSrcHover && (
               <Image
                 src={imgSrcHover}
                 alt={`${name} - view 2`}
                 fill
+                sizes={PRODUCT_CARD_IMAGE_SIZES}
                 className="absolute inset-0 object-cover opacity-0 transition-all duration-700 ease-in-out group-hover:opacity-100 scale-110 group-hover:scale-100"
                 onError={handleHoverImageError}
               />
@@ -275,7 +295,7 @@ export function ProductCardItem({
 
           {variant !== 'simple' && (
             <div className={wishlistButtonClass}>
-              <AddToWishlistButton
+              <ControlledAddToWishlistButton
                 product={{
                   id,
                   variant_id: variantId,
@@ -284,6 +304,7 @@ export function ProductCardItem({
                   image: img,
                 }}
                 variant="minimal"
+                controller={wishlistController}
                 className="bg-white/90 backdrop-blur-sm rounded-full shadow-md text-primary-500 hover:bg-primary-500 hover:text-white transition-all duration-300"
               />
             </div>
@@ -402,6 +423,12 @@ export function ProductCardItem({
   );
 }
 
+export function ProductCardItem(props: ProductCardItemProps) {
+  const wishlistController = useWishlist();
+
+  return <ProductCardItemContent {...props} wishlistController={wishlistController} />;
+}
+
 export default function ProductCard({
   products = [],
   variant = 'default',
@@ -413,40 +440,40 @@ export default function ProductCard({
   className?: string;
   mobileLayout?: 'grid' | 'rail';
 }) {
+  const canRenderHoverImage = useMediaQuery(
+    '(min-width: 768px) and (hover: hover) and (pointer: fine)',
+  );
+  const wishlistController = useWishlist();
+
   if (!products || products.length === 0) {
     return null;
   }
 
+  const layoutClassName =
+    mobileLayout === 'grid'
+      ? 'grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5'
+      : 'grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] gap-3 overflow-x-auto -mx-4 px-4 py-4 snap-x snap-mandatory scroll-smooth scrollbar-hide md:mx-0 md:grid-flow-row md:auto-cols-auto md:grid-cols-3 md:gap-4 md:overflow-visible md:px-0 md:py-0 md:snap-none lg:grid-cols-4 xl:grid-cols-5';
+
   return (
     <div className={cn('w-full', className)}>
-      <div className="hidden md:grid md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      <div
+        className={layoutClassName}
+        style={mobileLayout === 'rail' ? { WebkitOverflowScrolling: 'touch' } : undefined}
+      >
         {products.map((product) => (
-          <ProductCardItem key={product.id} product={product} variant={variant} />
+          <div
+            key={product.id}
+            className={cn('flex min-w-0 flex-col', mobileLayout === 'rail' && 'h-full snap-start')}
+          >
+            <ProductCardItemContent
+              product={product}
+              variant={variant}
+              enableHoverImage={canRenderHoverImage}
+              wishlistController={wishlistController}
+            />
+          </div>
         ))}
       </div>
-
-      {mobileLayout === 'grid' ? (
-        <div className="md:hidden grid grid-cols-2 gap-3">
-          {products.map((product) => (
-            <div key={product.id} className="min-w-0">
-              <ProductCardItem product={product} variant={variant} />
-            </div>
-          ))}
-        </div>
-      ) : (
-        <div className="md:hidden relative group overflow-hidden">
-          <div
-            className="grid grid-flow-col auto-cols-[calc((100%-0.75rem)/2)] overflow-x-auto snap-x snap-mandatory scrollbar-hide gap-3 py-4 px-4 -mx-4 scroll-smooth"
-            style={{ WebkitOverflowScrolling: 'touch' }}
-          >
-            {products.map((product) => (
-              <div key={product.id} className="snap-start h-full min-w-0 flex flex-col">
-                <ProductCardItem product={product} variant={variant} />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </div>
   );
 }
