@@ -66,6 +66,10 @@ export class ResolveCustomerIdentityUseCase {
     const customer = await this.customerRepository.findGuestById(guestId);
 
     if (customer) {
+      if (customer.user_id) {
+        throw new ForbiddenError('Guest identity is no longer available');
+      }
+
       return this.customerRepository.updateGuestLastSeen(customer);
     }
 

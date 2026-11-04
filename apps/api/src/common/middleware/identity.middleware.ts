@@ -1,6 +1,6 @@
 import { Inject, Injectable, NestMiddleware } from '@nestjs/common';
 import { type ConfigType } from '@nestjs/config';
-import { User } from '@prisma/client';
+import { Customer, User } from '@prisma/client';
 import { cookieConfig } from 'app/config';
 import { NextFunction, Request, Response } from 'express';
 import { AuthTokenService } from 'module/auth/services/auth-token.service';
@@ -42,30 +42,37 @@ export class IdentityMiddleware implements NestMiddleware {
     const isGuestIdValid = guestId && isUuid(guestId);
     if (!isGuestIdValid) {
       guestId = uuidv4();
-      res.cookie('guest_id', guestId, {
-        httpOnly: this.configCookie.httpOnly,
-        secure: this.configCookie.secure,
-        sameSite: this.configCookie.sameSite,
-        maxAge: this.configCookie.maxAge,
-        path: this.configCookie.path,
-        domain: this.configCookie.domain,
-        partitioned: this.configCookie.partitioned,
-      });
+      this.setGuestCookie(res, guestId);
     }
-    const resolvedGuestId = guestId!;
-    req.guestId = resolvedGuestId;
+    req.guestId = guestId!;
 
     // 3. Resolve existing identity only. Guest customer rows are created lazily
     // by write flows such as cart mutations, wishlist mutations, and checkout.
     try {
-      const customer = user?.id
-        ? await this.customerService.resolveOrCreateCustomer({
-            userId: user.id,
-            email: user.email,
-            phone: user.phone ?? undefined,
-            username: user.username,
-          })
-        : await this.customerService.findExistingGuestCustomer(resolvedGuestId);
+      let customer: Customer | null | undefined;
+
+      if (user?.id) {
+        customer = await this.customerService.resolveOrCreateCustomer({
+          userId: user.id,
+          email: user.email,
+          phone: user.phone ?? undefined,
+          username: user.username,
+        });
+      } else {
+        const guestCustomer = await this.customerService.findById(guestId!);
+
+        // A guest cookie can outlive the moment its customer row is linked to
+        // an account. Reusing that identifier without a valid access token
+        // would make writes target an account while reads correctly return an
+        // empty guest state. Rotate it to a fresh guest identity instead.
+        if (guestCustomer?.user_id) {
+          guestId = uuidv4();
+          this.setGuestCookie(res, guestId);
+          req.guestId = guestId;
+        } else {
+          customer = guestCustomer;
+        }
+      }
 
       if (customer) {
         req.customerId = customer.id;
@@ -76,5 +83,17 @@ export class IdentityMiddleware implements NestMiddleware {
     }
 
     next();
+  }
+
+  private setGuestCookie(res: Response, guestId: string) {
+    res.cookie('guest_id', guestId, {
+      httpOnly: this.configCookie.httpOnly,
+      secure: this.configCookie.secure,
+      sameSite: this.configCookie.sameSite,
+      maxAge: this.configCookie.maxAge,
+      path: this.configCookie.path,
+      domain: this.configCookie.domain,
+      partitioned: this.configCookie.partitioned,
+    });
   }
 }
