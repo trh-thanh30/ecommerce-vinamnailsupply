@@ -17,13 +17,23 @@ interface AddToWishlistButtonProps {
   variant?: 'outline' | 'minimal';
 }
 
-const AddToWishlistButton = ({
+export type WishlistButtonController = Pick<
+  ReturnType<typeof useWishlist>,
+  'addItem' | 'removeItem' | 'isInWishlist' | 'isLoading'
+>;
+
+type ControlledAddToWishlistButtonProps = AddToWishlistButtonProps & {
+  controller: WishlistButtonController;
+};
+
+export const ControlledAddToWishlistButton = ({
   product,
   className,
   variant = 'outline',
-}: AddToWishlistButtonProps) => {
+  controller,
+}: ControlledAddToWishlistButtonProps) => {
   const [mounted, setMounted] = useState(false);
-  const { addItem, removeItem, isInWishlist, isLoading: isRefreshing } = useWishlist();
+  const { addItem, removeItem, isInWishlist, isLoading: isRefreshing } = controller;
 
   useEffect(() => {
     setMounted(true);
@@ -121,6 +131,12 @@ const AddToWishlistButton = ({
       {isFavorite ? 'In Wishlist' : 'Add to Wishlist'}
     </button>
   );
+};
+
+const AddToWishlistButton = (props: AddToWishlistButtonProps) => {
+  const controller = useWishlist();
+
+  return <ControlledAddToWishlistButton {...props} controller={controller} />;
 };
 
 export default AddToWishlistButton;

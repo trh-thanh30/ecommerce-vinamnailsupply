@@ -104,6 +104,21 @@ describe('ResolveCustomerIdentityUseCase', () => {
     ).resolves.toBeNull();
   });
 
+  it('does not reuse a customer linked to a user for guest writes', async () => {
+    const repository = makeRepository({
+      findGuestById: jest.fn().mockResolvedValue({
+        id: 'guest-1',
+        user_id: 'user-1',
+      }),
+    });
+    const useCase = new ResolveCustomerIdentityUseCase(repository);
+
+    await expect(
+      useCase.resolveOrCreateGuestCustomer('guest-1'),
+    ).rejects.toThrow('Guest identity is no longer available');
+    expect(repository.updateGuestLastSeen).not.toHaveBeenCalled();
+  });
+
   it('throws when no user or guest identity can be resolved', async () => {
     const useCase = new ResolveCustomerIdentityUseCase(makeRepository());
 

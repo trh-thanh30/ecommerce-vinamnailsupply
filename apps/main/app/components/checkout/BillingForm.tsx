@@ -1,11 +1,10 @@
 'use client';
 
 import { Address } from '@/app/api/address.api';
-import { useScrollToOffset } from '@/app/hooks/useScrollToOffset';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
 import { cn } from '@/lib/utils';
 import { ChevronDown, MapPin, Truck, User } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { AddressFormFieldNames, CommonAddressForm } from '../address/CommonAddressForm';
 import { SelectAddressDialog } from './SelectAddressDialog';
@@ -28,11 +27,6 @@ export default function BillingForm({
 }: BillingFormProps) {
   const [isOpen, setIsOpen] = useState(false);
 
-  const containerRef = useRef<HTMLDivElement>(null);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const shippingRef = useRef<HTMLDivElement>(null);
-  const { scrollToRef } = useScrollToOffset();
-
   // Auto-open form if there are errors
   useEffect(() => {
     const hasBillingErrors = Object.keys(errors).some(
@@ -46,16 +40,7 @@ export default function BillingForm({
   }, [errors, isOpen]);
 
   const toggleOpen = () => {
-    const nextState = !isOpen;
-    setIsOpen(nextState);
-
-    if (!nextState) return;
-
-    setTimeout(() => {
-      if (containerRef.current) {
-        scrollToRef(containerRef, { offset: 20 });
-      }
-    }, 350);
+    setIsOpen((currentIsOpen) => !currentIsOpen);
   };
 
   const handleAddressSelect = (address: Address) => {
@@ -108,9 +93,8 @@ export default function BillingForm({
   return (
     <div
       id="billing-form-section"
-      ref={containerRef}
       className={cn(
-        'animate-in fade-in duration-700 billing-form-container transition-all bg-white',
+        'billing-form-container bg-white transition-[border-color,box-shadow] duration-200',
         isOpen
           ? 'border border-primary-400 shadow-xl shadow-primary-50'
           : 'border border-primary-100 hover:border-primary-400',
@@ -118,19 +102,21 @@ export default function BillingForm({
       )}
     >
       {/* Toggle Header */}
-      <div
+      <button
+        type="button"
         id="billing-details-header"
-        ref={headerRef}
         onClick={toggleOpen}
+        aria-expanded={isOpen}
+        aria-controls="billing-details-content"
         className={cn(
-          'flex items-center justify-between p-6 transition-all duration-500 group cursor-pointer',
+          'group flex w-full cursor-pointer items-center justify-between p-6 text-left transition-colors duration-200',
           isOpen ? 'border-b border-primary-100/50' : '',
         )}
       >
         <div className="flex items-center gap-5">
           <div
             className={cn(
-              'p-3 rounded-full transition-all duration-500 bg-primary-50',
+              'rounded-full bg-primary-50 p-3 transition-colors duration-200',
               isOpen ? 'text-primary-500' : 'text-primary-400 group-hover:text-primary-500',
             )}
           >
@@ -139,7 +125,7 @@ export default function BillingForm({
           <div>
             <p
               className={cn(
-                'text-xs font-medium uppercase tracking-[0.2em] transition-all duration-400',
+                'text-xs font-medium uppercase tracking-[0.2em] transition-colors duration-200',
                 isOpen ? 'text-primary-500' : 'text-zinc-500 group-hover:text-primary-500',
               )}
             >
@@ -153,63 +139,71 @@ export default function BillingForm({
         <ChevronDown
           size={18}
           className={cn(
-            'transition-all duration-500',
+            'transform-gpu transition-transform duration-300 ease-in-out motion-reduce:transition-none',
             isOpen
               ? 'rotate-180 text-primary-500'
-              : 'text-primary-400 group-hover:text-primary-500',
+              : 'rotate-0 text-primary-400 group-hover:text-primary-500',
           )}
         />
-      </div>
+      </button>
 
       {/* Expandable Content */}
       <div
+        id="billing-details-content"
+        aria-hidden={!isOpen}
+        inert={isOpen ? undefined : true}
         className={cn(
-          'overflow-hidden transition-all duration-700 ease-in-out bg-linear-to-b from-white to-zinc-50/20',
-          isOpen ? 'max-h-500 opacity-100 md:p-8 p-4 visible' : 'max-h-0 opacity-0 p-0 invisible',
+          'grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none',
+          isOpen ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0',
         )}
       >
-        <div className="space-y-8">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <h3 className="text-xs text-primary-400 font-medium uppercase tracking-widest flex items-center gap-2 shrink-0">
-              <User size={14} className="shrink-0" />
-              Contact Information
-            </h3>
-            <div className="w-full sm:w-auto flex justify-start sm:justify-end">
-              <SelectAddressDialog onSelect={handleAddressSelect} />
+        <div className="min-h-0 overflow-hidden">
+          <div className="space-y-8 bg-linear-to-b from-white to-zinc-50/20 p-4 md:p-8">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <h3 className="text-xs text-primary-400 font-medium uppercase tracking-widest flex items-center gap-2 shrink-0">
+                <User size={14} className="shrink-0" />
+                Contact Information
+              </h3>
+              <div className="w-full sm:w-auto flex justify-start sm:justify-end">
+                <SelectAddressDialog onSelect={handleAddressSelect} />
+              </div>
             </div>
-          </div>
 
-          <CommonAddressForm
-            register={register}
-            errors={errors}
-            setValue={setValue}
-            fieldNames={billingFieldNames}
-          />
+            <CommonAddressForm
+              register={register}
+              errors={errors}
+              setValue={setValue}
+              fieldNames={billingFieldNames}
+            />
 
-          {/* Checkboxes */}
-          <div className="pt-8 space-y-5 border-t border-zinc-100">
-            <div
-              ref={shippingRef}
-              className={cn(
-                'overflow-hidden transition-all duration-700 ease-in-out',
-                shipToDifferent
-                  ? 'max-h-500 opacity-100 mt-8 pt-8 border-t border-dashed border-zinc-200 visible'
-                  : 'max-h-0 opacity-0 p-0 m-0 invisible border-none',
-              )}
-            >
-              <div className="space-y-8">
-                <h3 className="text-xs font-medium text-primary-400 uppercase tracking-widest flex items-center gap-2">
-                  <Truck size={14} className="shrink-0" />
-                  Shipping Information
-                </h3>
+            {/* Checkboxes */}
+            <div className="pt-8 space-y-5 border-t border-zinc-100">
+              <div
+                aria-hidden={!shipToDifferent}
+                inert={shipToDifferent ? undefined : true}
+                className={cn(
+                  'grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none',
+                  shipToDifferent
+                    ? 'grid-rows-[1fr] opacity-100'
+                    : 'pointer-events-none grid-rows-[0fr] opacity-0',
+                )}
+              >
+                <div className="min-h-0 overflow-hidden">
+                  <div className="mt-8 space-y-8 border-t border-dashed border-zinc-200 pt-8">
+                    <h3 className="text-xs font-medium text-primary-400 uppercase tracking-widest flex items-center gap-2">
+                      <Truck size={14} className="shrink-0" />
+                      Shipping Information
+                    </h3>
 
-                <CommonAddressForm
-                  register={register}
-                  errors={errors}
-                  setValue={setValue}
-                  fieldNames={shippingFieldNames}
-                  showSearch={false}
-                />
+                    <CommonAddressForm
+                      register={register}
+                      errors={errors}
+                      setValue={setValue}
+                      fieldNames={shippingFieldNames}
+                      showSearch={false}
+                    />
+                  </div>
+                </div>
               </div>
             </div>
           </div>
