@@ -324,8 +324,11 @@ export function OrderRefundFormView() {
       </Card>
 
       {orderCode && !isFetching && !order ? (
-        <div className="flex items-center gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
-          <AlertCircle className="h-5 w-5" />
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-lg border border-[#fecaca] bg-[#fef2f2] p-4 text-sm text-[#991b1b] dark:border-[#7f1d1d] dark:bg-[#450a0a] dark:text-[#fecaca]"
+        >
+          <AlertCircle className="h-5 w-5 shrink-0" aria-hidden="true" />
           Order not found or unavailable.
         </div>
       ) : null}
