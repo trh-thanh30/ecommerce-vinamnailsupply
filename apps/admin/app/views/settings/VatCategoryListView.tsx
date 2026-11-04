@@ -26,6 +26,7 @@ import {
   AlertTriangle,
   BadgePercent,
   CheckCircle2,
+  Info,
   Edit,
   Plus,
   RefreshCw,
@@ -361,44 +362,56 @@ export function VatCategoryListView() {
           )}
         </div>
 
-        <Card className="min-w-0 overflow-hidden border-border/70 shadow-none">
-          <CardContent className="flex flex-col gap-4 p-3 sm:p-4">
-            <div className="flex min-w-0 items-start gap-3">
-              <div
-                className={cn(
-                  'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center',
-                  auditState === 'pass' ? 'text-emerald-700' : 'text-amber-700',
-                )}
+        <Card
+          className="min-w-0 overflow-hidden border-border/70 shadow-none"
+          aria-label="VAT data audit"
+        >
+          <CardContent className="space-y-3 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex shrink-0 items-center gap-2">
+                <h3
+                  className="whitespace-nowrap text-base font-semibold leading-6"
+                  title={auditTitle}
+                >
+                  VAT data audit
+                </h3>
+                <Badge
+                  variant={
+                    isAuditLoading ? 'secondary' : auditState === 'pass' ? 'success' : 'warning'
+                  }
+                >
+                  {isAuditLoading
+                    ? 'Checking'
+                    : auditState === 'pass'
+                      ? 'Ready'
+                      : `${auditIssuesCount} issue(s)`}
+                </Badge>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-9 shrink-0 gap-1.5 px-2.5 text-xs"
+                disabled={isAuditFetching}
+                onClick={() => refetchAudit()}
+                aria-label="Run VAT data audit"
+                aria-busy={isAuditFetching}
               >
-                {auditState === 'pass' ? (
-                  <ShieldCheck className="h-4 w-4" />
-                ) : (
-                  <AlertTriangle className="h-4 w-4" />
-                )}
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-sm font-semibold leading-tight">{auditTitle}</h3>
-                  <span
-                    className={cn(
-                      'text-xs font-medium',
-                      auditState === 'pass' ? 'text-emerald-700' : 'text-amber-700',
-                    )}
-                  >
-                    {auditState === 'pass' ? 'Ready' : `${auditIssuesCount} issue(s)`}
-                  </span>
-                </div>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Production data check for defaults, order VAT snapshots, and tax lines.
-                </p>
-              </div>
+                <RefreshCw
+                  className={cn('h-3.5 w-3.5', isAuditFetching && 'animate-spin')}
+                  aria-hidden="true"
+                />
+                Audit
+              </Button>
             </div>
-
-            <div className="flex min-w-0 flex-col gap-4 border-t border-border/70 pt-4 sm:flex-row sm:items-center">
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Checks VAT defaults and saved tax data on orders.
+            </p>
+            <div className="border-t border-border/70 pt-1 sm:pt-3">
               {isAuditLoading ? (
-                <Skeleton className="h-8 w-full lg:w-96" />
+                <Skeleton className="h-40 w-full sm:h-16" />
               ) : (
-                <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:flex-1 sm:grid-cols-3 xl:grid-cols-5">
+                <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2 sm:gap-y-3 xl:grid-cols-5">
                   <AuditMetric
                     label="Default"
                     value={activeDefaults}
@@ -426,17 +439,6 @@ export function VatCategoryListView() {
                   />
                 </div>
               )}
-
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-10 w-full shrink-0 gap-2 text-xs sm:w-auto"
-                disabled={isAuditFetching}
-                onClick={() => refetchAudit()}
-              >
-                <RefreshCw className={cn('h-3.5 w-3.5', isAuditFetching && 'animate-spin')} />
-                Audit
-              </Button>
             </div>
           </CardContent>
         </Card>
@@ -474,22 +476,22 @@ function AuditMetric({
   value: number;
   status: 'pass' | 'warn' | 'info';
 }) {
-  const Icon = status === 'warn' ? AlertTriangle : CheckCircle2;
+  const Icon = status === 'warn' ? AlertTriangle : status === 'info' ? Info : CheckCircle2;
 
   return (
     <div
       className={cn(
-        'min-w-0 space-y-1 text-xs',
+        'flex min-w-0 items-center justify-between gap-3 border-b border-border/60 py-1.5 text-xs last:border-b-0 sm:flex-col sm:items-start sm:gap-1.5 sm:border-b-0 sm:py-0',
         status === 'pass' && 'text-emerald-700',
         status === 'warn' && 'text-amber-700',
         status === 'info' && 'text-sky-700',
       )}
     >
-      <div className="flex items-center gap-1.5">
+      <p className="leading-5 text-muted-foreground">{label}</p>
+      <div className="flex shrink-0 items-center gap-1.5">
         <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span className="text-sm font-semibold tabular-nums">{value.toLocaleString()}</span>
       </div>
-      <p className="leading-5 text-muted-foreground">{label}</p>
     </div>
   );
 }
