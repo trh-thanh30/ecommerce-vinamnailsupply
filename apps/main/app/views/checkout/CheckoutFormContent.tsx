@@ -517,7 +517,7 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
       type="submit"
       form="checkout-form"
       disabled={isPlaceOrderDisabled}
-      className={`group w-full cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-none bg-primary-400 px-4 py-4 text-sm font-medium uppercase tracking-[0.12em] text-white shadow-[0_-8px_30px_-15px_var(--tw-shadow-color)] shadow-primary-50 transition-all duration-500 ease-out hover:bg-primary-500 hover:lg:shadow-primary-50 active:lg:translate-y-2 active:lg:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:px-6 sm:text-base sm:tracking-[0.18em] lg:px-10 lg:py-5 lg:text-xl lg:tracking-[0.2em] lg:shadow-xl ${className}`}
+      className={`group w-full cursor-pointer items-center justify-between gap-3 overflow-hidden rounded-none bg-primary-500 px-4 py-4 text-sm font-medium uppercase tracking-[0.12em] text-white shadow-[0_-8px_30px_-15px_var(--tw-shadow-color)] shadow-primary-50 transition-all duration-500 ease-out hover:bg-primary-500 hover:lg:shadow-primary-50 active:lg:translate-y-2 active:lg:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 sm:px-6 sm:text-base sm:tracking-[0.18em] lg:px-10 lg:py-5 lg:text-xl lg:tracking-[0.2em] lg:shadow-xl ${className}`}
     >
       {isSubmitting ? (
         <div className="flex items-center justify-center w-full gap-3">
@@ -608,11 +608,11 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
                         onChange={(event) => handleLoyaltyPointsChange(event.target.value)}
                         placeholder={`Min ${loyaltyData.setting.min_points_to_redeem}`}
                         disabled={!canUseLoyalty || loyaltyLimit.maxPercent === 0}
-                        className="h-10 w-36 border border-zinc-200 px-3 text-sm outline-none focus:border-primary-400 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400"
+                        className="h-10 w-36 border border-zinc-200 px-3 text-sm outline-none focus:border-primary-500 disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-400"
                       />
                       <button
                         type="button"
-                        className="h-10 border border-primary-400 px-4 text-xs font-medium uppercase tracking-widest text-primary-400 transition-colors hover:bg-primary-400 hover:text-white shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="h-10 border border-primary-500 px-4 text-xs font-medium uppercase tracking-widest text-primary-500 transition-colors hover:bg-primary-500 hover:text-white shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
                         onClick={handleUseAllLoyaltyPoints}
                         disabled={!canUseLoyalty || loyaltyLimit.maxPercent === 0}
                       >
@@ -703,33 +703,35 @@ export default function CheckoutFormContent({ onSetSuccess }: CheckoutFormConten
               </p>
             </div>
 
-            <label className="group flex items-start gap-3 cursor-pointer">
-              <Checkbox
-                checked={confirmOrder}
-                onCheckedChange={handleConfirmOrderChange}
-                aria-label="Confirm order details"
-                className="mt-0.5"
-              />
-              <span className="text-sm text-primary-500 font-medium text-center transition-colors duration-200 group-hover:text-primary-500">
-                I confirm that my email, delivery address, and selected items are correct.
-              </span>
-            </label>
+            <div className="mx-auto w-fit max-w-full space-y-2">
+              <label className="group grid cursor-pointer grid-cols-[1.125rem_minmax(0,1fr)] items-start gap-3">
+                <Checkbox
+                  checked={confirmOrder}
+                  onCheckedChange={handleConfirmOrderChange}
+                  aria-label="Confirm order details"
+                  className="mt-[3px] hover:border-primary-500 focus-visible:ring-primary-500/20 data-[state=checked]:border-primary-500 data-[state=checked]:bg-primary-500"
+                />
+                <span className="text-left text-sm leading-6 text-primary-500 font-medium transition-colors duration-200 group-hover:text-primary-500">
+                  I confirm that my email, delivery address, and selected items are correct.
+                </span>
+              </label>
 
-            <div
-              className={`overflow-hidden transition-all duration-200 ease-out ${
-                errors.confirm_order
-                  ? 'max-h-10 opacity-100 visible'
-                  : 'max-h-0 opacity-0 invisible'
-              }`}
-            >
-              <p
-                aria-live="polite"
-                className={`pt-1 text-xs text-red-500 transition-all duration-200 ${
-                  errors.confirm_order ? 'translate-y-0' : '-translate-y-1'
+              <div
+                className={`overflow-hidden pl-7.5 transition-all duration-200 ease-out ${
+                  errors.confirm_order
+                    ? 'max-h-10 opacity-100 visible'
+                    : 'max-h-0 opacity-0 invisible'
                 }`}
               >
-                {errors.confirm_order?.message}
-              </p>
+                <p
+                  aria-live="polite"
+                  className={`pt-1 text-xs text-red-500 transition-all duration-200 ${
+                    errors.confirm_order ? 'translate-y-0' : '-translate-y-1'
+                  }`}
+                >
+                  {errors.confirm_order?.message}
+                </p>
+              </div>
             </div>
           </div>
 

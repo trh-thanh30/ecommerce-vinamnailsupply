@@ -13,15 +13,14 @@ import { useEffect, useState } from 'react';
 import { ControlledAddToBasketButton } from './AddToBasketButton';
 import { ControlledAddToWishlistButton } from './AddToWishlistButton';
 import ProductCardMeta from './ProductCardMeta';
+import ProductCardPrice from './ProductCardPrice';
 import ProductLink from './ProductLink';
 
 import { useWishlist } from '@/app/hooks/useWishlist';
 import { resolveProductPricePresentation } from '@/app/utils/product-price-presentation';
 import { getProductCardPricing } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
-import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
-import { Skeleton } from '@repo/ui/skeleton';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -227,26 +226,15 @@ function ProductCardItemContent({
             compact
           />
           <div className="mt-auto">
-            <div className="mb-2 flex min-h-7 flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
-              {isPriceLoading ? (
-                <Skeleton className="h-6 w-24 rounded-none" />
-              ) : (
-                <>
-                  {isVariantPrice && (
-                    <span className="shrink-0 text-[9px] font-medium uppercase tracking-wider text-zinc-400">
-                      From
-                    </span>
-                  )}
-                  <span className="min-w-0 truncate text-xl font-medium leading-none text-zinc-900">
-                    £{formatPrice(priceNow)}
-                  </span>
-                  {showVatLabel && (
-                    <span className="shrink-0 text-[9px] font-medium uppercase text-zinc-400">
-                      inc. VAT
-                    </span>
-                  )}
-                </>
-              )}
+            <div className="mb-2">
+              <ProductCardPrice
+                price={priceNow}
+                comparePrice={originPrice}
+                showComparePrice={hasComparePrice}
+                isVariantPrice={isVariantPrice}
+                showVatLabel={showVatLabel}
+                isLoading={isPriceLoading}
+              />
             </div>
             <ControlledAddToBasketButton
               product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
@@ -324,7 +312,7 @@ function ProductCardItemContent({
             {category_name}
           </span>
           <ProductLink href={link} className="mb-2 block">
-            <h3 className="line-clamp-2 h-10 overflow-hidden text-sm font-medium uppercase leading-5 tracking-wide text-gray-800 transition-colors duration-300 group-hover:text-primary-400 md:h-12 md:text-base md:leading-6">
+            <h3 className="line-clamp-2 h-10 overflow-hidden text-sm max-[360px]:text-xs font-medium uppercase leading-5 tracking-wide text-gray-800 transition-colors duration-300 group-hover:text-primary-400 md:h-12 md:text-base md:leading-6">
               {name}
             </h3>
           </ProductLink>
@@ -338,57 +326,25 @@ function ProductCardItemContent({
           <div className="mt-auto pt-2">
             <div className="relative md:h-12 md:overflow-hidden">
               <div className="absolute inset-0 hidden items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0 md:flex">
-                {isPriceLoading ? (
-                  <Skeleton className="h-6 w-24 rounded-none" />
-                ) : (
-                  <div className="flex items-baseline justify-center gap-x-3">
-                    {hasComparePrice && (
-                      <span className="text-xs font-medium text-gray-900/30 line-through">
-                        £{formatPrice(originPrice)}
-                      </span>
-                    )}
-                    <span className="text-xl font-medium text-gray-900 whitespace-nowrap tracking-tighter leading-none">
-                      {isVariantPrice && (
-                        <span className="mr-1 text-[10px] font-medium uppercase tracking-widest text-gray-900/30">
-                          From
-                        </span>
-                      )}
-                      £{formatPrice(priceNow)}
-                    </span>
-                    {showVatLabel && (
-                      <span className="text-[10px] font-medium text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
-                        inc. VAT
-                      </span>
-                    )}
-                  </div>
-                )}
+                <ProductCardPrice
+                  price={priceNow}
+                  comparePrice={originPrice}
+                  showComparePrice={hasComparePrice}
+                  isVariantPrice={isVariantPrice}
+                  showVatLabel={showVatLabel}
+                  isLoading={isPriceLoading}
+                />
               </div>
 
               <div className="flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1 md:hidden">
-                {isPriceLoading ? (
-                  <Skeleton className="h-6 w-24 rounded-none" />
-                ) : (
-                  <>
-                    {originPrice > priceNow && (
-                      <span className="text-[10px] font-medium text-gray-900/40 line-through">
-                        £{formatPrice(originPrice)}
-                      </span>
-                    )}
-                    <span className="inline-flex min-w-0 items-baseline text-lg font-medium leading-none text-gray-900">
-                      {isVariantPrice && (
-                        <span className="mr-1 shrink-0 text-[9px] font-medium uppercase tracking-wider text-gray-900/40">
-                          From
-                        </span>
-                      )}
-                      <span className="truncate">£{formatPrice(priceNow)}</span>
-                    </span>
-                    {showVatLabel && (
-                      <span className="shrink-0 text-[10px] font-medium uppercase tracking-tighter text-gray-900/30">
-                        inc. VAT
-                      </span>
-                    )}
-                  </>
-                )}
+                <ProductCardPrice
+                  price={priceNow}
+                  comparePrice={originPrice}
+                  showComparePrice={hasComparePrice}
+                  isVariantPrice={isVariantPrice}
+                  showVatLabel={showVatLabel}
+                  isLoading={isPriceLoading}
+                />
               </div>
 
               <div className="mt-2 flex items-center justify-center transition-all duration-500 md:absolute md:inset-0 md:mt-0 md:translate-y-full md:group-hover:translate-y-0">
@@ -396,7 +352,7 @@ function ProductCardItemContent({
                   product={{
                     id,
                     variant_id: variantId,
-                    name: name,
+                    name,
                     price: priceNow,
                     image: img,
                   }}

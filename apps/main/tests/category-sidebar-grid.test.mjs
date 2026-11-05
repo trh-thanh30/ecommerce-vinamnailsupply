@@ -18,9 +18,10 @@ test('category product grids use four compact columns only while the category si
   ]);
 
   assert.match(sidebar, /isOpen: boolean/);
-  assert.match(sidebar, /onOpenChange: \(isOpen: boolean\) => void/);
-  assert.match(sidebar, /onOpenChange\(true\)/);
-  assert.match(sidebar, /onOpenChange\(false\)/);
+  assert.match(sidebar, /id="product-category-sidebar"/);
+  assert.match(sidebar, /onOpenChange\(!isOpen\)/);
+  assert.match(sidebar, /aria-controls="product-category-sidebar-content"/);
+  assert.match(sidebar, /Hide categories/);
 
   for (const view of [categoryView, subCategoryView]) {
     assert.match(

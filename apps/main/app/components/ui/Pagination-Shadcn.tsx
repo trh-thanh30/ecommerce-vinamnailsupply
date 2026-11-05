@@ -9,7 +9,7 @@ const Pagination = ({ className, ...props }: ComponentProps<'nav'>) => (
   <nav
     role="navigation"
     aria-label="pagination"
-    className={cn('mx-auto flex w-full justify-center', className)}
+    className={cn('mx-auto flex w-full min-w-0 max-w-full justify-center', className)}
     {...props}
   />
 );
@@ -17,7 +17,14 @@ Pagination.displayName = 'Pagination';
 
 const PaginationContent = forwardRef<HTMLUListElement, ComponentProps<'ul'>>(
   ({ className, ...props }, ref) => (
-    <ul ref={ref} className={cn('flex flex-row items-center gap-1', className)} {...props} />
+    <ul
+      ref={ref}
+      className={cn(
+        'flex max-w-full flex-row flex-wrap items-center justify-center gap-1',
+        className,
+      )}
+      {...props}
+    />
   ),
 );
 PaginationContent.displayName = 'PaginationContent';
@@ -94,11 +101,11 @@ const PaginationPrevious = ({ className, ...props }: ComponentProps<typeof Pagin
   <PaginationLink
     aria-label="Go to previous page"
     size="default"
-    className={cn('gap-1 pl-2.5', className)}
+    className={cn('h-8 w-8 gap-1 p-0 sm:h-9 sm:w-auto sm:px-4 sm:py-2 sm:pl-2.5', className)}
     {...props}
   >
     <ChevronLeft className="h-4 w-4" />
-    <span>Previous</span>
+    <span className="sr-only sm:not-sr-only">Previous</span>
   </PaginationLink>
 );
 PaginationPrevious.displayName = 'PaginationPrevious';
@@ -107,10 +114,10 @@ const PaginationNext = ({ className, ...props }: ComponentProps<typeof Paginatio
   <PaginationLink
     aria-label="Go to next page"
     size="default"
-    className={cn('gap-1 pr-2.5', className)}
+    className={cn('h-8 w-8 gap-1 p-0 sm:h-9 sm:w-auto sm:px-4 sm:py-2 sm:pr-2.5', className)}
     {...props}
   >
-    <span>Next</span>
+    <span className="sr-only sm:not-sr-only">Next</span>
     <ChevronRight className="h-4 w-4" />
   </PaginationLink>
 );

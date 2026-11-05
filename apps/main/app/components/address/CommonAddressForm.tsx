@@ -5,7 +5,7 @@ import { addressApi, AddressSearchResult } from '@/app/api/address.api';
 import { cn } from '@/lib/utils';
 import { useClickOutside, useDebounce } from '@repo/shared';
 import { ChevronDown, Loader2, MapPin, Search } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   FieldError,
   FieldErrors,
@@ -40,6 +40,9 @@ interface CommonAddressFormProps<T extends FieldValues> {
   setValue: UseFormSetValue<T>;
   fieldNames: AddressFormFieldNames<T>;
   showSearch?: boolean;
+  fieldsHeader?: ReactNode;
+  inputFocusClassName?: string;
+  focusRing?: boolean;
   className?: string;
 }
 
@@ -53,6 +56,8 @@ export const InputField = <T extends FieldValues>({
   name,
   register,
   error,
+  focusClassName = 'focus:border-zinc-300 focus:ring-zinc-200',
+  focusRing = true,
 }: {
   label: string;
   required?: boolean;
@@ -61,6 +66,8 @@ export const InputField = <T extends FieldValues>({
   name: Path<T>;
   register: UseFormRegister<T>;
   error?: string;
+  focusClassName?: string;
+  focusRing?: boolean;
 }) => (
   <div className="space-y-1.5 group/input">
     <label className="text-xs font-medium text-gray-500 uppercase tracking-widest flex items-center gap-1 group-focus-within/input:text-zinc-500 transition-all duration-200">
@@ -74,8 +81,11 @@ export const InputField = <T extends FieldValues>({
       className={cn(
         'w-full bg-white border p-2.5  focus:outline-none transition-all duration-200 rounded-xs text-sm font-medium placeholder:text-zinc-300',
         error
-          ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-400'
-          : 'border-zinc-200 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-200',
+          ? cn(
+              'border-red-400 focus:border-red-400',
+              focusRing ? 'focus:ring-1 focus:ring-red-400' : 'focus:ring-0',
+            )
+          : cn('border-zinc-200', focusClassName, focusRing ? 'focus:ring-1' : 'focus:ring-0'),
       )}
     />
     {error && (
@@ -90,6 +100,9 @@ export function CommonAddressForm<T extends FieldValues>({
   setValue,
   fieldNames,
   showSearch = true,
+  fieldsHeader,
+  inputFocusClassName = 'focus:border-zinc-300 focus:ring-zinc-200',
+  focusRing = true,
   className,
 }: CommonAddressFormProps<T>) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -227,7 +240,11 @@ export function CommonAddressForm<T extends FieldValues>({
               onChange={(e) => setSearchQuery(e.target.value)}
               onFocus={() => searchQuery.length >= 3 && setShowSuggestions(true)}
               placeholder="Start typing your address..."
-              className="w-full border border-zinc-200 pl-10 pr-4 py-2 focus:outline-none focus:border-zinc-300 focus:ring-1 focus:ring-zinc-200 transition-all text-sm font-medium placeholder:text-zinc-400 rounded-xs"
+              className={cn(
+                'w-full border border-zinc-200 pl-10 pr-4 py-2 focus:outline-none transition-all text-sm font-medium placeholder:text-zinc-400 rounded-xs',
+                inputFocusClassName,
+                focusRing ? 'focus:ring-1' : 'focus:ring-0',
+              )}
             />
           </div>
 
@@ -260,8 +277,11 @@ export function CommonAddressForm<T extends FieldValues>({
       )}
 
       <div className="border-t border-zinc-100 pt-6 space-y-6">
+        {fieldsHeader}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="first_name"
             required
             name={fieldNames.first_name}
@@ -270,6 +290,8 @@ export function CommonAddressForm<T extends FieldValues>({
             placeholder="John"
           />
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="last_name"
             required
             name={fieldNames.last_name}
@@ -281,6 +303,8 @@ export function CommonAddressForm<T extends FieldValues>({
 
         {fieldNames.receiver_name && (
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="receiver_name"
             name={fieldNames.receiver_name}
             register={register}
@@ -291,6 +315,8 @@ export function CommonAddressForm<T extends FieldValues>({
 
         {fieldNames.email && (
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="email"
             required
             type="email"
@@ -302,6 +328,8 @@ export function CommonAddressForm<T extends FieldValues>({
         )}
 
         <InputField
+          focusClassName={inputFocusClassName}
+          focusRing={focusRing}
           label="phone"
           required
           type="tel"
@@ -313,6 +341,8 @@ export function CommonAddressForm<T extends FieldValues>({
 
         {fieldNames.company && (
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="company"
             name={fieldNames.company}
             register={register}
@@ -323,6 +353,8 @@ export function CommonAddressForm<T extends FieldValues>({
 
         <div className="space-y-4">
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="address_line1"
             required
             name={fieldNames.address_line1}
@@ -331,6 +363,8 @@ export function CommonAddressForm<T extends FieldValues>({
             placeholder="House number and street name"
           />
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="address_line2"
             name={fieldNames.address_line2}
             register={register}
@@ -351,8 +385,15 @@ export function CommonAddressForm<T extends FieldValues>({
                 className={cn(
                   'w-full bg-white border p-2.5 rounded-none focus:outline-none transition-all text-sm font-medium appearance-none',
                   get(errors, fieldNames.country)
-                    ? 'border-red-400 focus:border-red-400 focus:ring-1 focus:ring-red-400'
-                    : 'border-zinc-200 focus:border-zinc-300 focus:ring-1 focus:ring-zinc-200',
+                    ? cn(
+                        'border-red-400 focus:border-red-400',
+                        focusRing ? 'focus:ring-1 focus:ring-red-400' : 'focus:ring-0',
+                      )
+                    : cn(
+                        'border-zinc-200',
+                        inputFocusClassName,
+                        focusRing ? 'focus:ring-1' : 'focus:ring-0',
+                      ),
                 )}
               >
                 <option value="GB">United Kingdom (UK)</option>
@@ -371,6 +412,8 @@ export function CommonAddressForm<T extends FieldValues>({
             )}
           </div>
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="city"
             required
             name={fieldNames.city}
@@ -382,6 +425,8 @@ export function CommonAddressForm<T extends FieldValues>({
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="state"
             name={fieldNames.state}
             register={register}
@@ -389,6 +434,8 @@ export function CommonAddressForm<T extends FieldValues>({
             placeholder="County / State"
           />
           <InputField
+            focusClassName={inputFocusClassName}
+            focusRing={focusRing}
             label="postal_code"
             required
             name={fieldNames.postal_code}
@@ -406,7 +453,11 @@ export function CommonAddressForm<T extends FieldValues>({
             <textarea
               {...register(fieldNames.note)}
               rows={3}
-              className="w-full bg-white border border-zinc-200 p-2.5 rounded-none focus:outline-none focus:border-zinc-300 focus:ring-1 focus:ring-zinc-200 transition-all text-sm font-normal text-zinc-400 placeholder:text-zinc-400 resize-none"
+              className={cn(
+                'w-full bg-white border border-zinc-200 p-2.5 rounded-none focus:outline-none transition-all text-sm font-normal text-zinc-400 placeholder:text-zinc-400 resize-none',
+                inputFocusClassName,
+                focusRing ? 'focus:ring-1' : 'focus:ring-0',
+              )}
               placeholder="Notes about your delivery"
             />
           </div>

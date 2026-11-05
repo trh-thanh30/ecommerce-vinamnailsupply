@@ -1,10 +1,11 @@
 'use client';
 
 import { cn } from '@/lib/utils';
-import { ChevronDown, Loader2, Tag } from 'lucide-react';
-import React, { useState } from 'react';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@repo/ui/accordion';
+import { Loader2, Tag } from 'lucide-react';
+import { useState, type ElementType, type ReactNode } from 'react';
 
-export const CustomToggleCard = ({
+export function CustomToggleCard({
   icon: Icon,
   title,
   linkText,
@@ -12,78 +13,59 @@ export const CustomToggleCard = ({
   isOpen,
   onToggle,
   id,
-  isStatic = false,
+  className,
+  contentClassName,
+  duration = 500,
 }: {
-  icon: React.ElementType;
+  icon: ElementType;
   title: string;
   linkText: string;
-  children?: React.ReactNode;
+  children?: ReactNode;
   isOpen?: boolean;
   onToggle: () => void;
   id?: string;
-  isStatic?: boolean;
-}) => (
-  <div id={id} className="animate-in fade-in slide-in-from-top-4 duration-700">
-    {/* Toggle Header */}
-    <div
-      onClick={onToggle}
-      className={cn(
-        'flex items-center justify-between p-6 border cursor-pointer transition-all duration-500 group bg-white',
-        !isStatic && isOpen ? 'border-primary-400' : 'border-primary-100 hover:border-primary-400',
-      )}
+  className?: string;
+  contentClassName?: string;
+  duration?: number;
+}) {
+  return (
+    <Accordion
+      id={id}
+      type="single"
+      collapsible
+      value={isOpen ? 'details' : ''}
+      onValueChange={onToggle}
     >
-      <div className="flex items-center gap-5">
-        <div
-          className={cn(
-            'p-3 rounded-full transition-all duration-500 bg-primary-50',
-            !isStatic && isOpen
-              ? 'text-primary-400'
-              : 'text-primary-400 group-hover:text-primary-500',
-          )}
-        >
-          <Icon size={20} />
-        </div>
-        <div>
-          <p
-            className={cn(
-              'text-xs font-medium uppercase tracking-[0.2em] transition-all duration-400',
-              !isStatic && isOpen
-                ? 'text-primary-500'
-                : 'text-zinc-500 group-hover:text-primary-500',
-            )}
-          >
-            {title} <span className="text-primary-400 ml-1 hidden sm:inline">{linkText}</span>
-          </p>
-        </div>
-      </div>
-      {!isStatic && (
-        <ChevronDown
-          size={18}
-          className={cn(
-            'transition-all duration-300',
-            isOpen
-              ? 'rotate-180 text-primary-500'
-              : 'text-primary-400 group-hover:text-primary-500',
-          )}
-        />
-      )}
-    </div>
-
-    {/* Expandable Content */}
-    {!isStatic && children && (
-      <div
+      <AccordionItem
+        value="details"
         className={cn(
-          'overflow-hidden border-x border-b border-primary-100 bg-white transition-all duration-500 ease-in-out',
-          isOpen
-            ? 'max-h-[800px] opacity-100 p-6 visible'
-            : 'max-h-0 opacity-0 p-0 invisible border-none',
+          'border border-primary-100 bg-white transition-colors hover:border-primary-500 data-[state=open]:border-primary-500',
+          className,
         )}
       >
-        {children}
-      </div>
-    )}
-  </div>
-);
+        <AccordionTrigger className="group cursor-pointer bg-white p-6 text-primary-400 focus-visible:ring-primary-500 hover:text-primary-500 data-[state=open]:border-b data-[state=open]:border-primary-100 data-[state=open]:text-primary-500 [&>svg]:duration-300 motion-reduce:[&>svg]:transition-none">
+          <span className="flex items-center gap-5">
+            <span className="rounded-full bg-primary-50 p-3">
+              <Icon size={20} aria-hidden="true" />
+            </span>
+            <span className="text-xs font-medium uppercase tracking-[0.2em] text-zinc-500 transition-colors group-hover:text-primary-500 group-data-[state=open]:text-primary-500">
+              {title}
+              <span className="ml-1 hidden text-primary-400 group-hover:text-primary-500 group-data-[state=open]:text-primary-500 sm:inline">
+                {linkText}
+              </span>
+            </span>
+          </span>
+        </AccordionTrigger>
+        <AccordionContent
+          className={cn('bg-white p-6', contentClassName)}
+          style={{ animationDuration: `${duration}ms` }}
+        >
+          {children}
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
+  );
+}
 
 export default function CouponLoginToggles({
   onApplyCoupon,
@@ -119,7 +101,7 @@ export default function CouponLoginToggles({
               Coupon code
             </label>
             <input
-              className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-400 focus:ring-1 focus:ring-primary-400/20 transition-all text-sm font-medium placeholder:text-zinc-300"
+              className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-0 transition-all text-sm font-medium placeholder:text-zinc-300"
               placeholder="Coupon code"
               value={couponInput}
               disabled={Boolean(disabledReason) || isApplying}
