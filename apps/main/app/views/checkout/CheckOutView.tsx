@@ -1,6 +1,7 @@
 'use client';
 
 import CheckoutSteps from '@/app/(shop)/checkout/components/CheckoutSteps';
+import CheckoutSkeleton from '@/app/(shop)/checkout/components/CheckoutSkeleton';
 import { useCart } from '@/app/hooks/useCart';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
@@ -38,7 +39,9 @@ export default function CheckOutView() {
     }
   }, [mounted, isLoading, items.length, router, isSuccess]);
 
-  if (!mounted || isLoading || (items.length === 0 && !isSuccess)) return null;
+  if (!mounted || isLoading || (items.length === 0 && !isSuccess)) {
+    return <CheckoutSkeleton />;
+  }
 
   const estimatedPaymentAmount = getSelectedTotalPrice();
 
