@@ -105,7 +105,7 @@ export default function ShippingOptions({
           <textarea
             {...register('note')}
             name="note"
-            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500/20 transition-all text-sm font-normal placeholder:text-zinc-400 min-h-25 resize-none"
+            className="w-full bg-white border border-zinc-200 p-3 rounded-none focus:outline-none focus:border-primary-500 focus:ring-0 transition-all text-sm font-normal placeholder:text-zinc-400 min-h-25 resize-none"
             placeholder="Provide details such as building description, a nearby landmark, or other helpful information to ensure successful delivery."
           />
         </div>
@@ -131,8 +131,8 @@ export default function ShippingOptions({
                     {...register('out_of_stock_action')}
                     className="peer sr-only"
                   />
-                  <div className="h-4 w-4 border border-zinc-300 rounded-full bg-white transition-all duration-200 peer-checked:border-primary-400" />
-                  <div className="absolute h-2 w-2 rounded-full bg-primary-400 scale-0 peer-checked:scale-100 transition-transform duration-200" />
+                  <div className="h-4 w-4 border border-zinc-300 rounded-full bg-white transition-all duration-200 peer-checked:border-primary-500" />
+                  <div className="absolute h-2 w-2 rounded-full bg-primary-500 scale-0 peer-checked:scale-100 transition-transform duration-200" />
                 </div>
                 <span className="text-xs font-medium uppercase tracking-tight text-gray-500 group-hover:text-gray-900 transition-colors">
                   {opt.label}

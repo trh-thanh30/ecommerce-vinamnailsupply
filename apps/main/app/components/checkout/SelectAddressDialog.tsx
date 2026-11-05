@@ -27,9 +27,12 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         {trigger || (
-          <button className="text-xs font-medium uppercase tracking-widest text-primary-400 hover:text-primary-500 transition-colors flex items-center gap-2 group/btn">
-            <BookUser size={14} className="group-hover/btn:scale-110 transition-transform" />
-            My List Address
+          <button
+            type="button"
+            className="inline-flex min-h-11 w-full items-center justify-center gap-2 border border-primary-500 bg-white px-4 py-2.5 text-sm font-medium text-primary-500 transition-colors hover:bg-primary-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 focus-visible:ring-offset-2 sm:w-auto"
+          >
+            <BookUser size={16} aria-hidden="true" className="shrink-0" />
+            Choose a saved address
           </button>
         )}
       </DialogTrigger>
@@ -84,7 +87,7 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
                 <div
                   key={address.id}
                   onClick={() => handleSelect(address)}
-                  className="group relative flex h-full cursor-pointer flex-col border border-primary-100 bg-white p-6 ring-1 ring-transparent transition-all duration-500 hover:border-primary-400 hover:shadow-2xl hover:shadow-primary-50 hover:ring-primary-400/20 active:scale-[0.98]"
+                  className="group relative flex h-full cursor-pointer flex-col border border-primary-100 bg-white p-6 ring-1 ring-transparent transition-all duration-500 hover:border-primary-500 hover:shadow-2xl hover:shadow-primary-50 hover:ring-primary-500/20 active:scale-[0.98]"
                 >
                   {address.is_default && (
                     <div className="absolute -top-3 left-6 flex items-center gap-2 bg-primary-400 px-3 py-1 text-[9px] font-medium uppercase tracking-widest text-white shadow-lg shadow-primary-50">
@@ -97,7 +100,7 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
                     <h4 className="text-xs font-medium text-primary-400 uppercase tracking-[0.15em] lg:tracking-widest line-clamp-1">
                       {address.receiver_name || `${address.first_name} ${address.last_name}`}
                     </h4>
-                    <div className="w-2 h-2 rounded-full bg-zinc-50 group-hover:bg-primary-400 transition-all duration-500 group-hover:scale-125" />
+                    <div className="w-2 h-2 rounded-full bg-zinc-50 group-hover:bg-primary-500 transition-all duration-500 group-hover:scale-125" />
                   </div>
 
                   <div className="space-y-4 grow">
@@ -130,7 +133,7 @@ export function SelectAddressDialog({ onSelect, trigger }: SelectAddressDialogPr
                         {address.phone}
                       </span>
                     </div>
-                    <div className="flex items-center gap-2 text-sm font-medium text-primary-400 uppercase tracking-widest translate-x-2 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500">
+                    <div className="flex items-center gap-2 text-sm font-medium text-primary-500 uppercase tracking-widest translate-x-2 opacity-0 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-500">
                       Select
                       <CheckCircle2 size={12} />
                     </div>

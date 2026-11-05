@@ -35,7 +35,7 @@ export function ShippingPolicyDialog({ setting }: ShippingPolicyDialogProps) {
           type="button"
           variant="ghost"
           size="icon-xs"
-          className="h-5 w-5 rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-primary-400"
+          className="h-5 w-5 rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-primary-500"
           aria-label="View shipping policy"
         >
           <CircleHelp className="h-3.5 w-3.5" />

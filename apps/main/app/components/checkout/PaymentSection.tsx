@@ -1,6 +1,7 @@
 import { PAYMENT_CARD_ICONS, type PaymentMethodIcon } from '@/app/constants/icons';
 import { PAYMENT_DISABLED } from '@/lib/payment-config';
 import { toast } from '@repo/shared';
+import { Checkbox } from '@repo/ui/checkbox';
 import { ExpressCheckoutElement, PaymentElement, useStripe } from '@stripe/react-stripe-js';
 import { MapPin } from 'lucide-react';
 import React, { useLayoutEffect, useRef, useState } from 'react';
@@ -295,21 +296,12 @@ export default function PaymentSection({
           Your personal data will be used to process your order, support your experience throughout
           this website.
         </p>
-        <label className="flex items-center gap-3 group cursor-pointer justify-center">
-          <div className="relative flex items-center">
-            <input type="checkbox" className="peer sr-only" />
-            <div className="h-4 w-4 border border-zinc-200 rounded-none peer-checked:bg-primary-500 peer-checked:border-primary-500 transition-all duration-300" />
-            <svg
-              className="absolute w-3 h-3 text-white opacity-0 peer-checked:opacity-100 top-0.5 left-0.5 transition-opacity duration-300"
-              stroke="currentColor"
-              strokeWidth="3"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <path d="M5 13l4 4L19 7" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-          <span className="text-xs text-center font-medium text-gray-500 group-hover:text-gray-900 transition-colors uppercase tracking-widest">
+        <label className="group mx-auto grid w-fit max-w-full cursor-pointer grid-cols-[1.125rem_minmax(0,1fr)] items-start gap-3">
+          <Checkbox
+            aria-label="Subscribe to our newsletter"
+            className="mt-[3px] hover:border-primary-500 focus-visible:ring-primary-500/20 data-[state=checked]:border-primary-500 data-[state=checked]:bg-primary-500"
+          />
+          <span className="text-left text-sm font-medium leading-6 text-primary-500 transition-colors duration-200 group-hover:text-primary-500">
             Subscribe to our newsletter
           </span>
         </label>
