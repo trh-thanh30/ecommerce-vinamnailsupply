@@ -9,6 +9,16 @@ type DeferredHomeSectionProps = {
   className?: string;
 };
 
+const PRELOAD_DISTANCE_PX = 1000;
+
+function isSectionNearViewport(section: HTMLDivElement): boolean {
+  const bounds = section.getBoundingClientRect();
+
+  return (
+    bounds.top <= window.innerHeight + PRELOAD_DISTANCE_PX && bounds.bottom >= -PRELOAD_DISTANCE_PX
+  );
+}
+
 /** Mounts below-the-fold sections shortly before they enter the viewport. */
 export default function DeferredHomeSection({
   children,
@@ -26,18 +36,43 @@ export default function DeferredHomeSection({
       return;
     }
 
+    if (isSectionNearViewport(section)) {
+      setIsNearViewport(true);
+      return;
+    }
+
+    const revealSection = () => {
+      setIsNearViewport(true);
+      observer.disconnect();
+    };
+
+    const revealSectionIfNearViewport = () => {
+      if (isSectionNearViewport(section)) {
+        revealSection();
+      }
+    };
+
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry?.isIntersecting) {
-          setIsNearViewport(true);
-          observer.disconnect();
+          revealSection();
         }
       },
-      { rootMargin: '300px 0px' },
+      { rootMargin: `${PRELOAD_DISTANCE_PX}px 0px` },
     );
 
     observer.observe(section);
-    return () => observer.disconnect();
+    window.addEventListener('scroll', revealSectionIfNearViewport, { passive: true });
+    window.addEventListener('resize', revealSectionIfNearViewport, { passive: true });
+
+    const fallbackTimer = window.setTimeout(revealSectionIfNearViewport, 750);
+
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(fallbackTimer);
+      window.removeEventListener('scroll', revealSectionIfNearViewport);
+      window.removeEventListener('resize', revealSectionIfNearViewport);
+    };
   }, []);
 
   return (

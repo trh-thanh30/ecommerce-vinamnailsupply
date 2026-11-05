@@ -61,6 +61,7 @@ export default function HomePage({
             section={visibleProductSections[0].section}
             products={isProductSectionLoading ? undefined : visibleProductSections[0].products}
             isLoading={isProductSectionLoading}
+            defer={false}
           />
         )}
 

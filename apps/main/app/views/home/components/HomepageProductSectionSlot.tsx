@@ -20,10 +20,12 @@ export default function HomepageProductSectionSlot({
   section,
   products,
   isLoading,
+  defer = true,
 }: {
   section: HomepageProductSection;
   products?: Product[];
   isLoading: boolean;
+  defer?: boolean;
 }) {
   const actionHref = resolveHomepageSectionActionHref(
     section,
@@ -40,10 +42,31 @@ export default function HomepageProductSectionSlot({
       <CustomProductsSection section={section} products={products} isLoading={isLoading} />
     );
 
-  return (
-    <DeferredHomeSection fallback={<div className="min-h-130" />} className="space-y-8">
+  const loadingContent =
+    section.fallback_strategy === 'MOST_VIEWED' ? (
+      <MostViewedProductsSection section={section} isLoading />
+    ) : section.fallback_strategy === 'LATEST_PRODUCTS' ? (
+      <LatestProductsSection section={section} isLoading />
+    ) : section.fallback_strategy === 'BEST_SELLERS' ? (
+      <BestSellersSection section={section} isLoading />
+    ) : (
+      <CustomProductsSection section={section} isLoading />
+    );
+
+  const sectionContent = (
+    <>
       {content}
       {actionHref && <ShopNowButton href={actionHref} />}
+    </>
+  );
+
+  if (!defer) {
+    return <div className="space-y-8">{sectionContent}</div>;
+  }
+
+  return (
+    <DeferredHomeSection fallback={loadingContent} className="space-y-8">
+      {sectionContent}
     </DeferredHomeSection>
   );
 }
