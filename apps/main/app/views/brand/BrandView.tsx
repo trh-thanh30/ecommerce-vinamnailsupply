@@ -244,7 +244,7 @@ export default function BrandView({ slug }: { slug: string }) {
           </div>
 
           {totalItems > 0 && (
-            <div className="mt-6 sm:mt-10 flex flex-col items-center gap-4 pt-4 sm:pt-6">
+            <div className="mt-6 sm:mt-10 flex flex-col items-center gap-4 pt-4 sm:pt-6 border-t border-primary-100">
               <ListPagination
                 currentPage={currentPage}
                 totalPages={totalPages}

@@ -206,9 +206,13 @@ export default function CategoryView({ slug }: { slug: string }) {
       )}
 
       <div id="product-listing-top" className="relative z-10 scroll-mt-28 md:scroll-mt-32">
-        <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
+        <SectionDivider
+          title="ALL PRODUCTS"
+          icon={ShoppingBag}
+          containerClassName="max-w-[1440px]"
+        />
 
-        <div className="mx-auto flex w-full max-w-[1440px] items-start gap-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1440px] items-start gap-0 px-4 sm:px-6 lg:px-8">
           <CategoryFilterSidebar
             activeSlug={slug}
             isOpen={isCategorySidebarOpen}
@@ -292,7 +296,7 @@ export default function CategoryView({ slug }: { slug: string }) {
             </div>
 
             {totalItems > 0 && (
-              <div className="mt-6 sm:mt-10 flex flex-col items-center gap-4 pt-4 sm:pt-6">
+              <div className="mt-6 sm:mt-10 flex flex-col items-center gap-4 pt-4 sm:pt-6 border-t border-primary-100">
                 <ListPagination
                   currentPage={currentPage}
                   totalPages={totalPages}

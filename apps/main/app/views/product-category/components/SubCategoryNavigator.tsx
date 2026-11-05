@@ -138,9 +138,13 @@ export default function SubCategoryNavigator({
   return (
     <div className="w-full mb-12 relative z-20">
       {/* Reusing the shared SectionDivider component for 100% styling consistency */}
-      <SectionDivider title="Explore Sub-Categories" icon={LayoutGrid} />
+      <SectionDivider
+        title="Explore Sub-Categories"
+        icon={LayoutGrid}
+        containerClassName="max-w-[1440px]"
+      />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Circle Badges for Desktop & Tablet - Simple Flexwrap (<= 6 categories) */}
         {subCategories.length <= 8 && (
           <div className="hidden sm:flex flex-wrap justify-center gap-x-8 gap-y-8 py-2">
