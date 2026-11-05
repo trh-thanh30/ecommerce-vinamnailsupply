@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useCart } from '@/app/hooks/useCart';
 import { useRouter } from 'next/navigation';
 
-interface AddToBasketButtonProps {
+export interface AddToBasketButtonProps {
   product: {
     id: string;
     name: string;
@@ -22,7 +22,13 @@ interface AddToBasketButtonProps {
   disabledLabel?: string;
 }
 
-const AddToBasketButton = ({
+export type CartButtonController = Pick<ReturnType<typeof useCart>, 'addItem' | 'isItemAdding'>;
+
+type ControlledAddToBasketButtonProps = AddToBasketButtonProps & {
+  controller: CartButtonController;
+};
+
+export const ControlledAddToBasketButton = ({
   product,
   quantity = 1,
   className,
@@ -30,10 +36,12 @@ const AddToBasketButton = ({
   variant = 'outline',
   disabled = false,
   disabledLabel = 'OUT OF STOCK',
-}: AddToBasketButtonProps) => {
-  const { addItem, isAdding } = useCart();
+  controller,
+}: ControlledAddToBasketButtonProps) => {
+  const { addItem, isItemAdding } = controller;
   const router = useRouter();
   const [isAddedLocally, setIsAddedLocally] = useState(false);
+  const isAdding = isItemAdding(product.id, product.variant_id);
 
   const baseStyles =
     'py-1 text-[11px] uppercase tracking-[0.05em] transition-all duration-300 flex items-center justify-center gap-2 px-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
@@ -110,6 +118,12 @@ const AddToBasketButton = ({
       </div>
     </button>
   );
+};
+
+const AddToBasketButton = (props: AddToBasketButtonProps) => {
+  const controller = useCart();
+
+  return <ControlledAddToBasketButton {...props} controller={controller} />;
 };
 
 export default AddToBasketButton;

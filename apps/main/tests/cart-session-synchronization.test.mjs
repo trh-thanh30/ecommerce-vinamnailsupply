@@ -24,11 +24,20 @@ test('login waits for the merged cart to refresh before redirecting', async () =
   );
 });
 
-test('an empty cached cart stays in loading state while it is being refetched', async () => {
+test('an empty cached cart stays loading during session refresh but not while removing an item', async () => {
   const source = await readAppFile('hooks', 'useCart.ts');
 
   assert.match(source, /isFetching/);
   assert.match(source, /isRefreshingEmptyCart/);
-  assert.match(source, /isCartLoading\s*=\s*isLoading \|\| isRefreshingEmptyCart/);
+  assert.match(source, /mutationKey:\s*\['cart', 'remove-item'\]/);
+  assert.match(source, /useIsMutating\(\{ mutationKey: \['cart', 'remove-item'\] \}\)/);
+  assert.match(
+    source,
+    /isCartLoading\s*=\s*isLoading \|\|\s*\(isRefreshingEmptyCart && activeCartRemovals === 0\)/,
+  );
+  assert.match(
+    source,
+    /onSuccess:\s*async\s*\(\)\s*=>\s*\{\s*await queryClient\.invalidateQueries\(\{ queryKey: \['cart'\] \}\)/,
+  );
   assert.match(source, /isLoading:\s*isCartLoading/);
 });

@@ -3,13 +3,14 @@
 import FallbackImage, { getImageSrc } from '@/app/components/ui/FallbackImage';
 import SaleBtn from '@/app/components/ui/SaleBtn';
 import { useMediaQuery } from '@/app/hooks/useMediaQuery';
+import { useCart } from '@/app/hooks/useCart';
 import { useProductMetricsSettings } from '@/app/providers/StorefrontSettingsProvider';
 import { cn } from '@/lib/utils';
 import { Eye } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { useEffect, useState } from 'react';
-import AddToBasketButton from './AddToBasketButton';
+import { ControlledAddToBasketButton } from './AddToBasketButton';
 import { ControlledAddToWishlistButton } from './AddToWishlistButton';
 import ProductCardMeta from './ProductCardMeta';
 import ProductCardPrice from './ProductCardPrice';
@@ -42,6 +43,7 @@ const ProductInfo = dynamic(() => import('@/app/(shop)/product-category/componen
 
 type ProductCardItemContentProps = ProductCardItemProps & {
   wishlistController: ReturnType<typeof useWishlist>;
+  cartController: ReturnType<typeof useCart>;
 };
 
 function ProductCardItemContent({
@@ -51,6 +53,7 @@ function ProductCardItemContent({
   enableHoverImage = true,
   isPriceLoading = false,
   wishlistController,
+  cartController,
 }: ProductCardItemContentProps) {
   const { show_product_views, show_products_sold } = useProductMetricsSettings();
   const { id, images, slug, name, category_name, is_featured } = product;
@@ -233,19 +236,12 @@ function ProductCardItemContent({
                 isLoading={isPriceLoading}
               />
             </div>
-            {/* Desktop Button */}
-            <AddToBasketButton
-              product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
-              variant="outline"
-              disabled={isOutOfStock || isPriceLoading}
-              className="hidden md:flex w-full py-2 text-[11px]"
-            />
-            {/* Mobile Button */}
-            <AddToBasketButton
+            <ControlledAddToBasketButton
               product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
               variant="solid"
               disabled={isOutOfStock || isPriceLoading}
-              className="md:hidden w-full h-11 text-[11px] font-medium"
+              className="flex h-11 w-full text-[11px] font-medium md:h-auto md:bg-white md:py-2 md:text-primary-400 md:hover:bg-primary-400 md:hover:text-white"
+              controller={cartController}
             />
           </div>
         </div>
@@ -328,11 +324,8 @@ function ProductCardItemContent({
           />
 
           <div className="mt-auto pt-2">
-            {/* ------------------------------------- */}
-            {/* DESKTOP VARIANT (Hover to Add to Cart)*/}
-            {/* ------------------------------------- */}
-            <div className="hidden md:block relative h-12 overflow-hidden">
-              <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
+            <div className="relative md:h-12 md:overflow-hidden">
+              <div className="absolute inset-0 hidden items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0 md:flex">
                 <ProductCardPrice
                   price={priceNow}
                   comparePrice={originPrice}
@@ -343,46 +336,32 @@ function ProductCardItemContent({
                 />
               </div>
 
-              <div className="absolute inset-0 translate-y-full group-hover:translate-y-0 transition-all duration-500 flex items-center justify-center">
-                <AddToBasketButton
+              <div className="flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1 md:hidden">
+                <ProductCardPrice
+                  price={priceNow}
+                  comparePrice={originPrice}
+                  showComparePrice={hasComparePrice}
+                  isVariantPrice={isVariantPrice}
+                  showVatLabel={showVatLabel}
+                  isLoading={isPriceLoading}
+                />
+              </div>
+
+              <div className="mt-2 flex items-center justify-center transition-all duration-500 md:absolute md:inset-0 md:mt-0 md:translate-y-full md:group-hover:translate-y-0">
+                <ControlledAddToBasketButton
                   product={{
                     id,
                     variant_id: variantId,
-                    name: name,
+                    name,
                     price: priceNow,
                     image: img,
                   }}
-                  variant="outline"
+                  variant="solid"
                   disabled={isOutOfStock || isPriceLoading}
-                  className="w-full h-10 text-[11px] font-medium shadow-sm"
+                  className="h-11 w-full text-[11px] font-medium md:h-10 md:bg-white md:text-primary-400 md:shadow-sm md:hover:bg-primary-400 md:hover:text-white"
+                  controller={cartController}
                 />
               </div>
-            </div>
-
-            {/* ------------------------------------- */}
-            {/* MOBILE VARIANT (Always visible)       */}
-            {/* ------------------------------------- */}
-            <div className="md:hidden flex flex-col gap-2">
-              <ProductCardPrice
-                price={priceNow}
-                comparePrice={originPrice}
-                showComparePrice={hasComparePrice}
-                isVariantPrice={isVariantPrice}
-                showVatLabel={showVatLabel}
-                isLoading={isPriceLoading}
-              />
-              <AddToBasketButton
-                product={{
-                  id,
-                  variant_id: variantId,
-                  name: name,
-                  price: priceNow,
-                  image: img,
-                }}
-                variant="solid"
-                disabled={isOutOfStock || isPriceLoading}
-                className="w-full h-11 text-[11px] font-medium"
-              />
             </div>
           </div>
         </div>
@@ -401,8 +380,15 @@ function ProductCardItemContent({
 
 export function ProductCardItem(props: ProductCardItemProps) {
   const wishlistController = useWishlist();
+  const cartController = useCart();
 
-  return <ProductCardItemContent {...props} wishlistController={wishlistController} />;
+  return (
+    <ProductCardItemContent
+      {...props}
+      wishlistController={wishlistController}
+      cartController={cartController}
+    />
+  );
 }
 
 export default function ProductCard({
@@ -422,6 +408,7 @@ export default function ProductCard({
     '(min-width: 768px) and (hover: hover) and (pointer: fine)',
   );
   const wishlistController = useWishlist();
+  const cartController = useCart();
 
   if (!products || products.length === 0) {
     return null;
@@ -449,6 +436,7 @@ export default function ProductCard({
               enableHoverImage={canRenderHoverImage}
               isPriceLoading={isPriceLoading}
               wishlistController={wishlistController}
+              cartController={cartController}
             />
           </div>
         ))}

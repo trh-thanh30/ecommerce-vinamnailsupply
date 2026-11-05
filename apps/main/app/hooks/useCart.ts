@@ -1,6 +1,6 @@
 import { useCartStore } from '@/app/(shop)/store/useCartStore';
 import { isSilentAuthError, useToast, type Product, type TaxCategory } from '@repo/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef } from 'react';
 import { cartApi, type UpdateCartItemDto } from '../api/cart.api';
 import { useLoadingStore } from '../store/useLoadingStore';
@@ -158,6 +158,7 @@ export const useCart = (options?: UseCartOptions) => {
   const toast = useToast();
   const startLoading = useLoadingStore((state) => state.startLoading);
   const stopLoading = useLoadingStore((state) => state.stopLoading);
+  const activeCartRemovals = useIsMutating({ mutationKey: ['cart', 'remove-item'] });
 
   const {
     data: cart,
@@ -169,9 +170,6 @@ export const useCart = (options?: UseCartOptions) => {
     // Enable for everyone. Backend handles guest/user identity.
     enabled: true,
   });
-
-  const isRefreshingEmptyCart = isFetching && (cart?.items?.length ?? 0) === 0;
-  const isCartLoading = isLoading || isRefreshingEmptyCart;
 
   const addItemMutation = useMutation({
     mutationFn: cartApi.addItem,
@@ -232,12 +230,13 @@ export const useCart = (options?: UseCartOptions) => {
   });
 
   const removeItemMutation = useMutation({
+    mutationKey: ['cart', 'remove-item'],
     mutationFn: cartApi.removeItem,
     onMutate: () => {
       startLoading();
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['cart'] });
       clearShippingInfo();
       toast.error('Item removed from cart');
     },
@@ -245,6 +244,9 @@ export const useCart = (options?: UseCartOptions) => {
       stopLoading();
     },
   });
+
+  const isRefreshingEmptyCart = isFetching && (cart?.items?.length ?? 0) === 0;
+  const isCartLoading = isLoading || (isRefreshingEmptyCart && activeCartRemovals === 0);
 
   const addItem = async (
     product: Pick<Product, 'id'> & { variant_id?: string },
@@ -257,6 +259,11 @@ export const useCart = (options?: UseCartOptions) => {
     });
     return true;
   };
+
+  const isItemAdding = (productId: string, variantId?: string) =>
+    addItemMutation.isPending &&
+    addItemMutation.variables?.product_id === productId &&
+    (addItemMutation.variables.variant_id ?? null) === (variantId ?? null);
 
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -528,5 +535,6 @@ export const useCart = (options?: UseCartOptions) => {
     shippingFee,
     shippingAddress,
     isAdding: addItemMutation.isPending,
+    isItemAdding,
   };
 };
