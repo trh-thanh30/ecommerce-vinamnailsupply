@@ -61,6 +61,11 @@ export const useWishlist = () => {
     );
   };
 
+  const isItemPending = (productId: string, variantId?: string) =>
+    toggleMutation.isPending &&
+    toggleMutation.variables?.productId === productId &&
+    (toggleMutation.variables.variantId ?? null) === (variantId ?? null);
+
   const addItem = async (product: string | { id: string }, variantId?: string) => {
     const productId = typeof product === 'string' ? product : product.id;
     if (!isInWishlist(productId, variantId)) {
@@ -100,7 +105,7 @@ export const useWishlist = () => {
 
   return {
     items,
-    isLoading: isLoading || toggleMutation.isPending || removeAllMutation.isPending,
+    isLoading: isLoading || removeAllMutation.isPending,
     error: (error as Error)?.message || null,
     addItem,
     removeItem,
@@ -108,6 +113,7 @@ export const useWishlist = () => {
     syncWishlist,
     removeAll,
     isInWishlist,
+    isItemPending,
     getItemCount,
   };
 };

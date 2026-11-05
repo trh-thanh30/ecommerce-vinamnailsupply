@@ -19,7 +19,7 @@ interface AddToWishlistButtonProps {
 
 export type WishlistButtonController = Pick<
   ReturnType<typeof useWishlist>,
-  'addItem' | 'removeItem' | 'isInWishlist' | 'isLoading'
+  'addItem' | 'removeItem' | 'isInWishlist' | 'isItemPending'
 >;
 
 type ControlledAddToWishlistButtonProps = AddToWishlistButtonProps & {
@@ -33,13 +33,14 @@ export const ControlledAddToWishlistButton = ({
   controller,
 }: ControlledAddToWishlistButtonProps) => {
   const [mounted, setMounted] = useState(false);
-  const { addItem, removeItem, isInWishlist, isLoading: isRefreshing } = controller;
+  const { addItem, removeItem, isInWishlist, isItemPending } = controller;
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
   const isFavorite = mounted ? isInWishlist(product.id, product.variant_id) : false;
+  const isRefreshing = isItemPending(product.id, product.variant_id);
 
   const toggleWishlist = async (e: React.MouseEvent) => {
     e.preventDefault();

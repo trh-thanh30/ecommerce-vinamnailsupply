@@ -258,6 +258,11 @@ export const useCart = (options?: UseCartOptions) => {
     return true;
   };
 
+  const isItemAdding = (productId: string, variantId?: string) =>
+    addItemMutation.isPending &&
+    addItemMutation.variables?.product_id === productId &&
+    (addItemMutation.variables.variant_id ?? null) === (variantId ?? null);
+
   const updateTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const updateQuantity = async (id: string, quantity: number) => {
@@ -528,5 +533,6 @@ export const useCart = (options?: UseCartOptions) => {
     shippingFee,
     shippingAddress,
     isAdding: addItemMutation.isPending,
+    isItemAdding,
   };
 };
