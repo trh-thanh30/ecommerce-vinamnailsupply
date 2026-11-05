@@ -5,13 +5,12 @@ import TrustBar from '@/app/components/layout/TrustBar';
 import { useStorefrontHomepage } from '@/app/hooks/useStorefrontHomepage';
 import AllCategoriesStrip from '@/app/views/home/components/AllCategoriesStrip';
 import CampaignSection from '@/app/views/home/components/CampaignSection';
-import DeferredHomeSection from '@/app/views/home/components/DeferredHomeSection';
 import HeroBanner from '@/app/views/home/components/HeroBanner';
 import { HomeSectionGroup } from '@/app/views/home/components/HomeSection';
 import HomepageProductSectionSlot from '@/app/views/home/components/HomepageProductSectionSlot';
 import MiniHero from '@/app/views/home/components/MiniHero';
 import WholesaleSalonCta from '@/app/views/home/components/WholesaleSalonCta';
-import { shouldHidePublicHomepageProducts } from '@/app/views/home/utils/homepage-pricing.utils';
+import { shouldHidePublicHomepageProductPrices } from '@/app/views/home/utils/homepage-pricing.utils';
 import type { StorefrontHomepageData } from '@repo/shared';
 import { useEffect, useState } from 'react';
 
@@ -27,12 +26,12 @@ export default function HomePage({
   const storefrontSetting = homepageData?.setting ?? initialHomepageData?.setting;
   const visibleProductSections =
     homepageData?.product_sections ?? initialHomepageData?.product_sections ?? [];
-  const isProductSectionLoading = shouldHidePublicHomepageProducts({
+  const isProductSectionLoading = visibleProductSections.length === 0 && isFetching;
+  const isProductPriceLoading = shouldHidePublicHomepageProductPrices({
     hasClientMounted,
     hasSession,
     pricingTier,
     hasHomepageData: Boolean(homepageData),
-    isFetching,
   });
 
   useEffect(() => {
@@ -51,46 +50,42 @@ export default function HomePage({
         <TrustBar />
 
         {/* 3 ─ Category shortcuts */}
-        <DeferredHomeSection fallback={<div className="min-h-85" />}>
-          <AllCategoriesStrip />
-        </DeferredHomeSection>
+        <AllCategoriesStrip />
 
         {/* 4 ─ First configured product section */}
         {visibleProductSections[0] && (
           <HomepageProductSectionSlot
             section={visibleProductSections[0].section}
-            products={isProductSectionLoading ? undefined : visibleProductSections[0].products}
+            products={visibleProductSections[0].products}
             isLoading={isProductSectionLoading}
-            defer={false}
+            isPriceLoading={isProductPriceLoading}
           />
         )}
 
         {/* 5 ─ Campaign promo banners */}
-        <DeferredHomeSection fallback={<div className="min-h-55" />}>
-          <CampaignSection initialStorefrontSetting={storefrontSetting} />
-        </DeferredHomeSection>
+        <CampaignSection initialStorefrontSetting={storefrontSetting} />
 
         {/* 6 ─ Second configured product section */}
         {visibleProductSections[1] && (
           <HomepageProductSectionSlot
             section={visibleProductSections[1].section}
-            products={isProductSectionLoading ? undefined : visibleProductSections[1].products}
+            products={visibleProductSections[1].products}
             isLoading={isProductSectionLoading}
+            isPriceLoading={isProductPriceLoading}
           />
         )}
 
         {/* 8 ─ Mini hero banners */}
-        <DeferredHomeSection fallback={<div className="min-h-55" />}>
-          <MiniHero initialStorefrontSetting={storefrontSetting} />
-        </DeferredHomeSection>
+        <MiniHero initialStorefrontSetting={storefrontSetting} />
 
         {/* 9 ─ Remaining configured product sections */}
         {visibleProductSections.slice(2).map(({ section, products }) => (
           <HomepageProductSectionSlot
             key={section.id}
             section={section}
-            products={isProductSectionLoading ? undefined : products}
+            products={products}
             isLoading={isProductSectionLoading}
+            isPriceLoading={isProductPriceLoading}
           />
         ))}
         {/* 7 ─ Salon wholesale CTA */}

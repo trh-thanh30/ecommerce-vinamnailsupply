@@ -26,9 +26,9 @@ test('storefront renders active custom homepage sections', async () => {
     homePage,
     /homepageData\?\.product_sections \?\? initialHomepageData\?\.product_sections \?\? \[\]/,
   );
-  assert.match(sectionSlot, /<CustomProductsSection section=\{section\}/);
+  assert.match(sectionSlot, /<CustomProductsSection[\s\S]*?section=\{section\}/);
   assert.match(customSection, /products\?: Product\[\]/);
-  assert.match(customSection, /ProductCard products=\{products\}/);
+  assert.match(customSection, /ProductCard[\s\S]*?products=\{products\}/);
   assert.match(customSection, /resolveHomepageSectionActionHref/);
   assert.match(customSection, /section\.title/);
 });

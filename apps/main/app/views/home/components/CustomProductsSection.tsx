@@ -12,10 +12,12 @@ export default function CustomProductsSection({
   section,
   products,
   isLoading,
+  isPriceLoading,
 }: {
   section: HomepageProductSection;
   products?: Product[];
   isLoading: boolean;
+  isPriceLoading: boolean;
 }) {
   const actionHref = resolveHomepageSectionActionHref(section);
 
@@ -32,7 +34,7 @@ export default function CustomProductsSection({
         <ProductGridSkeleton gridCols={5} className="mb-0!" />
       ) : (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <ProductCard products={products} />
+          <ProductCard products={products} isPriceLoading={isPriceLoading} />
         </div>
       )}
     </HomeSection>

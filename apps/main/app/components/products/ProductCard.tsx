@@ -20,6 +20,7 @@ import { getProductCardPricing } from '@/app/utils/product-pricing';
 import { hasProductVat } from '@/app/utils/product-tax';
 import { formatPrice } from '@/lib/utils';
 import { type Product } from '@repo/shared';
+import { Skeleton } from '@repo/ui/skeleton';
 
 export type ProductCardVariant = 'default' | 'simple' | 'new' | 'list';
 
@@ -28,6 +29,7 @@ export interface ProductCardItemProps {
   variant?: ProductCardVariant;
   className?: string;
   enableHoverImage?: boolean;
+  isPriceLoading?: boolean;
 }
 
 const PRODUCT_CARD_IMAGE_SIZES =
@@ -48,6 +50,7 @@ function ProductCardItemContent({
   variant = 'default',
   className = '',
   enableHoverImage = true,
+  isPriceLoading = false,
   wishlistController,
 }: ProductCardItemContentProps) {
   const { show_product_views, show_products_sold } = useProductMetricsSettings();
@@ -86,6 +89,7 @@ function ProductCardItemContent({
     priceTier,
     isNew,
   });
+  const visibleBadgeText = isPriceLoading ? null : badgeText;
   const isWishlisted =
     product.is_wishlist ||
     isInWishlist(id, variantId) ||
@@ -145,7 +149,9 @@ function ProductCardItemContent({
             <Eye size={14} />
             Quick View
           </button>
-          {badgeText && <SaleBtn text={badgeText} className="relative! top-0! left-0!" />}
+          {visibleBadgeText && (
+            <SaleBtn text={visibleBadgeText} className="relative! top-0! left-0!" />
+          )}
         </div>
 
         <div className="flex-1 md:pl-12 w-full">
@@ -168,7 +174,7 @@ function ProductCardItemContent({
       <div
         className={`group bg-white border border-gray-100 rounded-xl overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full relative ${className}`}
       >
-        {badgeText && <SaleBtn text={badgeText} />}
+        {visibleBadgeText && <SaleBtn text={visibleBadgeText} />}
 
         {/* Wishlist Button - always visible when already wishlisted */}
         <div className={wishlistButtonClass}>
@@ -218,33 +224,39 @@ function ProductCardItemContent({
             compact
           />
           <div className="mt-auto">
-            <div className="mb-2 flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
-              {isVariantPrice && (
-                <span className="shrink-0 text-[9px] font-medium uppercase tracking-wider text-zinc-400">
-                  From
-                </span>
-              )}
-              <span className="min-w-0 truncate text-xl font-medium leading-none text-zinc-900">
-                £{formatPrice(priceNow)}
-              </span>
-              {showVatLabel && (
-                <span className="shrink-0 text-[9px] font-medium uppercase text-zinc-400">
-                  inc. VAT
-                </span>
+            <div className="mb-2 flex min-h-7 flex-wrap items-center justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
+              {isPriceLoading ? (
+                <Skeleton className="h-6 w-24 rounded-none" />
+              ) : (
+                <>
+                  {isVariantPrice && (
+                    <span className="shrink-0 text-[9px] font-medium uppercase tracking-wider text-zinc-400">
+                      From
+                    </span>
+                  )}
+                  <span className="min-w-0 truncate text-xl font-medium leading-none text-zinc-900">
+                    £{formatPrice(priceNow)}
+                  </span>
+                  {showVatLabel && (
+                    <span className="shrink-0 text-[9px] font-medium uppercase text-zinc-400">
+                      inc. VAT
+                    </span>
+                  )}
+                </>
               )}
             </div>
             {/* Desktop Button */}
             <AddToBasketButton
               product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
               variant="outline"
-              disabled={isOutOfStock}
+              disabled={isOutOfStock || isPriceLoading}
               className="hidden md:flex w-full py-2 text-[11px]"
             />
             {/* Mobile Button */}
             <AddToBasketButton
               product={{ id, variant_id: variantId, name: name, price: priceNow, image: img }}
               variant="solid"
-              disabled={isOutOfStock}
+              disabled={isOutOfStock || isPriceLoading}
               className="md:hidden w-full h-11 text-[11px] font-medium"
             />
           </div>
@@ -256,7 +268,7 @@ function ProductCardItemContent({
   return (
     <div className={`flex flex-col h-full w-full ${className}`}>
       <div className="group bg-white rounded-none  transition-all duration-500 flex flex-col grow relative shadow-sm shadow-primary-50 border border-primary-100 overflow-hidden text-center">
-        {badgeText && <SaleBtn text={badgeText} />}
+        {visibleBadgeText && <SaleBtn text={visibleBadgeText} />}
 
         <div className="relative w-full aspect-square shrink-0 overflow-hidden bg-white border-b border-b-primary-100 mb-6 md:mb-0 mx-auto">
           <ProductLink href={link} className="block w-full h-full">
@@ -333,26 +345,30 @@ function ProductCardItemContent({
             {/* ------------------------------------- */}
             <div className="hidden md:block relative h-12 overflow-hidden">
               <div className="absolute inset-0 flex items-center justify-center transition-all duration-500 group-hover:-translate-y-full group-hover:opacity-0">
-                <div className="flex items-baseline justify-center gap-x-3">
-                  {hasComparePrice && (
-                    <span className="text-xs font-medium text-gray-900/30 line-through">
-                      £{formatPrice(originPrice)}
-                    </span>
-                  )}
-                  <span className="text-xl font-medium text-gray-900 whitespace-nowrap tracking-tighter leading-none">
-                    {isVariantPrice && (
-                      <span className="mr-1 text-[10px] font-medium uppercase tracking-widest text-gray-900/30">
-                        From
+                {isPriceLoading ? (
+                  <Skeleton className="h-6 w-24 rounded-none" />
+                ) : (
+                  <div className="flex items-baseline justify-center gap-x-3">
+                    {hasComparePrice && (
+                      <span className="text-xs font-medium text-gray-900/30 line-through">
+                        £{formatPrice(originPrice)}
                       </span>
                     )}
-                    £{formatPrice(priceNow)}
-                  </span>
-                  {showVatLabel && (
-                    <span className="text-[10px] font-medium text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
-                      inc. VAT
+                    <span className="text-xl font-medium text-gray-900 whitespace-nowrap tracking-tighter leading-none">
+                      {isVariantPrice && (
+                        <span className="mr-1 text-[10px] font-medium uppercase tracking-widest text-gray-900/30">
+                          From
+                        </span>
+                      )}
+                      £{formatPrice(priceNow)}
                     </span>
-                  )}
-                </div>
+                    {showVatLabel && (
+                      <span className="text-[10px] font-medium text-gray-900/30 uppercase tracking-tighter whitespace-nowrap">
+                        inc. VAT
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="absolute inset-0 translate-y-full group-hover:translate-y-0 transition-all duration-500 flex items-center justify-center">
@@ -365,7 +381,7 @@ function ProductCardItemContent({
                     image: img,
                   }}
                   variant="outline"
-                  disabled={isOutOfStock}
+                  disabled={isOutOfStock || isPriceLoading}
                   className="w-full h-10 text-[11px] font-medium shadow-sm"
                 />
               </div>
@@ -376,23 +392,29 @@ function ProductCardItemContent({
             {/* ------------------------------------- */}
             <div className="md:hidden flex flex-col gap-2">
               <div className="flex min-h-7 flex-wrap items-baseline justify-center gap-x-1.5 gap-y-0.5 overflow-hidden px-1">
-                {originPrice > priceNow && (
-                  <span className="text-[10px] font-medium text-gray-900/40 line-through">
-                    £{formatPrice(originPrice)}
-                  </span>
-                )}
-                <span className="inline-flex min-w-0 items-baseline text-lg font-medium leading-none text-gray-900">
-                  {isVariantPrice && (
-                    <span className="mr-1 shrink-0 text-[9px] font-medium uppercase tracking-wider text-gray-900/40">
-                      From
+                {isPriceLoading ? (
+                  <Skeleton className="h-6 w-24 rounded-none" />
+                ) : (
+                  <>
+                    {originPrice > priceNow && (
+                      <span className="text-[10px] font-medium text-gray-900/40 line-through">
+                        £{formatPrice(originPrice)}
+                      </span>
+                    )}
+                    <span className="inline-flex min-w-0 items-baseline text-lg font-medium leading-none text-gray-900">
+                      {isVariantPrice && (
+                        <span className="mr-1 shrink-0 text-[9px] font-medium uppercase tracking-wider text-gray-900/40">
+                          From
+                        </span>
+                      )}
+                      <span className="truncate">£{formatPrice(priceNow)}</span>
                     </span>
-                  )}
-                  <span className="truncate">£{formatPrice(priceNow)}</span>
-                </span>
-                {showVatLabel && (
-                  <span className="shrink-0 text-[10px] font-medium uppercase tracking-tighter text-gray-900/30">
-                    inc. VAT
-                  </span>
+                    {showVatLabel && (
+                      <span className="shrink-0 text-[10px] font-medium uppercase tracking-tighter text-gray-900/30">
+                        inc. VAT
+                      </span>
+                    )}
+                  </>
                 )}
               </div>
               <AddToBasketButton
@@ -404,7 +426,7 @@ function ProductCardItemContent({
                   image: img,
                 }}
                 variant="solid"
-                disabled={isOutOfStock}
+                disabled={isOutOfStock || isPriceLoading}
                 className="w-full h-11 text-[11px] font-medium"
               />
             </div>
@@ -434,11 +456,13 @@ export default function ProductCard({
   variant = 'default',
   className = '',
   mobileLayout = 'grid',
+  isPriceLoading = false,
 }: {
   products?: Product[];
   variant?: ProductCardVariant;
   className?: string;
   mobileLayout?: 'grid' | 'rail';
+  isPriceLoading?: boolean;
 }) {
   const canRenderHoverImage = useMediaQuery(
     '(min-width: 768px) and (hover: hover) and (pointer: fine)',
@@ -469,6 +493,7 @@ export default function ProductCard({
               product={product}
               variant={variant}
               enableHoverImage={canRenderHoverImage}
+              isPriceLoading={isPriceLoading}
               wishlistController={wishlistController}
             />
           </div>

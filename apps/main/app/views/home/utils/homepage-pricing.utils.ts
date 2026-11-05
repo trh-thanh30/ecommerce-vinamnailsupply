@@ -5,22 +5,24 @@ type HomepagePricingVisibilityInput = {
   hasSession: boolean;
   pricingTier: HomepagePricingTier;
   hasHomepageData: boolean;
-  isFetching: boolean;
 };
 
-export function shouldHidePublicHomepageProducts({
+export function shouldHidePublicHomepageProductPrices({
   hasClientMounted,
   hasSession,
   pricingTier,
   hasHomepageData,
-  isFetching,
 }: HomepagePricingVisibilityInput): boolean {
+  // Product identity, imagery and stock are safe to render from the public
+  // server snapshot. Only defer prices until the browser can establish the
+  // current pricing tier.
   if (!hasClientMounted) return true;
 
-  // A refresh-token cookie can exist before Zustand restores the user. During
-  // that window, GUEST data is not safe to render because the session may be
-  // entitled to salon pricing.
-  if (hasSession && pricingTier === 'GUEST') return true;
+  if (!hasSession) return false;
 
-  return !hasHomepageData && (pricingTier !== 'GUEST' || isFetching);
+  // A refresh-token cookie can exist before Zustand restores the user. During
+  // that window the account may be entitled to salon pricing.
+  if (pricingTier === 'GUEST') return true;
+
+  return !hasHomepageData;
 }

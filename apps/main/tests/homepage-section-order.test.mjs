@@ -35,6 +35,6 @@ test('homepage renders visible product sections by their configured position', a
   assert.match(homePage, /visibleProductSections\[0\]/);
   assert.match(homePage, /visibleProductSections\.slice\(2\)/);
   assert.match(slot, /section\.fallback_strategy === 'MOST_VIEWED'/);
-  assert.match(slot, /<BestSellersSection section=\{section\}/);
-  assert.match(slot, /<CustomProductsSection section=\{section\}/);
+  assert.match(slot, /<BestSellersSection[\s\S]*?section=\{section\}/);
+  assert.match(slot, /<CustomProductsSection[\s\S]*?section=\{section\}/);
 });
