@@ -321,7 +321,7 @@ export default function SubCategoryView() {
 
             {/* Pagination */}
             {totalItems > 0 && (
-              <div className="mt-16 flex flex-col items-center gap-4 border-t border-gray-400/50 pt-12">
+              <div className="mt-6 sm:mt-10 flex flex-col items-center gap-4 border-t border-gray-400/50 pt-4 sm:pt-6">
                 <ListPagination
                   currentPage={currentPage}
                   totalPages={totalPages}
