@@ -1,9 +1,10 @@
 'use client';
 
+import { CustomToggleCard } from './CouponLoginToggles';
 import { Address } from '@/app/api/address.api';
 import { CheckoutFormData } from '@/app/schema/billingform.schema';
 import { cn } from '@/lib/utils';
-import { ChevronDown, MapPin, Truck, User } from 'lucide-react';
+import { MapPin, Truck, User } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { FieldErrors, UseFormRegister, UseFormSetValue } from 'react-hook-form';
 import { AddressFormFieldNames, CommonAddressForm } from '../address/CommonAddressForm';
@@ -90,125 +91,75 @@ export default function BillingForm({
     receiver_name: 'shipping_receiver_name',
   };
 
-  return (
-    <div
-      id="billing-form-section"
-      className={cn(
-        'billing-form-container bg-white transition-[border-color,box-shadow] duration-200',
-        isOpen
-          ? 'border border-primary-400 shadow-xl shadow-primary-50'
-          : 'border border-primary-100 hover:border-primary-400',
-        className,
-      )}
-    >
-      {/* Toggle Header */}
-      <button
-        type="button"
-        id="billing-details-header"
-        onClick={toggleOpen}
-        aria-expanded={isOpen}
-        aria-controls="billing-details-content"
-        className={cn(
-          'group flex w-full cursor-pointer items-center justify-between p-6 text-left transition-colors duration-200',
-          isOpen ? 'border-b border-primary-100/50' : '',
-        )}
-      >
-        <div className="flex items-center gap-5">
-          <div
-            className={cn(
-              'rounded-full bg-primary-50 p-3 transition-colors duration-200',
-              isOpen ? 'text-primary-500' : 'text-primary-400 group-hover:text-primary-500',
-            )}
-          >
-            <MapPin size={20} />
-          </div>
-          <div>
-            <p
-              className={cn(
-                'text-xs font-medium uppercase tracking-[0.2em] transition-colors duration-200',
-                isOpen ? 'text-primary-500' : 'text-zinc-500 group-hover:text-primary-500',
-              )}
-            >
-              Billing Details{' '}
-              <span className="text-primary-400 uppercase ml-2 hidden md:inline">
-                - Please enter your shipping information
-              </span>
-            </p>
-          </div>
-        </div>
-        <ChevronDown
-          size={18}
+  const content = (
+    <div className="space-y-8 bg-linear-to-b from-white to-zinc-50/20 p-4 md:p-8">
+      <div className="flex justify-start">
+        <SelectAddressDialog onSelect={handleAddressSelect} />
+      </div>
+
+      <CommonAddressForm
+        inputFocusClassName="focus:border-primary-500"
+        focusRing={false}
+        register={register}
+        errors={errors}
+        setValue={setValue}
+        fieldNames={billingFieldNames}
+        fieldsHeader={
+          <h3 className="text-xs text-primary-400 font-medium uppercase tracking-widest flex items-center gap-2">
+            <User size={14} className="shrink-0" />
+            Contact Information
+          </h3>
+        }
+      />
+
+      {/* Checkboxes */}
+      <div className="pt-8 space-y-5 border-t border-zinc-100">
+        <div
+          aria-hidden={!shipToDifferent}
+          inert={shipToDifferent ? undefined : true}
           className={cn(
-            'transform-gpu transition-transform duration-300 ease-in-out motion-reduce:transition-none',
-            isOpen
-              ? 'rotate-180 text-primary-500'
-              : 'rotate-0 text-primary-400 group-hover:text-primary-500',
+            'grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none',
+            shipToDifferent
+              ? 'grid-rows-[1fr] opacity-100'
+              : 'pointer-events-none grid-rows-[0fr] opacity-0',
           )}
-        />
-      </button>
-
-      {/* Expandable Content */}
-      <div
-        id="billing-details-content"
-        aria-hidden={!isOpen}
-        inert={isOpen ? undefined : true}
-        className={cn(
-          'grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none',
-          isOpen ? 'grid-rows-[1fr] opacity-100' : 'pointer-events-none grid-rows-[0fr] opacity-0',
-        )}
-      >
-        <div className="min-h-0 overflow-hidden">
-          <div className="space-y-8 bg-linear-to-b from-white to-zinc-50/20 p-4 md:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <h3 className="text-xs text-primary-400 font-medium uppercase tracking-widest flex items-center gap-2 shrink-0">
-                <User size={14} className="shrink-0" />
-                Contact Information
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="mt-8 space-y-8 border-t border-dashed border-zinc-200 pt-8">
+              <h3 className="text-xs font-medium text-primary-400 uppercase tracking-widest flex items-center gap-2">
+                <Truck size={14} className="shrink-0" />
+                Shipping Information
               </h3>
-              <div className="w-full sm:w-auto flex justify-start sm:justify-end">
-                <SelectAddressDialog onSelect={handleAddressSelect} />
-              </div>
-            </div>
 
-            <CommonAddressForm
-              register={register}
-              errors={errors}
-              setValue={setValue}
-              fieldNames={billingFieldNames}
-            />
-
-            {/* Checkboxes */}
-            <div className="pt-8 space-y-5 border-t border-zinc-100">
-              <div
-                aria-hidden={!shipToDifferent}
-                inert={shipToDifferent ? undefined : true}
-                className={cn(
-                  'grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none',
-                  shipToDifferent
-                    ? 'grid-rows-[1fr] opacity-100'
-                    : 'pointer-events-none grid-rows-[0fr] opacity-0',
-                )}
-              >
-                <div className="min-h-0 overflow-hidden">
-                  <div className="mt-8 space-y-8 border-t border-dashed border-zinc-200 pt-8">
-                    <h3 className="text-xs font-medium text-primary-400 uppercase tracking-widest flex items-center gap-2">
-                      <Truck size={14} className="shrink-0" />
-                      Shipping Information
-                    </h3>
-
-                    <CommonAddressForm
-                      register={register}
-                      errors={errors}
-                      setValue={setValue}
-                      fieldNames={shippingFieldNames}
-                      showSearch={false}
-                    />
-                  </div>
-                </div>
-              </div>
+              <CommonAddressForm
+                inputFocusClassName="focus:border-primary-500"
+                focusRing={false}
+                register={register}
+                errors={errors}
+                setValue={setValue}
+                fieldNames={shippingFieldNames}
+                showSearch={false}
+              />
             </div>
           </div>
         </div>
       </div>
     </div>
+  );
+
+  return (
+    <CustomToggleCard
+      id="billing-form-section"
+      className={cn('billing-form-container', isOpen && 'shadow-xl shadow-primary-50', className)}
+      icon={MapPin}
+      title="Billing Details"
+      linkText="- Please enter your shipping information"
+      isOpen={isOpen}
+      onToggle={toggleOpen}
+      duration={700}
+      contentClassName="p-0"
+    >
+      {content}
+    </CustomToggleCard>
   );
 }

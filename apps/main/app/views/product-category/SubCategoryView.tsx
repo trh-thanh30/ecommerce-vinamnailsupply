@@ -233,9 +233,13 @@ export default function SubCategoryView() {
       )}
 
       <div id="product-listing-top" className="relative z-10 scroll-mt-28 md:scroll-mt-32">
-        <SectionDivider title="ALL PRODUCTS" icon={ShoppingBag} />
+        <SectionDivider
+          title="ALL PRODUCTS"
+          icon={ShoppingBag}
+          containerClassName="max-w-[1440px]"
+        />
 
-        <div className="mx-auto flex w-full max-w-360 items-start gap-8 px-4 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-360 items-start gap-0 px-4 sm:px-6 lg:px-8">
           <CategoryFilterSidebar
             activeSlug={subslug}
             rootSlug={slug}
@@ -321,7 +325,7 @@ export default function SubCategoryView() {
 
             {/* Pagination */}
             {totalItems > 0 && (
-              <div className="mt-16 flex flex-col items-center gap-4 border-t border-gray-400/50 pt-12">
+              <div className="mt-6 sm:mt-10 flex flex-col items-center gap-4 pt-4 sm:pt-6 border-t border-primary-100">
                 <ListPagination
                   currentPage={currentPage}
                   totalPages={totalPages}

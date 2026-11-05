@@ -19,5 +19,5 @@ test('checkout shadows consistently use the primary-50 color', async () => {
   assert.doesNotMatch(checkoutSource, /shadow-primary-(?:400|500)/);
   assert.doesNotMatch(checkoutSource, /shadow-\[[^\]]*rgba/);
   assert.match(checkoutSource, /border border-primary-100 bg-white/);
-  assert.match(checkoutSource, /border-primary-100 hover:border-primary-400/);
+  assert.match(checkoutSource, /hover:border-primary-500/);
 });

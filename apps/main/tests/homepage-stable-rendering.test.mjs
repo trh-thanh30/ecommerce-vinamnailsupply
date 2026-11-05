@@ -23,9 +23,10 @@ test('homepage renders content without blank viewport-dependent placeholders', a
 
 test('homepage masks only prices while preserving product card layout', async () => {
   const productCard = await readAppFile('components', 'products', 'ProductCard.tsx');
+  const productPrice = await readAppFile('components', 'products', 'ProductCardPrice.tsx');
 
   assert.match(productCard, /isPriceLoading\?: boolean/);
   assert.match(productCard, /visibleBadgeText = isPriceLoading \? null : badgeText/);
-  assert.match(productCard, /<Skeleton className="h-6 w-24 rounded-none" \/>/);
+  assert.match(productPrice, /<Skeleton className="h-6 w-24 rounded-none" \/>/);
   assert.match(productCard, /disabled=\{isOutOfStock \|\| isPriceLoading\}/);
 });

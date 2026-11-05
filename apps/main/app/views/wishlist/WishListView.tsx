@@ -237,7 +237,7 @@ export default function WishListView({ isProfileView = false }: { isProfileView?
           </div>
 
           {/* Pagination & Footer Actions */}
-          <div className="mt-16 flex flex-col items-center gap-4 pt-12 border-t border-gray-400/30">
+          <div className="mt-6 sm:mt-10 flex flex-col items-center gap-4 pt-4 sm:pt-6 border-t border-primary-100">
             {totalPages > 1 && (
               <ListPagination
                 currentPage={currentPage}

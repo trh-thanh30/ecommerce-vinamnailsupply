@@ -1,7 +1,7 @@
 'use client';
 
 import { type Category } from '@repo/shared';
-import { ChevronDown, PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -43,26 +43,29 @@ export default function CategoryFilterSidebar({
   return (
     <aside
       className={cn(
-        'hidden shrink-0 overflow-hidden transition-[width] duration-300 ease-in-out xl:block',
-        isOpen ? 'w-72 2xl:w-80' : 'w-9 2xl:w-9',
+        'relative hidden shrink-0 self-stretch transition-[width,margin] duration-300 ease-in-out xl:block',
+        isOpen ? 'mr-8 w-72 2xl:w-80' : 'mr-0 w-0',
       )}
+      id="product-category-sidebar"
       aria-label="Filter products by category"
     >
       <div className="sticky top-20  h-[calc(100vh-7rem)] ">
         <button
           type="button"
-          onClick={() => onOpenChange(true)}
+          onClick={() => onOpenChange(!isOpen)}
+          aria-expanded={isOpen}
+          aria-controls="product-category-sidebar-content"
+          aria-label={isOpen ? 'Hide categories' : 'Show categories'}
+          title={isOpen ? 'Hide categories' : 'Show categories'}
           className={cn(
-            'absolute left-0 top-0 z-10 flex h-9 w-9 items-center justify-center border border-zinc-200 bg-white text-zinc-500 transition-[opacity,transform,color,border-color] duration-200 hover:border-primary-300 hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
-            isOpen ? 'pointer-events-none scale-75 opacity-0' : 'scale-100 opacity-100 delay-150',
+            'absolute top-1/3 z-20 flex h-12 w-8 items-center justify-center rounded-r-md border border-zinc-200 bg-white text-primary-400 shadow-sm transition-colors hover:border-primary-400 hover:bg-primary-50 hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400',
+            isOpen ? 'left-full -translate-x-1/2' : 'left-0 -translate-x-full',
           )}
-          aria-label="Show category sidebar"
-          title="Show categories"
         >
-          <PanelLeftOpen size={16} />
+          {isOpen ? <ChevronLeft size={18} /> : <ChevronRight size={18} />}
         </button>
-
         <div
+          id="product-category-sidebar-content"
           className={cn(
             'absolute inset-y-0 left-0 flex w-72 flex-col border border-zinc-200 bg-white transition-[opacity,transform] duration-200 2xl:w-80',
             isOpen
@@ -96,20 +99,11 @@ export default function CategoryFilterSidebar({
 
           <div className="flex items-start justify-between gap-3 px-4 pb-3 pt-5">
             <div>
-              <h2 className="text-xs font-medium uppercase tracking-[0.13em] text-zinc-950">
+              <h2 className="text-sm font-medium uppercase tracking-[0.13em] text-primary-400">
                 Categories
               </h2>
               <div className="mt-3 h-0.5 w-7 bg-primary-400" />
             </div>
-            <button
-              type="button"
-              onClick={() => onOpenChange(false)}
-              className="-mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center text-zinc-400 transition-colors hover:bg-zinc-50 hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-400"
-              aria-label="Hide category sidebar"
-              title="Hide categories"
-            >
-              <PanelLeftClose size={16} />
-            </button>
           </div>
 
           <nav className="min-h-0 flex-1 overflow-y-auto px-4 pb-5 [scrollbar-color:transparent_transparent] [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-transparent [&::-webkit-scrollbar-track]:bg-transparent">
@@ -171,60 +165,86 @@ function CategoryTreeItem({
     <li>
       <div
         className={cn(
-          'group flex min-h-11 items-stretch border-b border-zinc-100 text-sm transition-colors',
+          'group flex min-h-11 items-stretch border-b border-zinc-100 transition-colors',
+          depth === 0 ? 'text-sm' : 'text-[13px]',
           isActive
             ? 'font-medium text-primary-500'
             : containsActiveCategory
               ? 'font-medium text-zinc-900'
-              : 'text-zinc-600',
+              : 'font-normal text-zinc-600',
         )}
-        style={{ paddingLeft: `${Math.min(depth, 3) * 14}px` }}
       >
         <Link
           href={href}
           aria-current={isActive ? 'page' : undefined}
           className="flex min-w-0 flex-1 items-center justify-between gap-3 py-2 pl-0 pr-2 transition-colors hover:text-primary-500"
         >
-          <span className="min-w-0 leading-5">{category.name}</span>
+          <span
+            className="min-w-0 leading-5"
+            style={{ paddingLeft: `${Math.min(depth, 3) * 20}px` }}
+          >
+            {category.name}
+          </span>
           <span
             className={cn(
               'shrink-0 text-[10px] tabular-nums',
-              isActive ? 'text-primary-400' : 'text-zinc-400 group-hover:text-primary-400',
+              isActive ? 'text-primary-500' : 'text-zinc-400 group-hover:text-primary-500',
             )}
           >
             ({(category._count?.products ?? 0).toLocaleString('en-GB')})
           </span>
         </Link>
 
-        {hasChildren && (
+        {hasChildren ? (
           <button
             type="button"
             onClick={() => setIsExpanded((current) => !current)}
-            className="flex w-9 shrink-0 items-center justify-center text-zinc-400 transition-colors hover:bg-primary-50 hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400"
+            className={cn(
+              'flex w-9 shrink-0 items-center justify-center transition-colors hover:bg-primary-50 hover:text-primary-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary-400',
+              showChildren ? 'text-primary-500' : 'text-zinc-400',
+            )}
             aria-expanded={showChildren}
+            aria-controls={`category-children-${category.id}`}
             aria-label={`${showChildren ? 'Collapse' : 'Expand'} ${category.name}`}
           >
             <ChevronDown
               size={15}
-              className={cn('transition-transform duration-200', !showChildren && '-rotate-90')}
+              className={cn(
+                'transition-transform duration-300 motion-reduce:transition-none',
+                !showChildren && '-rotate-90',
+              )}
             />
           </button>
+        ) : (
+          <span aria-hidden="true" className="w-9 shrink-0" />
         )}
       </div>
 
-      {showChildren && (
-        <ul className="ml-0 border-l border-zinc-200">
-          {children.map((child) => (
-            <CategoryTreeItem
-              key={child.id}
-              category={child}
-              activeSlugs={activeSlugs}
-              parentSlug={category.slug}
-              depth={depth + 1}
-              searchActive={searchActive}
-            />
-          ))}
-        </ul>
+      {hasChildren && (
+        <div
+          id={`category-children-${category.id}`}
+          className={cn(
+            'grid transition-[grid-template-rows] duration-300 ease-in-out motion-reduce:transition-none',
+            showChildren ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]',
+          )}
+          aria-hidden={!showChildren}
+          inert={!showChildren}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <ul className="border-l border-zinc-200">
+              {children.map((child) => (
+                <CategoryTreeItem
+                  key={child.id}
+                  category={child}
+                  activeSlugs={activeSlugs}
+                  parentSlug={category.slug}
+                  depth={depth + 1}
+                  searchActive={searchActive}
+                />
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </li>
   );

@@ -66,7 +66,7 @@ export default function ToggleCard({
               ? 'border-zinc-200 text-transparent'
               : isSelected
                 ? 'border-primary-500 bg-primary-500 text-white'
-                : 'border-zinc-300 text-transparent group-hover:border-primary-400',
+                : 'border-zinc-300 text-transparent group-hover:border-primary-500',
           )}
         >
           <Check className="h-2.5 w-2.5" strokeWidth={3} />

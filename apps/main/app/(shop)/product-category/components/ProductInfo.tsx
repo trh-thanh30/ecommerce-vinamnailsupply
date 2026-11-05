@@ -207,44 +207,48 @@ export default function ProductInfo({
         </h1>
 
         <div className="flex items-center gap-6">
-          <div className="flex flex-col">
+          <div className="min-w-0 flex-1 flex flex-col">
             {hasComparePrice && (
               <span className="text-sm text-zinc-400 font-medium line-through">
                 {currency}
                 {formatPrice(originPrice)}
               </span>
             )}
-            <div className="flex items-baseline gap-1.5">
-              <span
-                className={
-                  isList
-                    ? 'text-[22px] md:text-[24px] font-normal tracking-wide text-zinc-900 leading-none'
-                    : isHorizontal
-                      ? 'text-[32px] md:text-[38px] font-normal tracking-wide text-zinc-900 leading-none'
-                      : 'text-[28px] md:text-[32px] font-normal tracking-wide text-zinc-900 leading-none'
-                }
-              >
-                {isVariantPrice && !selectedVariant && (
-                  <span className="mr-1 text-xs font-medium uppercase tracking-widest text-zinc-400">
-                    From
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-2">
+              <div className="inline-flex shrink-0 items-baseline gap-1.5 whitespace-nowrap">
+                <span
+                  className={
+                    isList
+                      ? 'text-[22px] md:text-[24px] font-normal tracking-wide text-zinc-900 leading-none'
+                      : isHorizontal
+                        ? 'text-[32px] md:text-[38px] font-normal tracking-wide text-zinc-900 leading-none'
+                        : 'text-[28px] md:text-[32px] font-normal tracking-wide text-zinc-900 leading-none'
+                  }
+                >
+                  {isVariantPrice && !selectedVariant && (
+                    <span className="mr-1 text-xs font-medium uppercase tracking-widest text-zinc-400">
+                      From
+                    </span>
+                  )}
+                  {currency}
+                  {formatPrice(priceNow)}
+                </span>
+                {showVatLabel && (
+                  <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
+                    inc. VAT
                   </span>
                 )}
-                {currency}
-                {formatPrice(priceNow)}
-              </span>
-              {showVatLabel && (
-                <span className="text-xs font-normal text-zinc-400 uppercase tracking-widest">
-                  inc. VAT
-                </span>
-              )}
-              {isWholesalePrice && (
-                <span className="text-xs font-medium text-primary-500 uppercase tracking-widest">
-                  Salon price
-                </span>
-              )}
+                {isWholesalePrice && (
+                  <span className="text-xs font-medium text-primary-500 uppercase tracking-widest">
+                    Salon price
+                  </span>
+                )}
+              </div>
               {isNormalUser && (
-                <div className="flex items-center gap-1.5 ml-2 select-none shrink-0">
-                  <span className="text-zinc-300 text-xs">|</span>
+                <div className="flex max-w-full items-center gap-1.5 select-none">
+                  <span aria-hidden="true" className="hidden text-zinc-300 text-xs sm:inline">
+                    |
+                  </span>
                   <button
                     type="button"
                     onClick={() => setShowWholesaleModal(true)}

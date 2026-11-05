@@ -98,7 +98,7 @@ export default function OrderReview({
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <p className="text-xs font-medium text-gray-900 leading-tight group-hover:text-primary-400 transition-colors duration-300 line-clamp-2 uppercase">
+                  <p className="text-xs font-medium text-gray-900 leading-tight group-hover:text-primary-500 transition-colors duration-300 line-clamp-2 uppercase">
                     {item.name}
                   </p>
                   {item.variant_name && (
