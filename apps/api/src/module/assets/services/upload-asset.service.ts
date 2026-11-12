@@ -2,8 +2,8 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
 import { Prisma, asset_access_type, asset_type } from '@prisma/client';
 import { storageConfig } from 'app/config';
+import { randomUUID } from 'node:crypto';
 import * as path from 'path';
-import { v4 as uuidv4 } from 'uuid';
 import { createImageBlurDataUrl } from '../utils/image-placeholder.utils';
 import { FileValidatorService } from './file-validator.service';
 import type { IStorageService } from './storage.interface';
@@ -56,7 +56,7 @@ export class UploadAssetService {
       ? `${year}/${month}/${folder}`
       : `${year}/${month}`;
     const fileExt = path.extname(file.originalname);
-    const uniqueName = `${Date.now()}_${uuidv4()}${fileExt}`;
+    const uniqueName = `${Date.now()}_${randomUUID()}${fileExt}`;
 
     // 2. Save to Storage
     const { path: relativePath, size } = await this.storage.save(

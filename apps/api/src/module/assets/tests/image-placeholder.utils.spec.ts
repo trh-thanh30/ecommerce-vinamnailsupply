@@ -1,11 +1,18 @@
+import sharp from 'sharp';
 import { createImageBlurDataUrl } from '../utils/image-placeholder.utils';
 
 describe('createImageBlurDataUrl', () => {
   it('creates a compact webp data URL for raster images', async () => {
-    const png = Buffer.from(
-      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAusB9Wl2nWQAAAAASUVORK5CYII=',
-      'base64',
-    );
+    const png = await sharp({
+      create: {
+        width: 2,
+        height: 2,
+        channels: 4,
+        background: { r: 244, g: 244, b: 245, alpha: 1 },
+      },
+    })
+      .png()
+      .toBuffer();
 
     await expect(createImageBlurDataUrl(png, 'image/png')).resolves.toMatch(
       /^data:image\/webp;base64,/,
