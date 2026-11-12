@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { Prisma, product_status } from '@prisma/client';
 import type {
   HomepageProductSectionProductOrigin,
@@ -6,6 +6,7 @@ import type {
   HomepageProductSectionResolutionInput,
   Product,
 } from '@repo/shared/core';
+import { AssetsService } from '../../assets/assets.service';
 import { ProductRepository } from '../repositories/product.repository';
 import {
   type ProductPricingUser,
@@ -14,7 +15,10 @@ import {
 
 @Injectable()
 export class ResolveHomepageProductSectionUseCase {
-  constructor(private readonly productRepository: ProductRepository) {}
+  constructor(
+    private readonly productRepository: ProductRepository,
+    @Optional() private readonly assetsService?: AssetsService,
+  ) {}
 
   async execute(
     section: HomepageProductSectionResolutionInput,
@@ -56,11 +60,13 @@ export class ResolveHomepageProductSectionUseCase {
       (section.selection_mode === 'DEFAULT_ALGORITHM' &&
         section.fallback_strategy === 'NONE')
     ) {
-      return this.buildResolution(
-        section,
-        pinnedItems,
-        [],
-        unavailablePinnedProductIds,
+      return this.attachImagePlaceholders(
+        this.buildResolution(
+          section,
+          pinnedItems,
+          [],
+          unavailablePinnedProductIds,
+        ),
       );
     }
 
@@ -76,11 +82,13 @@ export class ResolveHomepageProductSectionUseCase {
 
     if (section.selection_mode === 'CATEGORY') {
       if (!section.category_id) {
-        return this.buildResolution(
-          section,
-          pinnedItems,
-          [],
-          unavailablePinnedProductIds,
+        return this.attachImagePlaceholders(
+          this.buildResolution(
+            section,
+            pinnedItems,
+            [],
+            unavailablePinnedProductIds,
+          ),
         );
       }
       where.category_id = section.include_descendants
@@ -106,12 +114,32 @@ export class ResolveHomepageProductSectionUseCase {
       origin: automaticOrigin,
     }));
 
-    return this.buildResolution(
-      section,
-      pinnedItems,
-      automaticItems,
-      unavailablePinnedProductIds,
+    return this.attachImagePlaceholders(
+      this.buildResolution(
+        section,
+        pinnedItems,
+        automaticItems,
+        unavailablePinnedProductIds,
+      ),
     );
+  }
+
+  private async attachImagePlaceholders(
+    resolution: HomepageProductSectionResolution,
+  ): Promise<HomepageProductSectionResolution> {
+    if (!this.assetsService || resolution.items.length === 0) return resolution;
+
+    const products = await this.assetsService.attachImagePlaceholders(
+      resolution.items.map(({ product }) => product),
+    );
+
+    return {
+      ...resolution,
+      items: resolution.items.map((item, index) => ({
+        ...item,
+        product: products[index] ?? item.product,
+      })),
+    };
   }
 
   private serialize(
