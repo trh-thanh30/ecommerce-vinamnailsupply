@@ -8,6 +8,7 @@ import type { ConfigType } from '@nestjs/config';
 import { asset_access_type, asset_type } from '@prisma/client';
 import { storageConfig } from 'app/config';
 import { PrismaService } from 'app/database/prisma/prisma.service';
+import { createImageBlurDataUrl } from 'app/module/assets/utils/image-placeholder.utils';
 import { createHash, randomUUID } from 'node:crypto';
 import * as path from 'node:path';
 import {
@@ -151,6 +152,7 @@ export class ConvertProductImportImagesUseCase {
     }
 
     const buffer = Buffer.from(await response.arrayBuffer());
+    const blurDataUrl = await createImageBlurDataUrl(buffer, contentType);
     const filename = this.importImageFileName(imageUrl, contentType);
     const objectKey = this.normalizeKey(
       `products/imports/${new Date().getFullYear()}/${filename}`,
@@ -182,6 +184,7 @@ export class ConvertProductImportImagesUseCase {
           storage_driver: 'minio',
           minio_bucket: this.storage.minio.publicBucket,
           minio_key: objectKey,
+          ...(blurDataUrl ? { blur_data_url: blurDataUrl } : {}),
         },
       },
     });

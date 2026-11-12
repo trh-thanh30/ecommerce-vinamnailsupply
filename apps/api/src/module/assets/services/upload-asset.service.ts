@@ -1,9 +1,10 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { ConfigType } from '@nestjs/config';
-import { asset_access_type, asset_type } from '@prisma/client';
+import { Prisma, asset_access_type, asset_type } from '@prisma/client';
 import { storageConfig } from 'app/config';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
+import { createImageBlurDataUrl } from '../utils/image-placeholder.utils';
 import { FileValidatorService } from './file-validator.service';
 import type { IStorageService } from './storage.interface';
 
@@ -14,6 +15,7 @@ export interface UploadResult {
   size: number;
   mimeType: string;
   type: asset_type;
+  metadata: Prisma.InputJsonObject;
 }
 
 @Injectable()
@@ -63,6 +65,10 @@ export class UploadAssetService {
       uniqueName,
       accessType,
     );
+    const blurDataUrl = await createImageBlurDataUrl(
+      file.buffer,
+      file.mimetype,
+    );
 
     return {
       originalName: file.originalname,
@@ -71,6 +77,7 @@ export class UploadAssetService {
       size: size,
       mimeType: file.mimetype,
       type: this.determineAssetType(file.mimetype),
+      metadata: blurDataUrl ? { blur_data_url: blurDataUrl } : {},
     };
   }
 
@@ -122,5 +129,16 @@ export class UploadAssetService {
   public isPublicCdnUrl(url: string): boolean {
     const normalized = url.trim();
     return Boolean(normalized) && normalized.startsWith(`${this.cdnUrl}/`);
+  }
+
+  public getPublicPathCandidates(url: string): string[] {
+    const normalizedUrl = url.trim();
+    if (!normalizedUrl) return [];
+    if (!this.isPublicCdnUrl(normalizedUrl)) return [normalizedUrl];
+
+    const relativePath = normalizedUrl
+      .slice(this.cdnUrl.length)
+      .replace(/^\/+/, '');
+    return [relativePath, `public/${relativePath}`];
   }
 }

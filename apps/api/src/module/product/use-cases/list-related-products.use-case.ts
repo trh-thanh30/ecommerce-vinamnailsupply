@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { NotFoundError } from 'app/common/response';
+import { AssetsService } from '../../assets/assets.service';
 import { ProductRepository } from '../repositories/product.repository';
 import {
   ProductPricingUser,
@@ -13,7 +14,10 @@ const MAX_RELATED_PRODUCT_LIMIT = 40;
 
 @Injectable()
 export class ListRelatedProductsUseCase {
-  constructor(private readonly productRepository: ProductRepository) {}
+  constructor(
+    private readonly productRepository: ProductRepository,
+    @Optional() private readonly assetsService?: AssetsService,
+  ) {}
 
   async execute(
     productId: string,
@@ -71,6 +75,11 @@ export class ListRelatedProductsUseCase {
       );
     }
 
-    return products.map((product) => serializeProduct(product, currentUser));
+    const serializedProducts = products.map((product) =>
+      serializeProduct(product, currentUser),
+    );
+    return this.assetsService
+      ? this.assetsService.attachImagePlaceholders(serializedProducts)
+      : serializedProducts;
   }
 }

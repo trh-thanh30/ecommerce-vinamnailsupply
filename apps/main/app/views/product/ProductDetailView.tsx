@@ -104,7 +104,11 @@ export default function ProductDetailView({ initialProduct }: ProductDetailViewP
         {/* Main Content Area: Gallery & Info (50/50 Split) */}
         <div className="grid min-w-0 grid-cols-1 gap-8 lg:grid-cols-2 lg:gap-12 items-start relative">
           <div className="min-w-0 lg:sticky lg:top-24 z-10">
-            <ProductGallery images={product.images} discount={discount} />
+            <ProductGallery
+              images={product.images}
+              imagePlaceholders={product.image_placeholders}
+              discount={discount}
+            />
           </div>
 
           <div className="min-w-0 lg:pl-4 xl:pl-8 flex flex-col">

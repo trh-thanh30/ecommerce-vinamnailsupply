@@ -8,7 +8,6 @@ import { useProductMetricsSettings } from '@/app/providers/StorefrontSettingsPro
 import { cn } from '@/lib/utils';
 import { Eye } from 'lucide-react';
 import dynamic from 'next/dynamic';
-import Image from 'next/image';
 import { useEffect, useState } from 'react';
 import { ControlledAddToBasketButton } from './AddToBasketButton';
 import { ControlledAddToWishlistButton } from './AddToWishlistButton';
@@ -62,6 +61,7 @@ function ProductCardItemContent({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
 
   const img = getImageSrc(images?.[0]);
+  const imagePlaceholder = product.image_placeholders?.[img];
   const [imgSrcHover, setImgSrcHover] = useState(images?.[1] || null);
 
   useEffect(() => {
@@ -115,14 +115,16 @@ function ProductCardItemContent({
           <ProductLink href={link} className="block w-full h-full">
             <FallbackImage
               src={img}
+              blurDataURL={imagePlaceholder}
               alt={name}
               fill
               sizes={PRODUCT_LIST_IMAGE_SIZES}
               className="object-cover group-hover:scale-105 transition-transform duration-700 ease-in-out"
             />
             {enableHoverImage && imgSrcHover && (
-              <Image
+              <FallbackImage
                 src={imgSrcHover}
+                blurDataURL={product.image_placeholders?.[imgSrcHover]}
                 alt={`${name} - view 2`}
                 fill
                 sizes={PRODUCT_LIST_IMAGE_SIZES}
@@ -192,14 +194,16 @@ function ProductCardItemContent({
           <ProductLink href={link} className="block w-full h-full group">
             <FallbackImage
               src={img}
+              blurDataURL={imagePlaceholder}
               alt={name}
               fill
               sizes={PRODUCT_CARD_IMAGE_SIZES}
               className="object-cover transition-all duration-500 group-hover:scale-105"
             />
             {enableHoverImage && imgSrcHover && (
-              <Image
+              <FallbackImage
                 src={imgSrcHover}
+                blurDataURL={product.image_placeholders?.[imgSrcHover]}
                 alt={`${name} hover`}
                 fill
                 sizes={PRODUCT_CARD_IMAGE_SIZES}
@@ -258,14 +262,16 @@ function ProductCardItemContent({
           <ProductLink href={link} className="block w-full h-full">
             <FallbackImage
               src={img}
+              blurDataURL={imagePlaceholder}
               alt={name}
               fill
               sizes={PRODUCT_CARD_IMAGE_SIZES}
               className="object-cover transition-all duration-700 ease-in-out group-hover:scale-105"
             />
             {enableHoverImage && imgSrcHover && (
-              <Image
+              <FallbackImage
                 src={imgSrcHover}
+                blurDataURL={product.image_placeholders?.[imgSrcHover]}
                 alt={`${name} - view 2`}
                 fill
                 sizes={PRODUCT_CARD_IMAGE_SIZES}

@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
+import { AssetsService } from '../../assets/assets.service';
 import { ProductRepository } from '../repositories/product.repository';
 import { ProductPricingUser, serializeProduct } from './product-business-rules';
 import { resolveProductListWhere } from './product-list-query';
@@ -19,7 +20,10 @@ type ProductListRow = Awaited<
 
 @Injectable()
 export class ListProductsUseCase {
-  constructor(private readonly productRepository: ProductRepository) {}
+  constructor(
+    private readonly productRepository: ProductRepository,
+    @Optional() private readonly assetsService?: AssetsService,
+  ) {}
 
   async execute(
     query: {
@@ -84,8 +88,14 @@ export class ListProductsUseCase {
       });
     }
 
+    const serializedProducts = data.map((product) =>
+      serializeProduct(product, currentUser),
+    );
+
     return {
-      data: data.map((product) => serializeProduct(product, currentUser)),
+      data: this.assetsService
+        ? await this.assetsService.attachImagePlaceholders(serializedProducts)
+        : serializedProducts,
       pagination: {
         total,
         page: Math.floor(skip / take) + 1,

@@ -57,6 +57,7 @@ export interface Product {
   display_compare_price?: number | null;
   price_tier?: 'PUBLIC' | 'WHOLESALE';
   images: string[];
+  image_placeholders?: Record<string, string>;
   weight: number | null;
   is_physical: boolean;
   length: number | null;

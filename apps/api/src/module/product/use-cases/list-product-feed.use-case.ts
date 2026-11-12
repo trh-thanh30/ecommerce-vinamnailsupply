@@ -1,5 +1,10 @@
-import { Injectable, UnprocessableEntityException } from '@nestjs/common';
+import {
+  Injectable,
+  Optional,
+  UnprocessableEntityException,
+} from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { AssetsService } from '../../assets/assets.service';
 import { ProductRepository } from '../repositories/product.repository';
 import { ProductPricingUser, serializeProduct } from './product-business-rules';
 import {
@@ -23,7 +28,10 @@ import {
 
 @Injectable()
 export class ListProductFeedUseCase {
-  constructor(private readonly productRepository: ProductRepository) {}
+  constructor(
+    private readonly productRepository: ProductRepository,
+    @Optional() private readonly assetsService?: AssetsService,
+  ) {}
 
   async execute(
     query: { where: Record<string, unknown>; take: number },
@@ -127,8 +135,12 @@ export class ListProductFeedUseCase {
           })
         : null;
 
+    const serializedProducts = pageRows.map((product) =>
+      serializeProduct(product, currentUser),
+    );
+
     return {
-      data: pageRows.map((product) => serializeProduct(product, currentUser)),
+      data: await this.attachImagePlaceholders(serializedProducts),
       pagination: {
         limit,
         total,
@@ -195,10 +207,12 @@ export class ListProductFeedUseCase {
           })
         : null;
 
+    const serializedProducts = pageRows.map((product) =>
+      serializeProduct(product, params.currentUser),
+    );
+
     return {
-      data: pageRows.map((product) =>
-        serializeProduct(product, params.currentUser),
-      ),
+      data: await this.attachImagePlaceholders(serializedProducts),
       pagination: {
         limit: params.limit,
         total: orderedCandidates.length,
@@ -219,5 +233,11 @@ export class ListProductFeedUseCase {
       return Number(value);
     }
     return String(value);
+  }
+
+  private attachImagePlaceholders<T extends { images: string[] }>(items: T[]) {
+    return this.assetsService
+      ? this.assetsService.attachImagePlaceholders(items)
+      : Promise.resolve(items);
   }
 }

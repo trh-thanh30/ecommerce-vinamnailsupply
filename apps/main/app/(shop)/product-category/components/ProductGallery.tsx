@@ -10,9 +10,11 @@ import FallbackImage, { getImageListSrc } from '@/app/components/ui/FallbackImag
 
 export default function ProductGallery({
   images,
+  imagePlaceholders,
   discount,
 }: {
   images: string[];
+  imagePlaceholders?: Record<string, string>;
   discount?: number;
 }) {
   const [activeIndex, setActiveIndex] = useState(0);
@@ -145,6 +147,7 @@ export default function ProductGallery({
               >
                 <FallbackImage
                   src={img}
+                  blurDataURL={imagePlaceholders?.[img]}
                   alt={`Product detail ${idx}`}
                   fill
                   sizes="(max-width: 768px) 100vw, 50vw"
@@ -211,6 +214,7 @@ export default function ProductGallery({
           >
             <FallbackImage
               src={img}
+              blurDataURL={imagePlaceholders?.[img]}
               alt={`Thumbnail ${idx}`}
               width={64}
               height={64}

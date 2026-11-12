@@ -1,5 +1,6 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { NotFoundError } from 'app/common/response';
+import { AssetsService } from '../../assets/assets.service';
 import { ProductRepository } from '../repositories/product.repository';
 import {
   ProductPricingUser,
@@ -9,7 +10,10 @@ import {
 
 @Injectable()
 export class GetProductUseCase {
-  constructor(private readonly productRepository: ProductRepository) {}
+  constructor(
+    private readonly productRepository: ProductRepository,
+    @Optional() private readonly assetsService?: AssetsService,
+  ) {}
 
   async findById(
     id: string,
@@ -25,7 +29,9 @@ export class GetProductUseCase {
       throw new NotFoundError('Product not found');
     }
 
-    const serializedProduct = serializeProduct(product, currentUser);
+    const serializedProduct = await this.attachImagePlaceholders(
+      serializeProduct(product, currentUser),
+    );
 
     if (!includeDiscount) {
       return serializedProduct;
@@ -51,7 +57,9 @@ export class GetProductUseCase {
       throw new NotFoundError(`Product with slug "${slug}" not found`);
     }
 
-    const serializedProduct = serializeProduct(product, currentUser);
+    const serializedProduct = await this.attachImagePlaceholders(
+      serializeProduct(product, currentUser),
+    );
 
     if (!includeDiscount) {
       return serializedProduct;
@@ -83,5 +91,15 @@ export class GetProductUseCase {
         max_discount: tier.max_discount ? Number(tier.max_discount) : null,
       })),
     };
+  }
+
+  private async attachImagePlaceholders<T extends { images: string[] }>(
+    product: T,
+  ) {
+    if (!this.assetsService) return product;
+    const [result] = await this.assetsService.attachImagePlaceholders([
+      product,
+    ]);
+    return result ?? product;
   }
 }

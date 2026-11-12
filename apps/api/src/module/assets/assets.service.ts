@@ -44,7 +44,7 @@ export class AssetsService {
         type: (dto.type as any) || uploadResult.type,
         uploaded_by_id: user?.id || null,
         folder: dto.folder || null,
-        metadata: {},
+        metadata: uploadResult.metadata,
         links:
           dto.entityId && dto.entityType
             ? {
@@ -105,6 +105,57 @@ export class AssetsService {
 
   isManagedPublicUrl(url: string) {
     return this.uploadAssetService.isPublicCdnUrl(url);
+  }
+
+  async attachImagePlaceholders<T extends { images: string[] }>(
+    items: T[],
+  ): Promise<Array<T & { image_placeholders: Record<string, string> }>> {
+    const urls = [...new Set(items.flatMap(({ images }) => images))];
+    const candidates = [
+      ...new Set(
+        urls.flatMap((url) =>
+          this.uploadAssetService.getPublicPathCandidates(url),
+        ),
+      ),
+    ];
+
+    if (candidates.length === 0) {
+      return items.map((item) => ({ ...item, image_placeholders: {} }));
+    }
+
+    const assets = await this.prisma.asset.findMany({
+      where: {
+        path: { in: candidates },
+        is_deleted: false,
+        access_type: asset_access_type.PUBLIC,
+      },
+      select: { path: true, metadata: true },
+    });
+    const placeholderByUrl = new Map<string, string>();
+
+    for (const asset of assets) {
+      const metadata = asset.metadata;
+      const blurDataUrl =
+        metadata && typeof metadata === 'object' && !Array.isArray(metadata)
+          ? metadata.blur_data_url
+          : undefined;
+      if (typeof blurDataUrl !== 'string' || !blurDataUrl) continue;
+
+      placeholderByUrl.set(
+        this.uploadAssetService.getFullUrl(asset.path),
+        blurDataUrl,
+      );
+    }
+
+    return items.map((item) => ({
+      ...item,
+      image_placeholders: Object.fromEntries(
+        item.images.flatMap((url) => {
+          const placeholder = placeholderByUrl.get(url);
+          return placeholder ? [[url, placeholder]] : [];
+        }),
+      ),
+    }));
   }
 
   /**
