@@ -59,7 +59,7 @@ RUN pnpm --filter @repo/shared run build \
 # Create independent production artifacts for the long-running API and the
 # one-shot migration tool.
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm --filter @repo/api deploy --prod --no-optional --ignore-scripts /prod/api \
+    pnpm --filter @repo/api deploy --prod --ignore-scripts /prod/api \
     && pnpm --filter @repo/api-migrator deploy --prod --ignore-scripts /prod/migrator \
     && pnpm --filter @repo/api-pdf-renderer deploy --prod --ignore-scripts /prod/pdf \
     && mkdir -p /prod/migrator/apps/api \
@@ -73,6 +73,11 @@ RUN cd /prod/api \
     && node /app/apps/api/node_modules/prisma/build/index.js generate \
       --config prisma.config.ts \
       --schema prisma/schema.prisma
+
+# Sharp ships its musl native runtime as optional dependencies. Verify the
+# deployed API artifact contains them before the API and worker images are cut.
+RUN cd /prod/api \
+    && node -e "require('sharp')"
 
 # Load the deployed dashboard module during the image build. This catches the
 # backend-safe shared entrypoint regression without bootstrapping AppModule,
