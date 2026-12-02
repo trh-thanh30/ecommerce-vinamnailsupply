@@ -254,6 +254,82 @@ describe('RefundOutOfStockUseCase', () => {
     });
   });
 
+  it('includes zero-value items in a full refund without increasing the Stripe amount', async () => {
+    const repository = makeRepository();
+    repository.findRefundableOrder.mockResolvedValue(
+      makeOrder({
+        subtotal: new Prisma.Decimal(165),
+        total_amount: new Prisma.Decimal(165),
+        items: [
+          {
+            id: 'paid-item',
+            product_id: 'product-1',
+            variant_id: null,
+            quantity: 1,
+            refunded_qty: 0,
+            refunded_amount: new Prisma.Decimal(0),
+            refund_status: order_item_refund_status.NONE,
+            unit_price: new Prisma.Decimal(165),
+            total_price: new Prisma.Decimal(165),
+          },
+          {
+            id: 'free-item',
+            product_id: 'product-2',
+            variant_id: null,
+            quantity: 100,
+            refunded_qty: 0,
+            refunded_amount: new Prisma.Decimal(0),
+            refund_status: order_item_refund_status.NONE,
+            unit_price: new Prisma.Decimal(0),
+            total_price: new Prisma.Decimal(0),
+          },
+        ],
+      }),
+    );
+    repository.createFullRefund.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.FULL,
+      refund_amount: new Prisma.Decimal(165),
+      stripe_refund_id: null,
+      status: order_refund_status.PENDING,
+    });
+    repository.updateRefundStripeId.mockResolvedValue({
+      id: 'refund-1',
+      order_refund_code: 'ORF000123',
+      refund_type: order_refund_type.FULL,
+      refund_amount: new Prisma.Decimal(165),
+      stripe_refund_id: 're_123',
+      status: order_refund_status.PROCESSING,
+    });
+    const { useCase, stripe } = makeUseCase(repository);
+
+    await useCase.fullByOrderCode('ORD001', { reason: 'Out of stock' });
+
+    expect(repository.createFullRefund).toHaveBeenCalledWith(
+      tx,
+      expect.objectContaining({
+        refundAmount: new Prisma.Decimal(165),
+        items: [
+          expect.objectContaining({
+            order_item_id: 'paid-item',
+            quantity: 1,
+            refund_amount: new Prisma.Decimal(165),
+          }),
+          expect.objectContaining({
+            order_item_id: 'free-item',
+            quantity: 100,
+            refund_amount: new Prisma.Decimal(0),
+          }),
+        ],
+      }),
+    );
+    expect(stripe.refunds.create).toHaveBeenCalledWith(
+      expect.objectContaining({ amount: 16500 }),
+      expect.any(Object),
+    );
+  });
+
   it('creates a manual full refund for offline payments without Stripe side effects', async () => {
     const repository = makeRepository();
     repository.findRefundableOrder.mockResolvedValue(

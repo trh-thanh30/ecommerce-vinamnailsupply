@@ -48,11 +48,10 @@ export class RefundOutOfStockUseCase {
         order!,
         item,
         remainingQty,
+        { allowZeroAmount: true },
       );
 
-      return remainingAmount.gt(0)
-        ? [{ item, remainingQty, remainingAmount }]
-        : [];
+      return [{ item, remainingQty, remainingAmount }];
     });
 
     if (remainingItems.length === 0) {

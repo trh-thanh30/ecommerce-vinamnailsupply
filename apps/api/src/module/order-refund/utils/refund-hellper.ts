@@ -33,7 +33,8 @@ export class RefundHelper {
       );
     } catch (error) {
       this.logger.error(`Stripe refund failed for ${paymentIntentId}`, error);
-      throw new BadRequestError(`Refund failed: ${error.message || error}`);
+      const message = error instanceof Error ? error.message : String(error);
+      throw new BadRequestError(`Refund failed: ${message}`);
     }
   }
 
@@ -93,6 +94,7 @@ export class RefundHelper {
       total_price: Prisma.Decimal;
     },
     quantity: number,
+    options: { allowZeroAmount?: boolean } = {},
   ) {
     const lineTotal = new Prisma.Decimal(item.total_price);
     const subtotal = new Prisma.Decimal(order.subtotal);
@@ -112,7 +114,11 @@ export class RefundHelper {
       item.refunded_amount ?? 0,
     );
 
-    if (remainingQty <= 0 || remainingAmount.lte(0)) {
+    const hasInvalidRemainingAmount = options.allowZeroAmount
+      ? remainingAmount.lt(0)
+      : remainingAmount.lte(0);
+
+    if (remainingQty <= 0 || hasInvalidRemainingAmount) {
       throw new BadRequestError(
         'This order item has no refundable amount left',
       );

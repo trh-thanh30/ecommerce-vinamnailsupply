@@ -96,6 +96,18 @@ test('order status actions preserve backend business error messages', async () =
   assert.match(statusHandler, /catch \(error\)[\s\S]*error instanceof ApiError \? error\.message/);
 });
 
+test('order refund creation preserves backend business error messages', async () => {
+  const refundForm = await readAppFile('views', 'orders', 'OrderRefundFormView.tsx');
+  const submitHandler = refundForm.slice(
+    refundForm.indexOf('const handleSubmit'),
+    refundForm.indexOf('return (', refundForm.indexOf('const handleSubmit')),
+  );
+
+  assert.match(submitHandler, /catch \(error\)/);
+  assert.match(submitHandler, /error instanceof ApiError \? error\.message/);
+  assert.match(submitHandler, /: 'Failed to create order refund'/);
+});
+
 test('order detail keeps cancellation and refund as separate actions', async () => {
   const [state, menu, refundForm, utils] = await Promise.all([
     readAppFile('features', 'orders', 'detail', 'use-order-detail-state.ts'),

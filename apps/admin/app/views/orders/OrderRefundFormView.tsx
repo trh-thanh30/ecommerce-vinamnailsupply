@@ -15,6 +15,7 @@ import {
   usePartialRefundOutOfStock,
 } from '@/app/features/orders/hooks/useOrders';
 import {
+  ApiError,
   resolveInvoiceNumber,
   resolveOrderDisplayNumber,
   summarizePayments,
@@ -264,8 +265,8 @@ export function OrderRefundFormView() {
       toastSuccess('Order refund created successfully');
       setIsConfirmOpen(false);
       router.push('/order-refunds');
-    } catch {
-      toastError('Failed to create order refund');
+    } catch (error) {
+      toastError(error instanceof ApiError ? error.message : 'Failed to create order refund');
     }
   };
 
