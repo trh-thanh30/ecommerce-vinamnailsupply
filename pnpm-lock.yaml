@@ -8,6 +8,7 @@ overrides:
   '@hono/node-server': 1.19.10
   brace-expansion: 1.1.18
   browserslist: 4.28.7
+  cross-spawn: 7.1.0
   deepmerge-ts: 8.0.0
   defu: 6.1.5
   effect: 3.20.0
@@ -4626,8 +4627,8 @@ packages:
     engines: {node: '>=20'}
     hasBin: true
 
-  cross-spawn@7.0.6:
-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
+  cross-spawn@7.1.0:
+    resolution: {integrity: sha512-/PHUIV1x/hZLpJN8KmyV2aYkT8pll4RjQ59TmhwkL/9B4HdOtlBQ2pos6iB2cfVRzpGHk3HXlRa8sdVYrPjIYw==}
     engines: {node: '>= 8'}
 
   css-declaration-sorter@7.4.0:
@@ -10532,7 +10533,7 @@ snapshots:
       ajv-formats: 3.0.1(ajv@8.18.0)
       content-type: 1.0.5
       cors: 2.8.6
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       eventsource: 3.0.7
       eventsource-parser: 3.0.6
       express: 5.2.1
@@ -13356,9 +13357,9 @@ snapshots:
   cross-env@10.1.0:
     dependencies:
       '@epic-web/invariant': 1.0.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
 
-  cross-spawn@7.0.6:
+  cross-spawn@7.1.0:
     dependencies:
       path-key: 3.1.1
       shebang-command: 2.0.0
@@ -13648,7 +13649,7 @@ snapshots:
 
   dotenv-cli@10.0.0:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       dotenv: 17.3.1
       dotenv-expand: 11.0.7
       minimist: 1.2.8
@@ -13971,7 +13972,7 @@ snapshots:
       '@types/estree': 1.0.8
       ajv: 6.12.6
       chalk: 4.1.2
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       debug: 4.4.3
       escape-string-regexp: 4.0.0
       eslint-scope: 8.4.0
@@ -14050,7 +14051,7 @@ snapshots:
 
   execa@5.1.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       get-stream: 6.0.1
       human-signals: 2.1.0
       is-stream: 2.0.1
@@ -14063,7 +14064,7 @@ snapshots:
   execa@9.6.1:
     dependencies:
       '@sindresorhus/merge-streams': 4.0.0
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       figures: 6.1.0
       get-stream: 9.0.1
       human-signals: 8.0.1
@@ -14295,7 +14296,7 @@ snapshots:
 
   foreground-child@3.3.1:
     dependencies:
-      cross-spawn: 7.0.6
+      cross-spawn: 7.1.0
       signal-exit: 4.1.0
 
   fork-ts-checker-webpack-plugin@9.1.0(typescript@5.9.3)(webpack@5.104.1):
