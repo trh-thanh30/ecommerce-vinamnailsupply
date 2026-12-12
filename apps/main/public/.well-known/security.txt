@@ -1,0 +1,4 @@
+Contact: mailto:admin@vinamnailsupply.co.uk
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, vi
+Canonical: https://vinamnailsupply.co.uk/.well-known/security.txt
