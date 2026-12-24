@@ -27,15 +27,16 @@ test('Products inherits the shared compact style without page-specific table cla
   assert.match(products, /renderSubRow=\{renderSubRow\}/);
 });
 
-test('shared table defaults to compact Warranty headers, cells and scroll region', async () => {
+test('shared table defaults to compact Warranty styles and lets the page handle vertical scroll', async () => {
   const table = await read('components/data-table/data-table.tsx');
   assert.match(table, /w-max min-w-full table-auto border-collapse/);
   assert.match(table, /h-11 px-3 text-xs font-medium uppercase/);
   assert.match(table, /px-3 py-3 whitespace-nowrap/);
   assert.match(table, /border-slate-200 dark:border-slate-800/);
-  assert.match(table, /md:max-h-144/);
+  assert.doesNotMatch(table, /overflow-y-auto|md:max-h-144|md:h-full/);
+  assert.match(table, /relative min-w-0 overflow-x-auto rounded-md/);
   assert.doesNotMatch(table, /border-separate|shadow-sm|tableClassName/);
-  assert.match(table, /renderMobileCard && 'hidden md:flex'/);
+  assert.match(table, /renderMobileCard && 'hidden md:block'/);
   assert.match(table, /colSpan=\{columns.length\} className="p-0 border-b-0"/);
 });
 

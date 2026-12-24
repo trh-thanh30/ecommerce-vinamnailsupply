@@ -123,7 +123,7 @@ export function DataTable<T>({
   const showSkeletons = isLoading && data.length === 0;
 
   return (
-    <div ref={rootRef} className="relative flex min-w-0 flex-col gap-4 md:h-full">
+    <div ref={rootRef} className="relative flex min-w-0 flex-col gap-4">
       {renderMobileCard && (
         <div className="space-y-3 md:hidden">
           {showSkeletons ? (
@@ -154,8 +154,8 @@ export function DataTable<T>({
 
       <div
         className={cn(
-          'relative min-w-0 overflow-x-auto overflow-y-auto rounded-md border border-slate-200 dark:border-slate-800 md:flex-1 md:min-h-0 md:max-h-144',
-          renderMobileCard && 'hidden md:flex',
+          'relative min-w-0 overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800',
+          renderMobileCard && 'hidden md:block',
         )}
       >
         {/* Progress Bar Loader */}
