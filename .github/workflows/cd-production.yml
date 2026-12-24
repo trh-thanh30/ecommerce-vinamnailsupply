@@ -115,6 +115,7 @@ jobs:
           push: true
           tags: ${{ env.API_IMAGE }}:sha-${{ needs.resolve_deployment.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
+          no-cache-filters: runtime-base
 
       - name: Build and push API migrator
         uses: docker/build-push-action@v6
@@ -126,6 +127,7 @@ jobs:
           push: true
           tags: ${{ env.API_MIGRATION_IMAGE }}:sha-${{ needs.resolve_deployment.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
+          no-cache-filters: runtime-base
 
       - name: Build and push API worker
         uses: docker/build-push-action@v6
@@ -137,6 +139,7 @@ jobs:
           push: true
           tags: ${{ env.API_WORKER_IMAGE }}:sha-${{ needs.resolve_deployment.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
+          no-cache-filters: runtime-base
 
       - name: Build and push API PDF renderer
         uses: docker/build-push-action@v6
@@ -149,6 +152,7 @@ jobs:
           tags: ${{ env.API_PDF_IMAGE }}:sha-${{ needs.resolve_deployment.outputs.deploy_sha }}
           cache-from: type=gha,scope=api-images
           cache-to: type=gha,mode=max,scope=api-images
+          no-cache-filters: runtime-base
 
   build_main:
     name: Build & Push Storefront
