@@ -12,8 +12,14 @@ RUN apk add --no-cache libc6-compat openssl libstdc++ ca-certificates
 # package managers bundled in the upstream image so their build-time dependency
 # trees are not shipped or exposed in production.
 FROM node:22.23.4-alpine3.24@sha256:fe4f6d74e20370acb04ad889077d14d0f64a9c8ea6a42bc60cddf1e844699914 AS runtime-base
-RUN apk upgrade --no-cache \
-    && apk add --no-cache libc6-compat openssl libstdc++ ca-certificates \
+RUN apk upgrade --no-cache --available \
+    && apk add --no-cache \
+      'busybox>=1.37.0-r35' \
+      'cups-libs>=2.4.20-r0' \
+      'dbus-libs>=1.16.6-r0' \
+      'glib>=2.88.4-r1' \
+      'sqlite-libs>=3.54.1-r1' \
+      libc6-compat openssl libstdc++ ca-certificates \
     && rm -rf /usr/local/lib/node_modules/npm \
       /usr/local/lib/node_modules/corepack \
       /opt/yarn-v1.22.22 \
